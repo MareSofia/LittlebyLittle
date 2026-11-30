@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Generated web bundle (rebuilt by `npm run build:www`)
+src-capacitor/www/
+
+# Android / Gradle build output
+*.apk
+*.aab
+*.aar
+.gradle/
+.kotlin/
+build/
+captures/
+.cxx/
+src-capacitor/android/capacitor-cordova-android-plugins/
+
+# Local machine config (SDK path, etc.)
+local.properties
+
+# Signing keys and secrets: never commit
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.phoenix/
+
+# OS junk
+.DS_Store
+Thumbs.db
+*~
+*.swp
+
+# Logs
+*.log
+npm-debug.log*

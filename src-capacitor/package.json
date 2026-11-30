@@ -1,0 +1,25 @@
+{
+  "name": "little-by-little-capacitor",
+  "version": "1.0.0",
+  "description": "Capacitor wrapper (Android) for Little by Little",
+  "scripts": {
+    "build:www": "node scripts/build-www.mjs",
+    "sync": "npm run build:www && cap sync android",
+    "android": "npm run sync && cap open android",
+    "run:android": "npm run sync && cap run android",
+    "assets": "capacitor-assets generate --android --iconBackgroundColor '#f6f4ec'",
+    "apk:debug": "npm run sync && cd android && ./gradlew assembleDebug",
+    "aab:release": "npm run sync && cd android && ./gradlew bundleRelease"
+  },
+  "type": "module",
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "private": true
+}

@@ -4,10 +4,7 @@
   const cap = window.Capacitor;
   if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
   const P = cap.Plugins || {};
-  const { LocalNotifications, Filesystem, Share, App, StatusBar } = P;
-
-  /* ---------- barra di stato ---------- */
-  try { StatusBar?.setStyle({ style: "LIGHT" }); StatusBar?.setBackgroundColor({ color: "#f6f4ec" }); } catch (e) {}
+  const { LocalNotifications, Filesystem, Share, App } = P;
 
   /* ---------- tasto indietro ---------- */
   App?.addListener("backButton", () => {

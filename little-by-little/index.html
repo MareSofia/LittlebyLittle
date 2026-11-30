@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ec">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" crossorigin>
+<link rel="icon" href="icon-192-v10.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v10.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Little by Little">
+<title>Little by Little 🌱</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<div class="app">
+
+<header class="header">
+  <div>
+    <div class="logo">Little by Little <span>🌱</span></div>
+    <div class="subtitle">A little structure for a life in bloom.</div>
+  </div>
+  <div class="headerRight"><div class="headerBean"><img id="headerIcon" alt=""></div><button id="settingsButton" aria-label="Impostazioni" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.5 1.6.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.6 2.5.5v3.4l-2.5.5-.7 1.6 1.4 2.1-2.4 2.4-2.1-1.4-1.6.7-.5 2.5h-3.4l-.5-2.5-1.6-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.6-2.5-.5v-3.4l2.5-.5.7-1.6-1.4-2.1 2.4-2.4 2.1 1.4 1.6-.7z"/><circle cx="12" cy="12.9" r="3.3"/></svg></button></div>
+</header>
+
+<nav class="nav">
+  <button class="active" onclick="showView('today',this)">Oggi</button>
+  <button onclick="showView('calendar',this)">Calendario</button>
+  <button onclick="showView('activities',this)">Attività</button>
+  <button onclick="showView('planner',this)">Planner</button>
+  <button onclick="showView('stats',this)">Raccolto</button>
+  <button onclick="showView('diary',this)">Diario</button>
+</nav>
+
+<!-- TODAY -->
+
+<section class="view active" id="todayView">
+
+  <div class="card">
+    <h2 id="todayGreeting">La tua giornata</h2>
+    <div class="small" id="todayDate"></div>
+    <div id="todayBeanSummary" style="margin-top:15px;font-size:25px;"></div>
+    <div class="small" id="todaySummaryText"></div>
+  </div>
+
+  <div class="card" id="lateCard" style="display:none">
+    <h3>Da confermare o recuperare</h3>
+    <div id="lateTasks"></div>
+  </div>
+
+  <div class="card">
+    <div class="dayTitle">
+      <h2 style="margin:0">Oggi</h2>
+      <button class="secondary" onclick="goView('calendar');goCurrentMonth()">Apri calendario</button>
+    </div>
+    <div id="todayLoad"></div>
+    <button class="primary wide anticipateButton" onclick="openCatList('sooner')">Anticipa attività</button>
+    <div id="todayTasks"></div>
+  </div>
+
+  <div class="card">
+    <h3>Com'è andata oggi?</h3>
+    <div class="moodPicker" id="todayMoodPicker"></div>
+  </div>
+
+  <div class="card" id="todoTodayCard" style="display:none">
+    <h3>Da non dimenticare</h3>
+    <div id="todoToday"></div>
+  </div>
+
+  <div class="card">
+    <h3>Qualcosa che voglio ricordare</h3>
+    <div id="memoryList"></div>
+    <textarea id="memoryText" rows="3" aria-label="Testo da ricordare" placeholder="Un pensiero, un momento, un promemoria..."></textarea>
+    <div id="memoryPreview"></div>
+    <input type="file" id="memoryFile" accept="image/*" hidden onchange="choosePhoto(this)">
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <button class="secondary" onclick="document.getElementById('memoryFile').click()">Aggiungi foto</button>
+      <button class="primary" onclick="saveMemory()">Salva ricordo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Attività extra del giorno</h3>
+    <p class="small">Per esempio: fare la spesa, fare un giretto con qualcuno, studio.</p>
+    <button class="primary" onclick="openSpontaneous()">＋ Aggiungi attività extra</button>
+    <button class="secondary wide" onclick="openCategories()">Modifica categorie</button>
+  </div>
+
+</section>
+
+<!-- CALENDAR -->
+
+<section class="view" id="calendarView">
+  <div class="card">
+    <div class="calendarHeader">
+      <h2 id="monthTitle"></h2>
+      <div class="monthControls">
+        <button onclick="goCurrentMonth()">Oggi</button>
+        <button onclick="changeMonth(-1)" aria-label="Mese precedente">←</button>
+        <button onclick="changeMonth(1)" aria-label="Mese successivo">→</button>
+      </div>
+    </div>
+    <p class="small">Tocca un giorno per aprire l'elenco.</p>
+    <div class="calendarGrid" id="calendarGrid"></div>
+  </div>
+  <div class="card" id="todoCard">
+    <h2>Cose da fare in futuro</h2>
+    <p class="small">Con o senza data: qui non dimentichi niente.</p>
+    <button class="primary" onclick="openTodo()">＋ Aggiungi una cosa da fare</button>
+    <div id="todoList"></div>
+  </div>
+
+</section>
+
+<!-- ACTIVITIES -->
+
+<section class="view" id="activitiesView">
+
+  <div class="card">
+    <h2>Le tue attività</h2>
+    <p class="small">Le cose che vuoi coltivare nella tua vita.</p>
+    <div id="activityList"></div>
+    <button class="primary" onclick="openActivityForm()">＋ AGGIUNGI ATTIVITÀ</button>
+  </div>
+
+  <div class="card" id="activityFormCard" style="display:none">
+    <h2 id="activityFormTitle">Nuova attività</h2>
+    <div class="formGrid">
+
+      <div class="formGroup full">
+        <label>Nome dell'attività</label>
+        <input id="activityName" placeholder="Es. Dipingere">
+      </div>
+
+      <div class="formGroup full">
+        <label>Le tue creaturine</label>
+        <div class="emojiPicker" id="emojiPicker"></div>
+      </div>
+
+      <div class="formGroup">
+        <label for="activityEvery">Ogni quanto?</label>
+        <div class="everyRow">
+          <input type="number" id="activityEvery" min="1" value="1" aria-label="Ogni quanti" oninput="updateFrequencyHint()">
+          <select id="activityFrequency" aria-label="Periodo" onchange="updateFrequencyHint()">
+            <option value="daily">giorni</option>
+            <option value="weekly" selected>settimane</option>
+            <option value="monthly">mesi</option>
+            <option value="yearly">anni</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="formGroup">
+        <label for="activityCount">Quante volte in quel periodo?</label>
+        <input type="number" id="activityCount" min="1" value="3" oninput="updateFrequencyHint()">
+      </div>
+
+      <div class="formGroup full"><div class="small" id="frequencyHint"></div></div>
+
+      <div class="formGroup full">
+        <label for="activityStart">A partire da</label>
+        <input type="date" id="activityStart">
+      </div>
+
+      <div class="formGroup">
+        <label>Durata</label>
+        <input type="number" id="activityDuration" min="1" value="30">
+      </div>
+
+      <div class="formGroup">
+        <label>Unità</label>
+        <select id="activityDurationUnit">
+          <option value="min">Minuti</option>
+          <option value="h">Ore</option>
+        </select>
+      </div>
+
+      <div class="formGroup">
+        <label>Momento preferito</label>
+        <select id="activityTime">
+          <option value="any">Indifferente</option>
+          <option value="morning">Mattina</option>
+          <option value="afternoon">Pomeriggio</option>
+          <option value="evening">Sera</option>
+        </select>
+      </div>
+
+      <div class="formGroup">
+        <label>Categoria</label>
+        <select id="activityCategory">
+          <option>Creatività</option>
+          <option>Corpo</option>
+          <option>Mente</option>
+          <option>Studio</option>
+          <option>Natura</option>
+          <option>Casa</option>
+          <option>Relazioni</option>
+          <option>Spirito</option>
+          <option>Altro</option>
+        </select>
+      </div>
+
+      <div class="formGroup">
+        <label>Intensità</label>
+        <select id="activityIntensity">
+          <option value="light">Leggera</option>
+          <option value="medium" selected>Media</option>
+          <option value="high">Impegnativa</option>
+        </select>
+      </div>
+
+      <div class="formGroup">
+        <label>Priorità</label>
+        <select id="activityPriority">
+          <option value="low">Bassa</option>
+          <option value="normal" selected>Normale</option>
+          <option value="high">Alta</option>
+        </select>
+      </div>
+
+      <div class="formGroup full"><div class="travel">
+    <label class="checkLine"><input type="checkbox" id="activityTravelOn" onchange="toggleTravel('activity')"> Tempo di percorrenza</label>
+    <div id="activityTravelBox" hidden>
+      <p class="notice">a volte per raggiungere un luogo di un impiego ci può volere tanto tempo! segna anche questo in modo da avere giornate più bilanciate!</p>
+      <label for="activityTravelMinutes">Minuti di viaggio in tutto (andata e ritorno)</label>
+      <input type="number" min="0" step="5" inputmode="numeric" id="activityTravelMinutes" placeholder="Es. 40">
+    </div></div></div>
+
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="primary" onclick="saveActivity()">SALVA ATTIVITÀ</button>
+      <button class="secondary" onclick="closeActivityForm()">Annulla</button>
+    </div>
+  </div>
+
+  <!-- FIXED COMMITMENTS -->
+
+  <div class="card">
+    <h2>Impegni obbligatori</h2>
+    <p class="small">Lavoro, accademia, appuntamenti e tutto ciò che non può essere spostato.</p>
+
+    <div id="fixedList"></div>
+
+    <button class="secondary" onclick="openFixedForm()">＋ Aggiungi impegno obbligatorio</button>
+  </div>
+
+  <div class="card" id="fixedFormCard" style="display:none">
+    <h2 id="fixedFormTitle">Nuovo impegno</h2>
+
+    <div class="formGrid">
+      <div class="formGroup full">
+        <label>Nome</label>
+        <input id="fixedName" placeholder="Es. Accademia">
+      </div>
+
+      <div class="formGroup full">
+        <label>Giorni (puoi sceglierne più di uno)</label>
+        <div class="dayChecks" id="fixedDays"><label><input type="checkbox" value="0">Lun</label><label><input type="checkbox" value="1">Mar</label><label><input type="checkbox" value="2">Mer</label><label><input type="checkbox" value="3">Gio</label><label><input type="checkbox" value="4">Ven</label><label><input type="checkbox" value="5">Sab</label><label><input type="checkbox" value="6">Dom</label></div>
+      </div>
+
+      <div class="formGroup">
+        <label>Inizio</label>
+        <input type="time" id="fixedStart" value="09:00">
+      </div>
+
+      <div class="formGroup">
+        <label>Fine</label>
+        <input type="time" id="fixedEnd" value="13:00">
+      </div>
+
+      <div class="formGroup full">
+        <label>Colore: <span id="colorName"></span></label>
+        <input type="hidden" id="fixedColor" value="#e9e5d8">
+        <div class="palette" id="fixedPalette"></div>
+        <label class="checkLine"><input type="checkbox" id="fixedColorAll" checked> Usa questo colore per tutti gli orari con lo stesso nome</label>
+      </div>
+      <div class="formGroup full"><div class="travel">
+    <label class="checkLine"><input type="checkbox" id="fixedTravelOn" onchange="toggleTravel('fixed')"> Tempo di percorrenza</label>
+    <div id="fixedTravelBox" hidden>
+      <p class="notice">a volte per raggiungere un luogo di un impiego ci può volere tanto tempo! segna anche questo in modo da avere giornate più bilanciate!</p>
+      <label for="fixedTravelMinutes">Minuti di viaggio in tutto (andata e ritorno)</label>
+      <input type="number" min="0" step="5" inputmode="numeric" id="fixedTravelMinutes" placeholder="Es. 40">
+    </div></div></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="primary" onclick="saveFixed()">SALVA IMPEGNO</button>
+      <button class="secondary" onclick="closeFixedForm()">Annulla</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Vacanze o periodi di pausa</h3>
+    <p class="small">Sospendi insieme impegni e attività: nel periodo scelto non entrano nel programma.</p>
+    <button class="secondary wide" onclick="openPause()">Sospendi più cose insieme</button>
+  </div>
+  <div class="card" id="archiveCard" style="display:none">
+    <details><summary><b>Archivio</b> <span class="small" id="archiveCount"></span></summary><div id="archiveList"></div></details>
+  </div>
+</section>
+
+<!-- PLANNER -->
+
+<section class="view" id="plannerView">
+  <div class="card">
+    <h2>Il tuo incastro</h2>
+    <p class="small">
+      Little by Little cerca di distribuire le attività nella settimana,
+      tenendo conto dei tuoi impegni fissi e della durata.
+    </p>
+
+    <button class="primary" onclick="generatePlan()">RIDISTRIBUISCI LE MIE ATTIVITÀ</button>
+
+    <div class="notice" id="plannerMessage">
+      Aggiungi attività e impegni obbligatori, poi genera il tuo programma.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Carico giornaliero</h2>
+    <div id="loadTable"></div>
+  </div>
+
+  <div class="card">
+    <h2>Prossimi 7 giorni</h2>
+    <div class="weekGrid" id="weekGrid"></div>
+  </div>
+</section>
+
+<!-- DIARIO -->
+<section class="view" id="diaryView">
+  <div class="card">
+    <h2>Il tuo diario</h2>
+    <p class="small">Sfoglia con le frecce o scorrendo con il dito.</p>
+    <div class="book" ontouchstart="swipeStart(event)" ontouchend="swipeEnd(event)">
+      <div class="paper" id="diaryPage"></div>
+      <div class="paper flipSheet" id="flipSheet" hidden></div>
+    </div>
+    <div class="bookButtons">
+      <button class="secondary" id="diaryPrev" onclick="turnPage(-1)">← Prima</button>
+      <button class="secondary" id="diaryNext" onclick="turnPage(1)">Dopo →</button>
+    </div>
+    <button class="primary" onclick="writeMemory()">Scrivi un nuovo ricordo</button>
+  </div>
+</section>
+
+<!-- STATS -->
+
+<section class="view" id="statsView">
+  <div class="card">
+    <h2>Il tuo raccolto</h2>
+    <p class="small" id="statsMonth"></p>
+    <div class="statsGrid">
+      <div class="statBox">
+        <div class="statNumber" id="statBeans">0</div>
+        <div class="statLabel">Fagiolini raccolti</div>
+      </div>
+      <div class="statBox">
+        <div class="statNumber" id="statExtra">0</div>
+        <div class="statLabel">Attività extra</div>
+      </div>
+      <div class="statBox">
+        <div class="statNumber" id="statDays">0</div>
+        <div class="statLabel">Giorni attivi</div>
+      </div>
+      <div class="statBox">
+        <div class="statNumber" id="statActivities">0</div>
+        <div class="statLabel">Attività diverse</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="chartCard">
+    <h2>Valutazioni per attività</h2>
+    <p class="small">Scegli un'attività e guarda come sono cambiate le sue barrette.</p>
+    <select id="chartPick" aria-label="Attività del grafico" onchange="chartChoice=this.value;renderActivityChart()"></select>
+    <div id="chartMetrics" class="metricChips"></div>
+    <div id="activityChart"></div>
+  </div>
+
+  <div class="card">
+    <h2>Il tuo giardino</h2>
+    <p class="small">Ogni attività è una pianta diversa. Scorri il prato per esplorarlo, toccalo per aprirlo in grande.</p>
+    <div class="stage" id="miniStage"><div class="gardenSquare" tabindex="0" aria-label="Il tuo giardino, scorri per esplorarlo"><div class="scene" id="gardenMini"></div></div></div>
+    <button class="secondary wide" onclick="openGarden()">Esplora a tutto schermo</button>
+    <p class="small">Ogni "Fatto" è un'annaffiatura. Dopo 3 rinvii di fila la pianta appassisce, dopo 10 muore.</p>
+  </div>
+
+  <div class="card">
+    <div class="monthControls" style="margin-bottom:14px">
+      <button class="secondary" onclick="changeMonth(-1)">← Mese prima</button>
+      <button class="secondary" onclick="changeMonth(1)">Mese dopo →</button>
+    </div>
+    <h2>Il tuo mese, giorno per giorno</h2>
+    <div id="statsDaily"></div>
+  </div>
+
+  <div class="card">
+    <h2>Le attività coltivate</h2>
+    <div id="statsBars"></div>
+  </div>
+
+  <div class="card">
+    <h2>Le attività extra del mese</h2>
+    <p class="small">La barra ha il colore della categoria.</p>
+    <div id="statsExtraBars"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tempo extra per categoria</h2>
+    <div class="toggle"><button id="pieMonthButton" onclick="setPiePeriod(false)">Mese scelto</button><button id="pieAllButton" onclick="setPiePeriod(true)">Da sempre</button></div>
+    <p class="small pieTitle" id="pieExtraPeriod"></p>
+    <div id="pieExtra"></div>
+    <button class="secondary wide" onclick="openCategories()">Modifica categorie</button>
+  </div>
+
+  <div class="card">
+    <h2>Tutto il tuo tempo</h2>
+    <p class="small">Com'è fatta, in media, una tua giornata.</p>
+    <div id="pieGlobal"></div>
+    <p class="small" id="pieGlobalNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Grafico dell'umore</h2>
+    <p class="small">Scorri per rivedere le faccine del passato.</p>
+    <div id="moodChart"></div>
+    <div id="moodTotals"></div>
+    <h3 style="margin-top:16px">Nel mese scelto</h3>
+    <div id="statsMood"></div>
+  </div>
+
+  <div class="card">
+    <h2>Best e worst</h2>
+    <p class="small">Il tuo amico confronta le faccine del giorno e le barrette (servono almeno 3 indizi). Sono coincidenze nei tuoi dati: non vuol dire per forza che la causa sia l'attività.</p>
+    <h3 class="bestTitle">Best: ti fanno stare bene</h3>
+    <div id="insightBest"></div>
+    <h3 class="worstTitle">Worst: da tenere d'occhio</h3>
+    <div id="insightWorst"></div>
+    <div id="insightNotes"></div>
+  </div>
+
+  <div class="card">
+    <h2>Come stai andando nel tempo</h2>
+    <div id="trends"></div>
+  </div>
+
+
+
+  <div class="card">
+    <h2>I tuoi dati</h2>
+    <p class="small">Salva ogni tanto una copia di attività, impegni, mood e fagiolini. Con "Ripristina" puoi ricaricarla, anche su un altro dispositivo.</p>
+    <button class="primary" onclick="exportBackup()">SALVA BACKUP</button>
+    <button class="secondary" style="margin-top:10px;width:100%" onclick="document.getElementById('backupFile').click()">Ripristina da un backup</button>
+    <input type="file" id="backupFile" accept=".json,application/json" hidden onchange="importBackup(this)">
+  </div>
+</section>
+
+<dialog id="todoDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('todoDialog').close()">×</button>
+  <h2 id="todoDialogTitle">Cosa da fare</h2>
+  <div class="formGroup"><label for="todoTitle">Che cosa?</label><input id="todoTitle" autocomplete="off" placeholder="Scrivi qui"></div>
+  <div class="formGroup"><label for="todoNote">Nota (facoltativa)</label><textarea id="todoNote" rows="2"></textarea></div>
+  <div class="twoCols">
+    <div class="formGroup"><label for="todoDate">Data (facoltativa)</label><input type="date" id="todoDate" onchange="syncRemind()"></div>
+    <div class="formGroup"><label for="todoTime">Ora (facoltativa)</label><input type="time" id="todoTime"></div></div>
+  <div class="formGroup"><label for="todoRemind">Avviso</label>
+    <select id="todoRemind"><option value="">Nessun avviso</option><option value="0">Al momento</option><option value="60">Un'ora prima</option><option value="1440">Il giorno prima</option></select>
+    <p class="small" id="remindHint"></p></div>
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button class="primary" onclick="saveTodo()">SALVA</button>
+    <button class="secondary" onclick="document.getElementById('todoDialog').close()">Annulla</button></div>
+</dialog>
+
+<dialog id="pauseDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('pauseDialog').close()">×</button>
+  <h2>Metti in pausa</h2>
+  <div class="twoCols">
+    <div class="formGroup"><label for="pauseFrom">Dal</label><input type="date" id="pauseFrom"></div>
+    <div class="formGroup"><label for="pauseTo">Fino al (facoltativo)</label><input type="date" id="pauseTo"></div></div>
+  <p class="small">Senza data di fine, resta in pausa finché non tocchi Riprendi.</p>
+  <button class="linkButton" onclick="pauseAll()">Seleziona tutto</button>
+  <div id="pauseList"></div>
+  <button class="primary wide" onclick="savePause()">Sospendi</button>
+</dialog>
+
+<dialog id="togetherDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('togetherDialog').close()">×</button>
+  <h2>Fare insieme</h2>
+  <p id="togetherName" class="small"></p>
+  <div id="togetherList"></div>
+</dialog>
+
+<dialog id="plantDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('plantDialog').close()">×</button>
+  <div id="plantSheet"></div>
+</dialog>
+
+<dialog id="spontDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('spontDialog').close()">×</button>
+  <h2 id="spontTitle">Attività extra del giorno</h2>
+  <div class="formGroup"><label for="spontName">Che attività è?</label>
+    <input id="spontName" autocomplete="off" placeholder="Scrivi il nome" oninput="renderSuggestions()">
+    <p class="small exampleText">Per esempio: fare la spesa, fare un giretto con qualcuno, studio.</p>
+    <div id="spontSaved" hidden><p class="small savedTitle">Le attività che hai già salvato</p><div class="chips" id="spontSuggestions"></div></div></div>
+  <div class="formGroup"><label for="spontCategory">Categoria</label>
+    <select id="spontCategory" onchange="categoryChosen()"></select>
+    <div id="newCatBox" hidden><input id="newCatName" placeholder="Nome della nuova categoria" aria-label="Nome della nuova categoria">
+      <label class="checkLine">Colore <input type="color" id="newCatColor" value="#8fb8de"></label></div>
+    <button type="button" class="linkButton" onclick="openCategories()">Modifica categorie</button></div>
+  <div class="formGroup"><label>Tempo stimato</label>
+    <div class="stopwatch">
+      <label><select id="spontHours" aria-label="Ore"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select><span>ore</span></label><b>:</b>
+      <label><select id="spontMinutes" aria-label="Minuti"><option value="0">00</option><option value="5">05</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="35">35</option><option value="40">40</option><option value="45">45</option><option value="50">50</option><option value="55">55</option></select><span>minuti</span></label></div></div>
+  <div class="twoCols">
+    <div class="formGroup"><label for="spontDate">Giorno</label><input type="date" id="spontDate" onchange="syncDoneBox()"></div>
+    <div class="formGroup"><label for="spontTime">Ora (facoltativa)</label><input type="time" id="spontTime"></div></div>
+  <label class="checkLine"><input type="checkbox" id="spontDone"> L'ho già fatta</label>
+  <div class="travel">
+    <label class="checkLine"><input type="checkbox" id="spontTravelOn" onchange="toggleTravel('spont')"> Tempo di percorrenza</label>
+    <div id="spontTravelBox" hidden>
+      <p class="notice">a volte per raggiungere un luogo di un impiego ci può volere tanto tempo! segna anche questo in modo da avere giornate più bilanciate!</p>
+      <label for="spontTravelMinutes">Minuti di viaggio in tutto (andata e ritorno)</label>
+      <input type="number" min="0" step="5" inputmode="numeric" id="spontTravelMinutes" placeholder="Es. 40">
+    </div></div>
+  <div class="formGroup"><label>Le tue creaturine</label><div class="emojiPicker" id="spontPicker"></div></div>
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button class="primary" onclick="saveSpontaneous()">SALVA</button>
+    <button class="secondary" onclick="document.getElementById('spontDialog').close()">Annulla</button>
+  </div>
+</dialog>
+
+<dialog id="categoryDialog" oncancel="event.preventDefault();closeCategories()">
+  <button class="closeX" aria-label="Chiudi" onclick="closeCategories()">×</button>
+  <h2>Le tue categorie</h2>
+  <p class="small">Puoi cambiare nome e colore, aggiungerne o eliminarne.</p>
+  <div id="categoryList"></div>
+  <button class="secondary wide" onclick="addCategory()">＋ Crea una nuova categoria</button>
+  <button class="primary" style="margin-top:10px" onclick="closeCategories()">SALVA</button>
+</dialog>
+
+<dialog id="ratingDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="closeRating()">×</button>
+  <h2>Com'è andata?</h2>
+  <p><b id="ratingName"></b></p>
+  <p class="small">Tutto facoltativo: muovi solo le barrette che vuoi. 0 = per niente, 100 = tantissimo.</p>
+  <div id="ratingSliders"></div>
+  <button class="primary" onclick="saveRating()">SALVA</button>
+  <label class="checkLine small"><input type="checkbox" id="ratingAuto" onchange="setAutoRating(this.checked)"> Non aprire più da solo (resta il pulsante "Valuta")</label>
+</dialog>
+
+<dialog id="catDialog">
+  <h2 id="catDialogTitle"></h2>
+  <div id="catList"></div>
+  <button class="secondary" style="margin-top:14px" onclick="document.getElementById('catDialog').close()">Chiudi</button>
+</dialog>
+
+<div class="cat">
+  <div class="catBubble" id="catBubble" role="status">
+    <button class="catClose" aria-label="Chiudi fumetto" onclick="toggleCat()">×</button>
+    <div id="catText"></div><div id="catExtra"></div><div id="catAction"></div>
+  </div>
+  <button class="catButton" aria-label="Apri o chiudi il fumetto del tuo amico" onclick="catTap()"><img id="catImage" alt="Gattino"></button>
+</div>
+
+<dialog id="gardenDialog">
+  <div class="dayTitle"><h2 style="margin:0">Il tuo giardino</h2>
+    <button class="secondary" onclick="document.getElementById('gardenDialog').close()">Chiudi</button></div>
+  <div class="zoomButtons"><button class="secondary" onclick="zoomGarden(-.5)" aria-label="Rimpicciolisci">−</button>
+    <button class="secondary" onclick="zoomGarden(.5)" aria-label="Ingrandisci">+</button></div>
+  <div class="small" id="gardenTime"></div>
+  <div class="stage" id="bigStage"><div class="gardenScroll"><div class="scene" id="gardenBig"></div></div></div>
+  <div id="plotInfo"></div>
+</dialog>
+<dialog id="photoDialog" onclick="this.close()"><img id="photoLarge" alt="Foto ingrandita"><p class="small">Tocca per chiudere</p></dialog>
+<div id="watering" role="status" hidden onclick="this.hidden=true"></div>
+
+<dialog id="settingsDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('settingsDialog').close()">×</button>
+  <h2>Impostazioni</h2>
+  <h3 translate="no">Lingua · Language</h3>
+  <div class="groupButtons langButtons" translate="no"><button class="secondary" data-lang="it" onclick="setLanguage('it')">Italiano</button>
+    <button class="secondary" data-lang="en" onclick="setLanguage('en')">English</button></div>
+  <h3>Musica e suoni</h3>
+  <div class="groupButtons"><button class="secondary" id="musicButton" onclick="toggleMusic()">Musica</button>
+    <button class="secondary" id="soundButton" onclick="toggleSound()">Suoni</button></div>
+  <label for="musicVolume">Volume della musica</label>
+  <input type="range" id="musicVolume" min="0" max="100" oninput="setMusicVolume(this.value)">
+  <h3>Scegli il tuo amico</h3>
+  <div class="friends" id="friendList"></div>
+  <h3>Il saluto del tuo amico</h3>
+  <p class="small">Se vuoi, puoi usare un audio scelto da te.</p>
+  <input type="file" id="meowFile" accept="audio/*" hidden onchange="chooseMeow(this)">
+  <div class="groupButtons"><button class="secondary" onclick="playSound('meow')">Ascolta</button>
+    <button class="secondary" onclick="document.getElementById('meowFile').click()">Usa un mio audio</button>
+    <button class="secondary" onclick="resetMeow()">Torna a quello dell'app</button></div>
+  <h3>Attività</h3>
+  <label class="checkLine"><input type="checkbox" id="settingsAsk" onchange="setAutoRating(!this.checked)"> Apri da sole le barrette "Com'è andata?"</label>
+  <button class="secondary wide" onclick="openCategories()">Modifica categorie</button>
+  <h3>Come funziona</h3>
+  <button class="secondary wide" onclick="openTutorial()">Rivedi il tutorial</button>
+  <p class="small">Tieni premuto per 3 secondi su qualsiasi pulsante o riquadro: il tuo amico ti spiega a cosa serve.</p>
+  <div id="feedbackBox">
+    <h3>Feedback</h3>
+    <p class="small">Cosa ti piace? Cosa cambieresti? Mi piacerebbe tanto saperlo.</p>
+    <textarea id="feedbackText" rows="4" maxlength="1500" aria-label="Il tuo feedback" placeholder="Scrivi qui..." oninput="feedbackStatus('')"></textarea>
+    <button class="primary wide" onclick="sendFeedback()">Invia con la tua email</button>
+    <button class="secondary wide" onclick="copyFeedback()">Copia il messaggio</button>
+    <p class="small" id="feedbackStatus" role="status"></p>
+    <p class="small">Puoi anche scrivere a <b class="selectable">sophiebarbieri.acc@gmail.com</b></p>
+  </div>
+</dialog>
+
+<div id="tourLayer" hidden role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div id="tourSpot" aria-hidden="true"></div>
+  <div id="tourCard">
+    <button class="closeX" aria-label="Salta il tutorial" onclick="closeTutorial()">×</button>
+    <div class="tourHead"><img id="tourImage" alt=""><div><small id="tourWhere"></small><h3 id="tourTitle"></h3></div></div>
+    <p id="tourText" aria-live="polite"></p>
+    <div class="tourTrack" aria-hidden="true"><i id="tourBar"></i></div>
+    <div class="tourButtons"><button class="secondary" id="tourBack" onclick="tourMove(-1)">Indietro</button><button class="primary" id="tourNext" onclick="tourMove(1)">Avanti</button></div>
+  </div>
+</div>
+
+<dialog id="helpDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('helpDialog').close()">×</button>
+  <img id="helpImage" alt="">
+  <h3 id="helpTitle"></h3>
+  <p id="helpText"></p>
+  <button class="primary" onclick="document.getElementById('helpDialog').close()">Ho capito</button>
+</dialog>
+
+<footer>
+  Made with a little love and a lot of beans 🌱
+</footer>
+
+</div>
+
+<!-- Le tue icone (immagini incorporate: non servono file esterni) -->
+<script src="icons.js"></script>
+
+<script src="app.js"></script>
+
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

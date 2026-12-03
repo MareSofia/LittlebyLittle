@@ -3,15 +3,15 @@
 -------------------------------------------------- */
 const STORAGE_KEY = "beanflow_data_v1";   // stessa chiave: i tuoi dati restano
 
-const DAY_START = 7*60;     // le attività vengono programmate dalle 07:00...
-const DAY_END = 22*60;      // ...alle 22:00
+let DAY_START = 7*60;     // le attività vengono programmate dalle 07:00...
+let DAY_END = 22*60;      // ...alle 22:00
 const BUFFER = 15;          // pausa prima e dopo ogni impegno (minuti)
 const MAX_PER_DAY = 240;    // massimo di minuti extra al giorno
 const HORIZON = 35;         // il planner prepara i prossimi 35 giorni
 
 // Carico giornaliero: 24 ore - 10 per dormire e mangiare
 const AVAILABLE = (24-10)*60;
-const HEAVY = 0.75;         // da qui la linea diventa rossa (10 ore e mezza)
+const LITTLE_FREE = 120;   // la linea diventa rossa solo con meno di 2 ore libere
 const RELAX = 0.25;         // fino a qui è una giornata di relax (3 ore e mezza)
 
 // L'emoji è il valore salvato (compatibile con i vecchi dati), icon è la tua immagine
@@ -26,35 +26,42 @@ const moods = [
 // gli amici di supporto: cinque faccine per l'umore e la figura che sta con te
 const FRIENDS=[
   {id:"gattino",name:"Gattino",code:"cat"},{id:"rana",name:"Rana",code:"ran"},{id:"capibara",name:"Capibara",code:"cpb"},
-  {id:"stella",name:"Stella marina"},{id:"fiorellino",name:"Fiorellino"},{id:"conchiglia",name:"Conchiglia"},{id:"pulcino",name:"Pulcino"},
+  {id:"polipetto",name:"Polipetto",code:"pol"},{id:"fiorellino",name:"Fiorellino",code:"flo"},{id:"conchiglia",name:"Conchiglia",code:"con"},{id:"pulcino",name:"Pulcino",code:"chk"},
   {id:"falena",name:"Falena",code:"fal"},{id:"pianeti",name:"Pianeti",code:"pla"},{id:"volpina",name:"Volpina",code:"vol"},
-  {id:"pinguino",name:"Pinguino",code:"pin"},{id:"unicorno",name:"Unicorno",code:"uni"}];
+  {id:"pinguino",name:"Pinguino",code:"pin"},{id:"unicorno",name:"Unicorno",code:"uni"},
+  {id:"cagnolino",name:"Cagnolino",code:"dog"},{id:"riccetto",name:"Riccetto",code:"ric"},{id:"cricetino",name:"Cricetino",code:"ham"}];
 const friend=()=>FRIENDS.find(f=>f.id===data.friend && f.code) || FRIENDS[0];
-const friendIcon=()=>ICONS[friend().code+"06"];
+let chickShell=Math.random()<.5;   // il pulcino a volte ha il guscio, a volte no
+const friendIcon=()=>ICONS[friend().code==="chk"?(chickShell?"chk07":"chk06"):friend().code+"06"];
 const isCat=()=>friend().code==="cat";
-const say=text=>isCat() ? `Miao! ${text}` : text;   // solo il gattino dice "Miao"
+const say=text=>`${voiceOf().call} ${text}`;   // ogni amico ha il suo verso
 const range = p => Object.keys(ICONS).filter(k=>k.startsWith(p)).sort();
-const creatures = [...new Set(["att","nat","ext","ris","sta","dif","esp","base"].flatMap(range)
-  .concat("mood06",range("ele"),range("tav"),range("ani"),range("mix")))].filter(id=>ICONS[id]);
+const bos=(a,b)=>range("bos").slice(a-1,b);
+const CREATURE_GROUPS=[
+  ["Piccoli amici",[...bos(1,12),...bos(19,24),...range("pic"),...[...new Set(["att","nat","ext","ris","sta","dif","esp","base"].flatMap(range)
+    .concat("mood06",range("ele"),range("tav"),range("ani"),range("mix")))].filter(id=>ICONS[id])]],
+  ["In coppia e in gruppo",[...bos(13,18),...range("gru")]]];
 
 const dayLong = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
 const dayShort = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
 
 const pickers = {
   activity:{id:"emojiPicker",selected:"att01"},
-  spont:{id:"spontPicker",selected:"ext03"}
+  spont:{id:"spontPicker",selected:"ext03"},
+  rename:{id:"renamePicker",selected:"ext03"}
 };
 
 let openDay = null;       // giorno con la tendina aperta
+let folderOpen = false;
 let editingId = null;     // attività che stai modificando
 let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let data = loadData();
 
-function defaultData() {
+function defaultData() {   // veil e todoFolders sono arrivati con le ultime novità
   return {activities:[],fixed:[],plan:{},logs:{},moods:{},spontaneous:{},fixedNotes:{},memories:{},garden:{},
     extraCats:[{id:"c1",name:"Benessere personale",color:"#7fb77e"},{id:"c2",name:"Benessere sociale",color:"#ee9ab0"},
                {id:"c3",name:"Impegni pratici",color:"#e9b653"}],
-    fixedDone:{},ratings:{},fixedHistory:{},gardenSpots:{},since:"",schema:0,askRatings:true,friend:"gattino",todos:[],together:{}};
+    fixedDone:{},ratings:{},fixedHistory:{},fixedTimes:{},notes:[],routine:null,missSince:"",gardenSpots:{},since:"",schema:0,askRatings:true,friend:"gattino",todos:[],together:{}};
 }
 function loadData() {
   try {
@@ -63,7 +70,7 @@ function loadData() {
   } catch(e) { return defaultData(); }
 }
 function saveData() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  try { const text=JSON.stringify(data); localStorage.setItem(STORAGE_KEY, text); trackHistory(text); }
   catch(e) { alert("Non riesco a salvare i dati in questo browser."); }
 }
 
@@ -87,7 +94,7 @@ function minutesOf(x) { return (Number(x.duration)||30) * (x.unit==="h" ? 60 : 1
 const travelOf=x=>Number(x?.travel)||0;     // minuti totali, andata e ritorno
 const extrasOn=key=>data.spontaneous[key]||[];
 const isDone=x=>x.done!==false;                // le vecchie spontanee risultano già fatte
-const activeExtras=key=>extrasOn(key).filter(x=>!x.missed);   // quelle "non fatte" non occupano tempo
+const activeExtras=key=>extrasOn(key).filter(x=>!extraMissed(key,x));   // quelle "non fatte" non occupano tempo
 function activityById(id) { return data.activities.find(a=>a.id===id); }
 const isPausedOn=(item,key)=>(item.pauses||[]).some(p=>key>=p.from && (!p.to || key<=p.to));
 const isActiveOn=(item,key)=>!item.archived && !isPausedOn(item,key);
@@ -96,7 +103,8 @@ function fixedFor(date) {
   // per i giorni passati vale la copia di allora: modificare un orario non riscrive la storia
   const list=key<dateKey(new Date()) && data.fixedHistory?.[key]
     ? data.fixedHistory[key] : data.fixed.filter(f=>Number(f.day)===weekIndex(date) && isActiveOn(f,key));
-  return [...list].sort((a,b)=>a.start.localeCompare(b.start));
+  const own=data.fixedTimes?.[key];   // orari cambiati solo per quel giorno
+  return list.map(f=>own?.[f.id]?{...f,...own[f.id]}:f).sort((a,b)=>a.start.localeCompare(b.start));
 }
 function rememberHistory() {
   const today=dateKey(new Date());
@@ -135,14 +143,16 @@ function mergePlanAndLogs(key) {
   return merged.sort((a,b)=>(a.time||"").localeCompare(b.time||""));
 }
 function beansOf(key) {   // i fagiolini arrivano solo dalle attività da coltivare
-  return mergePlanAndLogs(key).filter(x=>x.status==="done");
+  return shownTasks(key).filter(x=>x.status==="done");
 }
 function setStatus(key,id,status) {
   const item=mergePlanAndLogs(key).find(x=>x.id===id);
   if(!item) return;
   const logs=data.logs[key] ||= [];
   const old=logs.find(x=>x.id===id);
-  if(old) Object.assign(old,{status,at:Date.now()}); else logs.push({...item,status,at:Date.now()});
+  // spuntando un giorno passato, per la pianta vale quel giorno
+  const at=key<dateKey(new Date())?parseDate(key).getTime()+86399000:Date.now();
+  if(old) Object.assign(old,{status,at}); else logs.push({...item,status,at});
   if(status!=="done") delete data.ratings["a:"+id];
   saveData(); renderAll();
   playSound(status==="done"?"done":status==="skipped"?"flop":"pop");
@@ -161,43 +171,47 @@ function skipItem(key,id) { setStatus(key,id,"skipped"); }
 /* --------------------------------------------------
    INCASTRO ORARIO
 -------------------------------------------------- */
-const around=(start,end,travel)=>[start-Math.ceil(travel/2),end+Math.ceil(travel/2)];
+const around=(start,end,travel,flex=false)=>[start-Math.ceil(travel/2),end+Math.ceil(travel/2),flex];
+const isFlex=t=>!!activityById(t.activityId)?.flex;   // tempo indicativo: si può incastrare di più
 function busyIntervals(date,tasks) {   // il viaggio è diviso metà prima e metà dopo
   const key=dateKey(date), shared=sharedOn(key,dayItems(key,tasks));
   tasks=tasks.filter(t=>!shared.noTime.has("a:"+t.id));
   return fixedFor(date).filter(f=>!shared.noTime.has("f:"+f.id)).map(f=>around(toMin(f.start),toMin(f.end),travelOf(f)))
-    .concat(tasks.filter(t=>t.time).map(t=>around(toMin(t.time),toMin(t.time)+minutesOf(t),travelOf(t))))
+    .concat(tasks.filter(t=>t.time).map(t=>around(toMin(t.time),toMin(t.time)+minutesOf(t),travelOf(t),isFlex(t))))
     .concat(activeExtras(key).filter(x=>x.time && x.duration && !shared.noTime.has("e:"+x.id))
       .map(x=>around(toMin(x.time),toMin(x.time)+x.duration,travelOf(x))));
 }
 
 // Primo orario libero, partendo dal momento preferito. null = non c'è posto
-function findSlot(date,duration,pref,tasks,travel=0) {
+function findSlot(date,duration,pref,tasks,travel=0,byHand=false,flex=false) {
   const now=new Date();
   const key=dateKey(date), todayKey=dateKey(now);
-  if(key<todayKey) return null;
+  if(key<todayKey || (!byHand && busyDay(key))) return null;
   let min=DAY_START;
   if(key===todayKey) min=Math.max(min,Math.ceil((now.getHours()*60+now.getMinutes()+10)/15)*15);
 
-  const windows={morning:[7*60,12*60],afternoon:[12*60,18*60],evening:[18*60,DAY_END]};
-  const wanted={morning:9*60,afternoon:14*60,evening:18*60+30}[pref] || 10*60;
+  const windows={morning:[0,12*60],afternoon:[12*60,18*60],evening:[18*60,24*60]};
+  const picks=String(pref||"any").split(",").filter(p=>windows[p]);   // anche più di una fascia
+  const wanted={morning:9*60,afternoon:14*60,evening:18*60+30};
   const busy=busyIntervals(date,tasks), half=Math.ceil(travel/2);
+  if(!byHand) quietSlots().forEach(q=>busy.push([toMin(q.from),toMin(q.to),true]));
   const free=[];
   for(let s=Math.ceil((min+half)/15)*15; s+duration+half<=DAY_END; s+=15) {
-    if(busy.every(([a,b])=>s+duration+half+BUFFER<=a || s-half>=b+BUFFER)) free.push(s);
+    if(busy.every(([a,b,soft])=>{ const gap=flex||soft?0:BUFFER; return s+duration+half+gap<=a || s-half>=b+gap; })) free.push(s);
   }
   if(!free.length) return null;
-  const w=windows[pref];
-  const score=s=>(w && (s<w[0]||s>=w[1]) ? 10000 : 0) + Math.abs(s-wanted);
+  const inside=s=>!picks.length || picks.some(p=>s>=windows[p][0] && s<windows[p][1]);
+  const score=s=>(inside(s)?0:10000) + (picks.length?Math.min(...picks.map(p=>Math.abs(s-wanted[p]))):Math.abs(s-10*60));
   free.sort((a,b)=>score(a)-score(b));
-  return {time:toTime(free[0]), preferred:!w || (free[0]>=w[0] && free[0]<w[1])};
+  return {time:toTime(free[0]), preferred:inside(free[0])};
 }
 
 // Quanto pesa un giorno: serve per distribuire in modo equilibrato
+const planWeight=(t,min)=>isFlex(t)?Math.round(min*.75):min;
 function dayWeight(date,tasks) {
   const key=dateKey(date), shared=sharedOn(key,dayItems(key,tasks));
   const time=(ref,v)=>shared.noTime.has(ref)?0:v, way=(ref,v)=>shared.noTravel.has(ref)?0:v;
-  const extra=tasks.reduce((s,t)=>s+time("a:"+t.id,minutesOf(t))+way("a:"+t.id,travelOf(t)),0)
+  const extra=tasks.reduce((s,t)=>s+time("a:"+t.id,planWeight(t,minutesOf(t)))+way("a:"+t.id,travelOf(t)),0)
     +activeExtras(key).reduce((s,x)=>s+time("e:"+x.id,x.duration||0)+way("e:"+x.id,travelOf(x)),0);
   const fixed=fixedFor(date).reduce((s,f)=>s+time("f:"+f.id,toMin(f.end)-toMin(f.start))+way("f:"+f.id,travelOf(f)),0);
   const hard=tasks.filter(t=>activityById(t.activityId)?.intensity==="high").length;
@@ -211,7 +225,7 @@ function sameCategory(a,tasks) {
 
 function newTask(a,time) {
   return {id:uid(),activityId:a.id,name:a.name,icon:a.icon,emoji:a.emoji,
-          duration:a.duration,unit:a.unit,travel:travelOf(a),time,status:"pending"};
+          duration:a.duration,unit:a.unit,travel:travelOf(a),...(a.travelUse?{travelUse:{...a.travelUse}}:{}),time,status:"pending"};
 }
 
 /* ---- Cicli: "N volte ogni X giorni/settimane/mesi/anni" a partire dalla data di inizio ---- */
@@ -252,10 +266,10 @@ function buildPlan(full,newId=null) {
       const clash=x=>{
         if(!x.time) return false;
         const [a,b]=around(toMin(x.time),toMin(x.time)+minutesOf(x),travelOf(x));
-        return busyIntervals(date,[]).some(([c,d])=>a<d && b>c);
+        return busyIntervals(date,[]).concat(quietSlots().map(q=>[toMin(q.from),toMin(q.to)])).some(([c,d])=>a<d && b>c);
       };
       const removed=new Set(mergePlanAndLogs(k).filter(x=>x.status==="pending" && !isGrouped(k,"a:"+x.id) &&
-        (clash(x) || !x.moved)).map(x=>x.id));
+        (!x.moved || (!x.manual && (clash(x) || busyDay(k))))).map(x=>x.id));
       data.plan[k]=data.plan[k].filter(x=>!removed.has(x.id));
       if(data.logs[k]) data.logs[k]=data.logs[k].filter(x=>!removed.has(x.id));
     });
@@ -301,27 +315,32 @@ function buildPlan(full,newId=null) {
     || (minutesOf(y.a)-minutesOf(x.a)) || x.from.localeCompare(y.from));
 
   const missing={};
+  unplaced=[];
   jobs.forEach(({a,c,from,to})=>{
     if(!between(from>c.key?c.key:from,c.endKey).some(d=>isActiveOn(a,d.key))) return;
     const pick=candidates=>{
       const options=[];
       candidates.filter(day=>isActiveOn(a,day.key)).forEach(day=>{
         const w=dayWeight(day.date,day.tasks);
-        if(w.extra+minutesOf(a)+travelOf(a)>MAX_PER_DAY) return;
-        const slot=findSlot(day.date,minutesOf(a),a.time,day.tasks,travelOf(a));
+        // se ci sta in un viaggio non occupa altro tempo
+        const ride=day.key===today?null:travelWindow(day.date,a,day.tasks);
+        if(!ride && w.extra+planWeight({activityId:a.id},minutesOf(a))+travelOf(a)>MAX_PER_DAY) return;
+        const slot=ride?{time:ride.time,preferred:true,during:ride.ref}
+          :findSlot(day.date,minutesOf(a),a.time,day.tasks,travelOf(a),false,!!a.flex);
         if(!slot) return;
         const same=day.tasks.filter(t=>t.activityId===a.id).length;
         const outside=day.key<from || day.key>to;     // fuori dalla sua parte di ciclo
         options.push({day,slot,score:same*100000 + sameCategory(a,day.tasks)*50000 + (outside?20000:0)
-          + (slot.preferred?0:300) + w.score
+          + (slot.preferred?0:300) + w.score + (slot.during?-1000:0)
           + (w.extra===0?-400:0) + (a.intensity==="high"?w.hard*250:0)});
       });
       return options.sort((x,y)=>x.score-y.score)[0];
     };
     // sceglie in tutto il ciclo: meglio categorie diverse, poi ripetizioni ben distanziate
     const best=pick(between(c.key>today?c.key:today,c.endKey).filter(d=>d.key>today || todayOpen(a)));
-    if(!best) { missing[a.name]=(missing[a.name]||0)+1; return; }
+    if(!best) { missing[a.name]=(missing[a.name]||0)+1; unplaced.push({a,c}); return; }
     const task={...newTask(a,best.slot.time),cycle:c.key};
+    if(best.slot.during) Object.assign(task,{during:best.slot.during,travel:0});
     best.day.tasks.push(task);
     (data.plan[best.day.key] ||= []).push(task);
   });
@@ -331,10 +350,12 @@ function buildPlan(full,newId=null) {
 }
 
 function showPlanMessage(missing) {
-  const list=Object.entries(missing).map(([n,c])=>`${n} (${c}×)`).join(", ");
+  const list=Object.entries(missing).filter(([n])=>!data.activities.some(a=>a.name===n && secretActivity(a)))
+    .map(([n,c])=>`${n} (${c}×)`).join(", ");
   document.getElementById("plannerMessage").textContent = list
-    ? `🌿 Programma aggiornato. Non ho trovato posto per: ${list}. Prova a ridurre durata o frequenza.`
+    ? `🌿 Programma aggiornato. Non ho trovato posto per: ${list}.`
     : "🌿 Il tuo programma è aggiornato, senza sovrapposizioni con i tuoi impegni.";
+  document.getElementById("solveButton").hidden=!list;
 }
 function generatePlan() {
   if(!data.activities.length) {
@@ -343,6 +364,7 @@ function generatePlan() {
   }
   showPlanMessage(buildPlan(true));
   renderAll();
+  if(pendingSolutions().length) startSolving();
 }
 
 function reschedule(key,id) {
@@ -359,8 +381,8 @@ function reschedule(key,id) {
     if(a && !isActiveOn(a,k)) continue;
     const tasks=mergePlanAndLogs(k).filter(x=>x.status!=="skipped");
     const w=dayWeight(date,tasks);
-    if(w.extra+minutesOf(item)+travelOf(item)>MAX_PER_DAY) continue;
-    const slot=findSlot(date,minutesOf(item),a?.time,tasks,travelOf(item));
+    if(w.extra+planWeight(item,minutesOf(item))+travelOf(item)>MAX_PER_DAY) continue;
+    const slot=findSlot(date,minutesOf(item),a?.time,tasks,travelOf(item),false,!!a?.flex);
     if(!slot) continue;
     const same=tasks.some(t=>t.activityId===item.activityId);
     options.push({date,k,slot,score:(same?100000:0)+sameCategory(a,tasks)*50000+(slot.preferred?0:300)+w.score+i*60});
@@ -369,7 +391,7 @@ function reschedule(key,id) {
   options.sort((x,y)=>x.score-y.score);
   const best=options[0];
 
-  (data.plan[best.k] ||= []).push({...item,id:uid(),time:best.slot.time,status:"pending",moved:true,replaced:false});
+  (data.plan[best.k] ||= []).push({...item,id:uid(),time:best.slot.time,status:"pending",moved:true,replaced:false,during:undefined,travel:a?travelOf(a):travelOf(item)});
   const logs=data.logs[key] ||= [];
   let old=logs.find(x=>x.id===id);
   if(!old) logs.push(old={...item});
@@ -382,10 +404,12 @@ function reschedule(key,id) {
    NAVIGAZIONE
 -------------------------------------------------- */
 function showView(name,button) {
+  const before=currentView();
+  if(!goingBack && before!==name && !touring()) { viewTrail.push(before); viewAhead.length=0; if(viewTrail.length>30) viewTrail.shift(); }
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   document.getElementById(name+"View").classList.add("active");
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===button));
-  renderAll();
+  updateBack(); renderAll();
 }
 function goView(name) {
   showView(name,[...document.querySelectorAll(".nav button")]
@@ -397,16 +421,33 @@ function goView(name) {
 -------------------------------------------------- */
 const nameKey=s=>String(s).trim().toLowerCase();
 function noteOf(name) { return data.fixedNotes?.[nameKey(name)]||""; }
-const travelText=x=>travelOf(x)?`viaggio ${hours(travelOf(x))}`:"";
+const travelUseText=x=>{
+  const u=x.travelUse; if(!u) return "";
+  const names=useValues(u).map(v=>u.type==="act"?activityById(v):{name:v}).filter(a=>a && !secretActivity(a)).map(a=>a.name);
+  return names.length?`utile per: ${names.join(", ")}`:"";
+};
+const travelText=x=>travelOf(x)?[`viaggio ${hours(travelOf(x))}`,travelUseText(x)].filter(Boolean).join("\n· "):"";
+const fixedSkipped=(key,id)=>(data.fixedSkipped?.[key]||[]).includes(id);
+function skipFixed(key,id,skip=true) {
+  const list=data.fixedSkipped[key] ||= [];
+  if(skip && !list.includes(id)) list.push(id);
+  if(!skip) data.fixedSkipped[key]=list.filter(x=>x!==id);
+  if(!data.fixedSkipped[key].length) delete data.fixedSkipped[key];
+  if(skip) data.fixedDone[key]=(data.fixedDone[key]||[]).filter(x=>x!==id);
+  saveData(); renderAll(); playSound(skip?"pop":"save");
+}
 function fixedHTML(f,key="") {
   const note=noteOf(f.name), done=(data.fixedDone[key]||[]).includes(f.id);
-  const button = key && key<=dateKey(new Date())
-    ? `<div class="fixedActions"><button class="secondary" onclick="doneFixed('${key}','${f.id}')">${done?"✓ Fatto · Valuta":"✓ Fatto"}</button>
-       ${done?`<button class="skipButton" onclick="undoFixed('${key}','${f.id}')">↩ Annulla</button>`:""}</div>` : "";
-  return `<div class="fixedItem" style="background:${escapeHTML(f.color||"#e9e5d8")}">
-    <div class="activityInfo"><b translate="no">${escapeHTML(f.name)}</b>
+  const past=key && key<=dateKey(new Date());
+  const skipped=key && fixedSkipped(key,f.id);
+  return `<div class="fixedItem taskCard ${skipped?"skippedFixed":""}" ${key?`data-skip="${key}:${escapeHTML(f.id)}"`:""} style="background:${escapeHTML(f.color||"#e9e5d8")}">
+    <div class="sideCol"><div class="activityEmoji" aria-hidden="true">📌</div>${key?timeSlotMark:""}</div>
+    <div class="activityInfo"><b translate="no">${escapeHTML(f.name)}</b>${skipped?` <span class="tag missedTag">Saltata</span>`:""}
     <div class="small">${[`${f.start} – ${f.end}`,travelText(f)].filter(Boolean).join(" · ")}</div>
-    ${note?`<div class="noteText small" translate="no">${escapeHTML(note)}</div>`:""}</div>${button}</div>`;
+    ${note?`<div class="noteText small" translate="no">${escapeHTML(note)}</div>`:""}</div>
+    ${skipped?`<div class="cardTools">${moreMenu(`s:${key}:${f.id}`,`<button class="secondary" onclick="skipFixed('${key}','${f.id}',false)">Rimetti in programma</button>`)}</div>`
+    :past?`<div class="cardTools">${tick(done,done?`undoFixed('${key}','${f.id}')`:`doneFixed('${key}','${f.id}')`)}
+      ${done?moreMenu(`i:${key}:${f.id}`,`<button class="moveButton" onclick="doneFixed('${key}','${f.id}')">${data.ratings[`f:${f.id}:${key}`]?"Valutazione ✓":"Valuta"}</button>`):""}</div>`:""}</div>`;
 }
 function doneFixed(key,id) {
   const f=fixedFor(parseDate(key)).find(x=>x.id===id);
@@ -422,24 +463,26 @@ function undoFixed(key,id) {
   saveData(); renderAll(); playSound("pop");
 }
 function taskHTML(key,item,showDay=false) {
-  const v=view(item), status=item.status||"pending";
-  const meta=[showDay?formatDate(parseDate(key)):"", item.time||"", `${item.duration||30} ${item.unit||"min"}`, travelText(item)]
+  const v=view(item), status=item.status||"pending", missed=isOverdue(key,item);
+  const meta=[showDay?formatDate(parseDate(key)):"", item.time||"", `${isFlex(item)?"≈ ":""}${item.duration||30} ${item.unit||"min"}`, travelText(item),
+    item.rest?"rimanente":item.partial?"fatta in parte":"", duringLabel(key,item)]
     .filter(Boolean).join(" · ");
   const call=fn=>`${fn}('${key}','${item.id}')`;
-  let actions;
-  if(status==="pending") actions=`<div class="activityActions">
-      <button class="doneButton" onclick="${call("markDone")}">✓ Fatto</button>
-      <button class="moveButton" onclick="${call("reschedule")}">↻ Ricalcola</button>
-      <button class="skipButton" onclick="${call("skipItem")}">Non recuperare</button></div>`;
-  else actions=`<div class="activityActions">
-      ${status==="done"?`<button class="moveButton" onclick="${call("rateItem")}">${data.ratings["a:"+item.id]?"Valutazione ✓":"Valuta"}</button>`:""}
-      <button class="${status==="done"?"doneButton":"skipButton"}" onclick="${call("undoDone")}">↩ Annulla</button></div>`;
   // una voce spostata non si può riattivare, altrimenti si sdoppia
-  if(status==="skipped") actions=`<span class="tag">Saltata o spostata</span>`;
-  return `<div class="activityItem ${status}">
-    <div class="activityEmoji">${iconHTML(v)}</div>
+  const moved=status==="skipped" && (item.replaced || item.givenUp);
+  let menu="";
+  if(status==="pending") menu=`<button class="moveButton" onclick="${call("reschedule")}">↻ Ricalcola</button>
+      <button class="skipButton" onclick="${call("skipItem")}">Non recuperare</button>`;
+  if(status==="done") menu=`<button class="moveButton" onclick="${call("rateItem")}">${data.ratings["a:"+item.id]?"Valutazione ✓":"Valuta"}</button>`;
+  if(status==="skipped" && !moved) menu=`<button class="secondary" onclick="${call("undoDone")}">Rimetti in programma</button>`;
+  const state=moved?`<span class="tag">${item.givenUp?"Rinuncia":"Spostata"}</span>`:status==="skipped"?`<span class="tag">Non recuperata</span>`
+    :missed?`<span class="tag missedTag">Non fatto</span>`:"";
+  return `<div class="activityItem taskCard ${status}">
+    <div class="sideCol"><div class="activityEmoji">${iconHTML(v)}</div>${status==="skipped"?"":timeSlotMark}</div>
     <div class="activityInfo"><div class="activityName" translate="no">${escapeHTML(v.name)}</div>
-    <div class="activityMeta">${meta}</div></div>${actions}</div>`;
+    <div class="activityMeta">${meta}</div>${state}</div>
+    <div class="cardTools">${moved?"":tick(status==="done",call(status==="done"?"undoDone":"markDone"))}
+      ${menu?moreMenu(`i:${key}:${item.id}`,menu):""}</div></div>`;
 }
 function rateItem(key,id) {
   const item=mergePlanAndLogs(key).find(x=>x.id===id);
@@ -459,7 +502,7 @@ function setMood(key,emoji) {
 
 // ogni creaturina del giorno, toccata, dice in quale attività ti ha accompagnato
 function companionsHTML(key) {
-  const list=beansOf(key).map(view).concat(extrasOn(key).filter(isDone));
+  const list=beansOf(key).map(view).concat(shownExtras(key).filter(isDone));
   if(!list.length) return "";
   return `<div class="companions"><div class="companionRow">${list.map(v=>
     `<button class="companion" data-name="${escapeHTML(v.name)}" aria-label="${escapeHTML(v.name)}" onclick="showCompanion(this)">${iconHTML(v,"harvest")}</button>`).join("")}</div>
@@ -484,21 +527,12 @@ function renderToday() {
     companionsHTML(today) || `<img class="harvest" src="${ICONS.ele02}" alt="">`;
   document.getElementById("todaySummaryText").textContent =
     (beans.length===1 ? "1 fagiolino raccolto" : `${beans.length} fagiolini raccolti`)
-    +(extrasOn(today).some(isDone) ? ` · ${extrasOn(today).filter(isDone).length} extra` : "");
+    +(shownExtras(today).some(isDone) ? ` · ${shownExtras(today).filter(isDone).length} extra` : "");
 
-  // attività degli ultimi 14 giorni ancora in sospeso
-  let late="";
-  for(let d=addDays(date,-14); dateKey(d)<today; d=addDays(d,1)) {
-    const k=dateKey(d);
-    mergePlanAndLogs(k).filter(x=>(x.status||"pending")==="pending").forEach(x=>late+=taskHTML(k,x,true));
-  }
-  document.getElementById("lateCard").style.display=late?"block":"none";
-  document.getElementById("lateTasks").innerHTML=late;
-
-  const all=mergePlanAndLogs(today);
+  const all=shownTasks(today);
   const rows=fixedFor(date).map(f=>({ref:"f:"+f.id,html:fixedHTML(f,today)}))
     .concat(all.map(x=>({ref:"a:"+x.id,html:taskHTML(today,x)})))
-    .concat(extrasOn(today).map(s=>({ref:"e:"+s.id,extra:true,html:extraHTML(today,s)})));
+    .concat(shownExtras(today).map(s=>({ref:"e:"+s.id,extra:true,html:extraHTML(today,s)})));
   const stacked=stackDay(today,rows);
   let html=stacked.filter(r=>!r.extra).map(r=>r.html).join("");
   if(!all.length) html+=`<p class="small">Nessuna attività programmata. Puoi generare la tua settimana dal Planner ✨</p>`;
@@ -535,6 +569,7 @@ function renderCalendar() {
   const cells=Math.ceil((offset+total)/7)*7;
   let openRow=false;
 
+  const lanes=eventLanes();
   for(let i=0;i<cells;i++) {
     const n=i-offset+1;
     if(n<1||n>total) grid.insertAdjacentHTML("beforeend",`<div class="day empty"></div>`);
@@ -543,17 +578,18 @@ function renderCalendar() {
       if(key===openDay) openRow=true;
       const cell=document.createElement("button");
       cell.className="day"+(key===openDay?" selected":"")+(key===dateKey(new Date())?" today":"");
-      cell.setAttribute("aria-label",`${formatDate(date)}, ${beans.length} fagiolini, ${extrasOn(key).length} attività extra`);
+      cell.setAttribute("aria-label",`${formatDate(date)}, ${beans.length} fagiolini, ${shownExtras(key).length} attività extra`);
       cell.setAttribute("aria-expanded",key===openDay);
       const bottom = mood
         ? `<div class="beanCount">${beans.length?`${beans.length} ${iconHTML({icon:"base01"},"countIco")}`:""}</div>`
         : `<div class="beanDots">${beans.slice(0,4).map(b=>`<span class="miniWrap" data-name="${escapeHTML(view(b).name)}">${iconHTML(view(b),"mini")}</span>`).join("")}${beans.length>4?`<span>+${beans.length-4}</span>`:""}</div>`;
-      const notes=todosOn(key).filter(t=>!t.done);
-      cell.innerHTML=`<span class="dayNumber">${n}</span>${notes.length?`<span class="todoMark" title="Cose da fare">${notes.length}</span>`:""}
+      const notes=todosOn(key).filter(t=>!t.done && !isLong(t)), spans=spansHTML(lanes,date);
+      if(spans.label) cell.classList.add("hasLabel");
+      cell.innerHTML=`<span class="dayNumber">${n}</span>${notes.length?`<span class="todoMark" title="Cose da fare">${notes.length}</span>`:""}${data.fixedSkipped[key]?.length?`<span class="skipMark" title="Impegno saltato"></span>`:""}${spans.html}
         <div class="fixedLines">${fixedFor(date).slice(0,3).map(f=>
           `<i style="background:${escapeHTML(f.color||"#e9e5d8")}" title="${escapeHTML(f.name)}"></i>`).join("")}</div>
         ${moodHTML(mood,"bigMood")}${bottom}
-        ${extrasOn(key).length?`<div class="extraDots" title="${extrasOn(key).length} attività extra">${extrasOn(key).slice(0,5).map(x=>
+        ${shownExtras(key).length?`<div class="extraDots" title="${shownExtras(key).length} attività extra">${shownExtras(key).slice(0,5).map(x=>
           `<i style="background:${escapeHTML(catById(x.category).color)}"></i>`).join("")}</div>`:""}`;
       cell.onclick=e=>{
         const who=e.target.closest("[data-name]")?.dataset.name;
@@ -574,8 +610,8 @@ function renderDayDrawer(key) {
   const date=parseDate(key), today=dateKey(new Date()), beans=beansOf(key);
   // un unico elenco in ordine di orario
   const rows=stackDay(key,fixedFor(date).map(f=>({ref:"f:"+f.id,time:f.start,html:fixedHTML(f,key)}))
-    .concat(mergePlanAndLogs(key).map(x=>({ref:"a:"+x.id,time:x.time||"99",html:taskHTML(key,x)})))
-    .concat(extrasOn(key).map(s=>({ref:"e:"+s.id,time:s.time||"99",html:extraHTML(key,s)})))
+    .concat(shownTasks(key).map(x=>({ref:"a:"+x.id,time:x.time||"99",html:taskHTML(key,x)})))
+    .concat(shownExtras(key).map(s=>({ref:"e:"+s.id,time:s.time||"99",html:extraHTML(key,s)})))
     .sort((a,b)=>a.time.localeCompare(b.time)));
 
   let html=`<div class="dayTitle"><h3 style="margin:0">${formatDate(date)}</h3>
@@ -583,8 +619,9 @@ function renderDayDrawer(key) {
     <p class="small">${beans.length===1?"1 fagiolino raccolto":beans.length+" fagiolini raccolti"}</p>
     ${companionsHTML(key)}
     ${loadHTML(key)}
-    ${rows.map(r=>r.html).join("") || `<p class="small">Questo giorno è ancora un piccolo spazio vuoto. 🌿</p>`}`;
-  if(data.memories[key]?.length) html+=`<h3 style="margin-top:18px">Da ricordare</h3>${memoriesHTML(key)}`;
+    ${rows.length?`<details class="dayFolder" ${folderOpen?"open":""} ontoggle="folderOpen=this.open"><summary>Attività</summary><div>${rows.map(r=>r.html).join("")}</div></details>`
+      :`<p class="small">Questo giorno è ancora un piccolo spazio vuoto. 🌿</p>`}`;
+  if(data.memories[key]?.length) html+=`<button class="secondary diaryLink" onclick="openDiaryAt('${key}')">Pagina del diario</button>`;
   if(key<=today) html+=`<h3 style="margin-top:18px">Com'è andata?</h3><div class="moodPicker" id="dayMoodPicker"></div>
 `;
   html+=dayTodosHTML(key);
@@ -599,9 +636,9 @@ function renderDayDrawer(key) {
 -------------------------------------------------- */
 function renderPicker(name) {
   const p=pickers[name];
-  document.getElementById(p.id).innerHTML=`<div class="iconGrid">${creatures.map(id=>
+  document.getElementById(p.id).innerHTML=`<div class="iconGrid">${CREATURE_GROUPS.map(([title,ids])=>`<h4>${title}</h4>`+ids.map(id=>
     `<button type="button" class="emojiOption ${id===p.selected?"selected":""}" aria-label="Creaturina ${id}"
-      onclick="chooseIcon('${name}','${id}',this)"><img src="${ICONS[id]}" alt=""></button>`).join("")}</div>`;
+      onclick="chooseIcon('${name}','${id}',this)"><img src="${ICONS[id]}" alt="" loading="lazy"></button>`).join("")).join("")}</div>`;
 }
 function chooseIcon(name,id,button) {
   pickers[name].selected=id;
@@ -613,16 +650,22 @@ function chooseIcon(name,id,button) {
 -------------------------------------------------- */
 const el=id=>document.getElementById(id);
 
+function setFlex(flex) {
+  el("activityFlex").value=flex?"1":"0";
+  document.querySelectorAll("#flexChips button").forEach(b=>{ const on=(b.dataset.flex==="1")===!!flex; b.classList.toggle("selected",on); b.setAttribute("aria-pressed",on); });
+}
 function setForm(a) {
   const v=a||{name:"",frequency:"weekly",every:1,count:3,duration:30,unit:"min",time:"any",
               category:"Creatività",intensity:"medium",priority:"normal",start:dateKey(new Date())};
   setTravel("activity",travelOf(a));
+  setTravelUse("activity",a?.travelUse); setFlex(a?.flex);
   const fields={activityName:"name",activityFrequency:"frequency",activityEvery:"every",activityCount:"count",
     activityDuration:"duration",activityDurationUnit:"unit",activityTime:"time",activityCategory:"category",
     activityIntensity:"intensity",activityPriority:"priority",activityStart:"start"};
   Object.entries(fields).forEach(([id,p])=>el(id).value=v[p]);
   const id=v.icon||"att01";
   pickers.activity.selected=id;
+  syncTimeChips();
   el("activityFormTitle").textContent=a?"Modifica attività":"Nuova attività";
   updateFrequencyHint();
 }
@@ -654,13 +697,16 @@ function saveActivity() {
     category:el("activityCategory").value,
     intensity:el("activityIntensity").value,
     priority:el("activityPriority").value,
-    travel:getTravel("activity")
+    travel:getTravel("activity"), travelUse:getTravelUse("activity"), flex:el("activityFlex").value==="1"
   };
+  let replan=false;
   let newId=null;
   if(editingId) {
     const a=activityById(editingId);
     const changed=["frequency","every","count","start","duration","unit","time","category","intensity","priority","travel"]
-      .some(p=>(a[p]||0)!==(values[p]||0));
+      .some(p=>(a[p]||0)!==(values[p]||0))
+      || !!a.flex!==values.flex || JSON.stringify(a.travelUse||null)!==JSON.stringify(values.travelUse);
+    replan=changed && !!(a.travelUse||values.travelUse);
     const newRhythm=["frequency","every","start"].some(p=>a[p]!==values[p]);
     Object.assign(a,values);
     if(changed) {   // se cambiano solo nome o icona, il programma resta com'è
@@ -672,6 +718,7 @@ function saveActivity() {
   closeActivityForm();
   playSound("save");
   showPlanMessage(buildPlan(false,newId));
+  if(replan || values.travelUse) showPlanMessage(buildPlan(true));
   renderAll();
 }
 function dropFuturePending(activityId,withToday=true) {
@@ -686,7 +733,7 @@ function deleteActivity(id) {
   if(!confirm("Vuoi eliminare questa attività? I fagiolini già raccolti restano.")) return;
   const a=activityById(id);
   Object.values(data.logs).flat().filter(x=>x.activityId===id)
-    .forEach(x=>Object.assign(x,{name:a.name,icon:a.icon,emoji:a.emoji,category:a.category}));
+    .forEach(x=>Object.assign(x,{name:a.name,icon:a.icon,emoji:a.emoji,category:a.category,...(a.private?{private:true}:{})}));
   dropFuturePending(id);
   data.activities=data.activities.filter(x=>x.id!==id);
   delete data.gardenSpots[id];
@@ -715,7 +762,7 @@ function openFixedForm(id=null,name="") {
   const f=data.fixed.find(x=>x.id===id) || {name,day:null,start:"09:00",end:"13:00",color:same?.color||"#e9e5d8"};
   el("fixedName").value=f.name; el("fixedStart").value=f.start; el("fixedEnd").value=f.end; el("fixedColor").value=f.color;
   el("fixedColorAll").checked=true; renderPalette();
-  setTravel("fixed",travelOf(f));
+  setTravel("fixed",travelOf(f)); setTravelUse("fixed",f.travelUse);
   document.querySelectorAll("#fixedDays input").forEach(c=>c.checked=f.day!==null && Number(c.value)===Number(f.day));
   el("fixedFormTitle").textContent=id?"Modifica orario":"Nuovo impegno";
   el("fixedFormCard").style.display="block";
@@ -734,7 +781,8 @@ function saveFixed() {
   const index=data.fixed.findIndex(f=>f.id===editingFixed);
   const travel=getTravel("fixed");
   const model=data.fixed[index] || data.fixed.find(f=>nameKey(f.name)===nameKey(name) && !f.archived);
-  const entries=days.map((day,i)=>({id:(i===0 && index>=0)?editingFixed:uid(),name,day,start,end,color,travel,
+  const use=getTravelUse("fixed");
+  const entries=days.map((day,i)=>({id:(i===0 && index>=0)?editingFixed:uid(),name,day,start,end,color,travel,...(use?{travelUse:{...use}}:{}),
     pauses:(model?.pauses||[]).map(p=>({...p}))}));
   if(index>=0) data.fixed.splice(index,1,...entries); else data.fixed.push(...entries);
   if(el("fixedColorAll").checked) data.fixed.forEach(f=>{ if(nameKey(f.name)===nameKey(name)) f.color=color; });
@@ -752,8 +800,12 @@ function groupName(key) { return data.fixed.find(f=>nameKey(f.name)===key)?.name
 function renameGroup(key) {
   const name=(prompt("Nuovo nome dell'impegno:",groupName(key))||"").trim();
   if(!name) return;
-  const next=nameKey(name), note=data.fixedNotes[key];
   rememberHistory();
+  applyRename(key,name);
+  closeFixedForm(); saveData(); renderAll();
+}
+function applyRename(key,name) {
+  const next=nameKey(name), note=data.fixedNotes[key];
   Object.values(data.ratings).forEach(r=>{ if(r.group==="f:"+key) Object.assign(r,{group:"f:"+next,name}); });
   data.fixed.forEach(f=>{ if(nameKey(f.name)===key) f.name=name; });
   if(note && next!==key) {   // se unisci due gruppi, le note restano entrambe
@@ -761,7 +813,6 @@ function renameGroup(key) {
     delete data.fixedNotes[key];
   }
   if(openGroups.delete(key)) openGroups.add(next);
-  closeFixedForm(); saveData(); renderAll();
 }
 function showNote(key) { openNotes.add(key); renderFixedList(); }
 function saveNote(key,button) {
@@ -780,18 +831,18 @@ function renderFixedList() {
       <summary><i style="background:${escapeHTML(rows[0].color)}"></i><b translate="no">${escapeHTML(rows[0].name)}</b>
         <span class="small">${rows.length} ${rows.length===1?"orario":"orari"}</span>${pauseBadge(rows[0])}</summary>
       ${rows.map(f=>`<div class="listItem"><div><b>${dayLong[f.day]}</b><div class="small">${[`${f.start} – ${f.end}`,travelText(f)].filter(Boolean).join(" · ")}</div></div>
-        <div class="rowButtons"><button class="secondary" onclick="openFixedForm('${f.id}')">✎ Modifica</button>
-        <button class="danger" aria-label="Elimina" onclick="deleteFixed('${f.id}')">×</button></div></div>`).join("")}
+        ${moreMenu("t:"+f.id,`<button class="secondary" onclick="openFixedForm('${f.id}')">✎ Modifica</button>
+        <button class="skipButton" onclick="deleteFixed('${f.id}')">× Elimina</button>`)}</div>`).join("")}
       ${openNotes.has(key)
         ? `<div class="noteBox"><textarea rows="3" aria-label="Nota" placeholder="Scrivi una nota...">${escapeHTML(note)}</textarea>
            <button class="secondary" data-act="saveNote">Salva nota</button></div>`
         : note?`<div class="notice noteText" translate="no">${escapeHTML(note)}</div>`:""}
-      <div class="groupButtons">
-        <button class="secondary" data-act="add">＋ Aggiungi orario</button>
+      <div class="groupTools"><button class="secondary" data-act="editAll">✎ Modifica tutti insieme</button>
+        ${moreMenu("g:"+key,`<button class="secondary" data-act="add">＋ Aggiungi orario</button>
         <button class="secondary" data-act="rename">Rinomina</button>
-        ${currentPause(rows[0])?`<button class="secondary" data-act="resume">▶ Riprendi</button>`:`<button class="secondary" data-act="pause">Sospendi</button>`}
+        ${pauseButtons(rows[0],label=>`<button class="secondary" data-act="pause">${label}</button>`,label=>`<button class="secondary" data-act="resume">${label}</button>`)}
         <button class="secondary" data-act="archive">Archivia</button>
-        ${openNotes.has(key)?"":`<button class="yellowButton" data-act="note">${note?"Modifica nota":"Aggiungi nota"}</button>`}
+        ${openNotes.has(key)?"":`<button class="yellowButton" data-act="note">${note?"Modifica nota":"Aggiungi nota"}</button>`}`)}
       </div></details>`;
   }).join("") || `<p class="small">Nessun impegno obbligatorio inserito.</p>`;
 
@@ -799,7 +850,7 @@ function renderFixedList() {
     const key=d.dataset.key;
     d.addEventListener("toggle",()=>d.open?openGroups.add(key):openGroups.delete(key));
     d.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>({
-      add:()=>openFixedForm(null,groupName(key)), rename:()=>renameGroup(key),
+      editAll:()=>openGroupEdit(key), add:()=>openFixedForm(null,groupName(key)), rename:()=>renameGroup(key),
       pause:()=>openPause("f:"+key), resume:()=>resumeItem("f:"+key), archive:()=>archiveItem("f:"+key),
       note:()=>showNote(key), saveNote:()=>saveNote(key,b)})[b.dataset.act]());
   });
@@ -812,19 +863,19 @@ function frequencyLabel(a) {
   return `${a.count} ${a.count===1?"volta":"volte"} ${article} ${every===1?one:every+" "+many}`;
 }
 function renderActivities() {
-  const shown=data.activities.filter(a=>!a.archived);
+  const shown=data.activities.filter(a=>!a.archived && !secretActivity(a));
   el("activityList").innerHTML = shown.length ? shown.map(a=>`
     <div class="listItem"><div style="display:flex;align-items:center;gap:10px">
       <div class="activityEmoji">${iconHTML(a)}</div>
       <div><b translate="no">${escapeHTML(a.name)}</b>
         <div class="small">${[frequencyLabel(a),`${a.duration} ${a.unit}`,travelText(a)].filter(Boolean).join(" · ")}</div>
-        <span class="tag">${escapeHTML(a.category)}</span>${pauseBadge(a)}</div></div>
-      <div class="rowButtons wrapButtons"><button class="secondary chartLink" onclick="openChart('${a.id}')">Grafico</button>
-      <button class="secondary plantLink" onclick="openPlant('${a.id}')">La sua pianta</button>
-      ${currentPause(a)?`<button class="secondary" onclick="resumeItem('a:${a.id}')">▶ Riprendi</button>`:`<button class="secondary" onclick="openPause('a:${a.id}')">Sospendi</button>`}
-      <button class="secondary" onclick="archiveItem('a:${a.id}')">Archivia</button>
+        <span class="tag">${escapeHTML(a.category)}</span>${a.private?`<span class="tag">Riservata</span>`:""}${pauseBadge(a)}</div></div>
+      ${moreMenu("a:"+a.id,`<button class="secondary" onclick="openChart('${a.id}')">Grafico</button>
       <button class="secondary" onclick="openActivityForm('${a.id}')">✎ Modifica</button>
-      <button class="danger" aria-label="Elimina" onclick="deleteActivity('${a.id}')">×</button></div></div>`).join("")
+      ${pauseButtons(a,label=>`<button class="secondary" onclick="openPause('a:${a.id}')">${label}</button>`,label=>`<button class="secondary" onclick="resumeItem('a:${a.id}')">${label}</button>`)}
+      <button class="secondary" onclick="archiveItem('a:${a.id}')">Archivia</button>
+      <button class="secondary" onclick="togglePrivate('${a.id}')">${a.private?"Non nasconderla più":"Nascondi"}</button>
+      <button class="skipButton" onclick="deleteActivity('${a.id}')">× Elimina</button>`)}</div>`).join("")
     : `<p class="small">Non hai ${data.activities.length?"attività in corso":"ancora piantato nessuna attività"}. 🌱</p>`;
 
   renderFixedList(); renderArchive();
@@ -852,36 +903,33 @@ let editingExtra=null;   // {key,id}
 let repeating=false;
 
 function extraHTML(key,s) {
-  const cat=catById(s.category), past=key<=dateKey(new Date()), done=isDone(s);
-  const check=(state,on,label)=>`<button class="check ${state} ${on?"on":""}" aria-pressed="${on}"
-      onclick="setExtraState('${key}','${s.id}','${state}')"><i>${on?(state==="done"?"✓":"✗"):""}</i>${label}</button>`;
-  return `<div class="activityItem extra">
-    <div class="activityEmoji">${iconHTML(s)}</div>
+  const cat=catById(s.category), past=key<=dateKey(new Date()), done=isDone(s), missed=extraMissed(key,s);
+  return `<div class="activityItem extra taskCard">
+    <div class="sideCol"><div class="activityEmoji">${iconHTML(s)}</div>${timeSlotMark}</div>
     <div class="activityInfo"><div class="activityName" translate="no">${escapeHTML(s.name)}</div>
     <div class="activityMeta">${[s.time,s.duration?hours(s.duration):"",travelText(s),past?"":"in programma"].filter(Boolean).join(" · ")}</div>
-    <span class="catTag"><i style="background:${escapeHTML(cat.color)}"></i>${escapeHTML(cat.name)}</span></div>
-    <div class="activityActions">
-      ${past?check("done",done,"Fatto")+check("missed",!!s.missed,"Non fatto"):""}
-      ${done?`<button class="moveButton" onclick="rateExtra('${key}','${s.id}')">${data.ratings["e:"+s.id]?"Valutazione ✓":"Valuta"}</button>`:""}
+    <span class="catTag"><i style="background:${escapeHTML(cat.color)}"></i>${escapeHTML(cat.name)}</span>${missed?` <span class="tag missedTag">Non fatto</span>`:""}</div>
+    <div class="cardTools">${past?tick(done,`setExtraState('${key}','${s.id}')`):""}
+      ${moreMenu(`i:${key}:${s.id}`,`${done?`<button class="moveButton" onclick="rateExtra('${key}','${s.id}')">${data.ratings["e:"+s.id]?"Valutazione ✓":"Valuta"}</button>`:""}
       <button class="secondary repeatButton" onclick="repeatExtra('${key}','${s.id}')">↻ Ripeti un altro giorno</button>
       <button class="secondary" onclick="openExtra('${key}','${s.id}')">✎ Modifica</button>
-      <button class="skipButton" onclick="deleteExtra('${key}','${s.id}')">× Elimina</button></div></div>`;
+      <button class="skipButton" onclick="deleteExtra('${key}','${s.id}')">× Elimina</button>`)}</div></div>`;
 }
 const extraInfo=(key,s)=>({ref:"e:"+s.id,kind:"extra",date:key,name:s.name,group:"e:"+nameKey(s.name)});
 function rateExtra(key,id) { const s=extrasOn(key).find(x=>x.id===id); if(s) openRating(extraInfo(key,s)); }
-function setExtraState(key,id,state) {   // toccando di nuovo la stessa spunta si toglie
+function setExtraState(key,id) {   // una sola spunta: tocca per segnarla, ritocca per toglierla
   const s=extrasOn(key).find(x=>x.id===id);
   if(!s || key>dateKey(new Date())) return;
-  const done=state==="done" && !isDone(s), missed=state==="missed" && !s.missed;
-  s.done=done; s.missed=missed;
+  const done=!isDone(s);
+  s.done=done; s.missed=false;
   if(!done) delete data.ratings["e:"+s.id];
-  saveData(); renderAll(); playSound(done?"done":missed?"flop":"pop");
+  saveData(); renderAll(); playSound(done?"done":"pop");
   if(done) askRating(extraInfo(key,s));
 }
 function pastExtras() {   // una voce per ogni nome già usato: prima le più recenti
   const seen=new Map();
   Object.keys(data.spontaneous).sort().reverse().forEach(k=>[...data.spontaneous[k]].reverse()
-    .forEach(s=>{ if(!seen.has(nameKey(s.name))) seen.set(nameKey(s.name),s); }));
+    .filter(s=>!secret(s)).forEach(s=>{ if(!seen.has(nameKey(s.name))) seen.set(nameKey(s.name),s); }));
   return [...seen.values()];
 }
 function renderSuggestions() {   // solo attività che hai già salvato tu
@@ -897,7 +945,8 @@ function useSuggestion(name) {   // riempie anche categoria, durata, viaggio e c
   el("spontName").value=name;
   const s=pastExtras().find(x=>nameKey(x.name)===nameKey(name));
   if(s) {
-    fillCategorySelect(catById(s.category).id); setDuration(s.duration||0); setTravel("spont",travelOf(s));
+    fillCategorySelect(catById(s.category).id); setDuration(s.duration||0); setTravel("spont",travelOf(s)); setTravelUse("spont",s.travelUse);
+    el("spontPrivate").checked=!!s.private;
     if(ICONS[s.icon]) { pickers.spont.selected=s.icon; renderPicker("spont"); }
   }
   renderSuggestions(); playSound("pop");
@@ -929,6 +978,7 @@ function openExtra(key,id=null) {
   setDuration(s?.duration||0);
   setTravel("spont",travelOf(s));
   el("spontDone").checked=s?isDone(s):key<=dateKey(new Date());
+  setTravelUse("spont",s?.travelUse); el("spontPrivate").checked=!!s?.private;
   syncDoneBox();
   pickers.spont.selected=s?.icon||"ext03";
   renderPicker("spont"); renderSuggestions();
@@ -942,7 +992,8 @@ function repeatExtra(key,id) {   // stessa attività, nuovo giorno: l'originale 
   repeating=true;
   el("spontTitle").textContent="Ripeti un altro giorno";
   el("spontName").value=s.name; fillCategorySelect(catById(s.category).id);
-  setDuration(s.duration||0); setTravel("spont",travelOf(s)); el("spontTime").value=s.time||"";
+  setDuration(s.duration||0); setTravel("spont",travelOf(s)); setTravelUse("spont",s.travelUse); el("spontTime").value=s.time||"";
+  el("spontPrivate").checked=!!s.private;
   if(ICONS[s.icon]) { pickers.spont.selected=s.icon; renderPicker("spont"); }
   el("spontSaved").hidden=true; el("spontSuggestions").innerHTML="";
 }
@@ -969,6 +1020,9 @@ function saveSpontaneous() {
     duration:Number(el("spontHours").value)*60+Number(el("spontMinutes").value)||null,
     travel:getTravel("spont"),done:el("spontDone").checked && key<=dateKey(new Date())};
   entry.missed=!entry.done && !!old?.missed && key<=dateKey(new Date());
+  const ride=getTravelUse("spont");
+  if(ride) entry.travelUse=ride;
+  if(el("spontPrivate").checked) { entry.private=true; if(!old?.private) data.veil=true; }
   const oldKey=editingExtra?.key;
   if(old) data.spontaneous[oldKey]=data.spontaneous[oldKey].filter(x=>x.id!==old.id);
   (data.spontaneous[key] ||= []).push(entry);
@@ -1079,10 +1133,10 @@ function renderWeek() {
     const date=addDays(first,i), key=dateKey(date);
     const rows=fixedFor(date).map(f=>({time:f.start,html:
         `<div class="weekTask" style="background:${escapeHTML(f.color||"#e9e5d8")}">📌 <span translate="no">${escapeHTML(f.name)}</span><br>${f.start}–${f.end}${travelOf(f)?`<br><small>${travelText(f)}</small>`:""}</div>`}))
-      .concat(mergePlanAndLogs(key).filter(t=>t.status!=="skipped").map(t=>{
+      .concat(shownTasks(key).filter(t=>t.status!=="skipped").map(t=>{
         const v=view(t);
         return {time:t.time||"",html:`<div class="weekTask ${t.status==="done"?"done":""}">${iconHTML(v,"weekIco")}<br><span translate="no">${escapeHTML(v.name)}</span><br>${t.time||""}${travelOf(t)?`<br><small>${travelText(t)}</small>`:""}</div>`};
-      })).concat(activeExtras(key).map(s=>({time:s.time||"99",html:
+      })).concat(activeExtras(key).filter(x=>!secret(x)).map(s=>({time:s.time||"99",html:
         `<div class="weekTask extra" style="border-color:${escapeHTML(catById(s.category).color)}">${iconHTML(s,"weekIco")}<br><span translate="no">${escapeHTML(s.name)}</span><br>${s.time||""}</div>`})))
       .sort((a,b)=>a.time.localeCompare(b.time));
     const col=document.createElement("div");
@@ -1117,8 +1171,9 @@ function loadOf(key) {
   const sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   const activities=sum(timed(tasks,"a:"),minutesOf), extra=sum(timed(extras,"e:"),x=>x.duration||0);
   const travel=sum(moving(list,"f:"),travelOf)+sum(moving(tasks,"a:"),travelOf)+sum(moving(extras,"e:"),travelOf);
-  const total=fixed+activities+extra+travel, ratio=total/AVAILABLE;
-  return {fixed,activities,extra,travel,total,ratio,level:ratio>=HEAVY?"heavy":ratio<=RELAX?"relax":"ok"};
+  const room=availableOn(key);
+  const total=fixed+activities+extra+travel, ratio=total/room, free=Math.max(0,room-total);
+  return {fixed,activities,extra,travel,total,room,ratio,free,level:free<LITTLE_FREE?"heavy":ratio<=RELAX?"relax":"ok"};
 }
 function hours(min) {
   const h=Math.floor(min/60), m=min%60;
@@ -1129,8 +1184,9 @@ function loadHTML(key) {   // solo la linea: la spiegazione la dà il gattino
   const l=loadOf(key);
   let used=0;
   const bars=[["loadFixed",l.fixed],["loadActs",l.activities],["loadExtra",l.extra],["loadTravel",l.travel]]
-    .map(([cls,min])=>{ const w=Math.max(0,Math.min(100-used,min/AVAILABLE*100)); used+=w; return `<div class="${cls}" style="width:${w}%"></div>`; }).join("");
-  return `<div class="load ${l.level}" role="img" aria-label="${LOAD_NAMES[l.level]}"><div class="loadTrack">${bars}</div></div>`;
+    .map(([cls,min])=>{ const w=Math.max(0,Math.min(100-used,min/l.room*100)); used+=w; return `<div class="${cls}" style="width:${w}%"></div>`; }).join("");
+  return `<div class="load ${l.level}" role="img" aria-label="${LOAD_NAMES[l.level]}"><div class="loadTrack">${bars}</div></div>
+    <div class="small freeTime">Tempo restante inutilizzato: ${hours(l.free).replace(/^0m$/,"0h")}</div>`;
 }
 
 /* --------------------------------------------------
@@ -1144,7 +1200,7 @@ function autoCloseCat() {   // il fumetto si richiude da solo, così non copre l
 
 function catState() {
   const today=dateKey(new Date()), l=loadOf(today);
-  const pending=mergePlanAndLogs(today).filter(x=>x.status==="pending");
+  const pending=shownTasks(today).filter(x=>x.status==="pending");
   const now=new Date(), nowTime=toTime(now.getHours()*60+now.getMinutes());
   const next=pending.find(x=>(x.time||"")>=nowTime) || pending[0];
   const remind=next ? say(`Troviamo il tempo per ${view(next).name}`) : "";
@@ -1175,7 +1231,7 @@ function upcoming() {   // le attività in pausa non hanno voci in programma
   const list=[], seen=new Set();
   for(let i=1;i<HORIZON;i++) {
     const key=dateKey(addDays(new Date(),i));
-    mergePlanAndLogs(key).forEach(x=>{
+    shownTasks(key).forEach(x=>{
       const a=activityById(x.activityId);
       if(x.status!=="pending" || !a || seen.has(a.id) || (a.frequency==="daily" && (a.every||1)===1)) return;
       seen.add(a.id); list.push({...x,date:key});
@@ -1186,7 +1242,7 @@ function upcoming() {   // le attività in pausa non hanno voci in programma
 function openCatList(mode) {
   const today=dateKey(new Date()), sooner=mode==="sooner";
   const items = sooner ? upcoming()
-    : mergePlanAndLogs(today).filter(x=>x.status==="pending").map(x=>({...x,date:today}));
+    : shownTasks(today).filter(x=>x.status==="pending").map(x=>({...x,date:today}));
   el("catDialogTitle").textContent = sooner ? "Anticipa un'attività" : "Cosa rimandiamo?";
   el("catList").innerHTML=items.map(x=>{
     const v=view(x), args=`'${x.date}','${x.id}'`;
@@ -1194,30 +1250,40 @@ function openCatList(mode) {
       <div class="activityEmoji">${iconHTML(v)}</div><div><b translate="no">${escapeHTML(v.name)}</b>
       <div class="small">${sooner?"Prevista "+formatDate(parseDate(x.date))+" · ":""}${x.time||""} · ${x.duration} ${x.unit}</div></div></div>
       <div class="rowButtons">${sooner
-        ? `<button class="doneButton secondary" onclick="el('catDialog').close();anticipate(${args},true)">✓ L'ho fatta</button>
+        ? `<button class="doneButton secondary" onclick="el('catDialog').close();askDone(${args})">✓ L'ho fatta</button>
            <button class="secondary" onclick="el('catDialog').close();anticipate(${args},false)">Metti oggi</button>`
         : `<button class="secondary" onclick="el('catDialog').close();reschedule(${args})">Rimanda</button>`}</div></div>`;
   }).join("") || `<p class="small">Non c'è nessuna attività da ${sooner?"anticipare":"rimandare"} (quelle di tutti i giorni non si anticipano).</p>`;
   el("catDialog").showModal();
 }
-function anticipate(from,id,done) {
+function anticipate(from,id,done,minutes=0) {
   const today=dateKey(new Date());
   const item=mergePlanAndLogs(from).find(x=>x.id===id);
   if(!item) return;
   const a=activityById(item.activityId);
   const tasks=mergePlanAndLogs(today).filter(x=>x.status!=="skipped");
-  const slot=findSlot(parseDate(today),minutesOf(item),a?.time,tasks,travelOf(item));
+  const slot=done?null:findSlot(parseDate(today),minutesOf(item),a?.time,tasks,travelOf(item),false,!!a?.flex);
   if(!slot && !done) { alert("Oggi non c'è più un orario libero abbastanza lungo. Meglio riposare 💤"); return; }
   const now=new Date();
   // mantiene il suo ciclo, così non viene programmata una seconda volta
   const cycle=item.cycle || cyclesBetween(a,from,from)[0]?.key;
+  const rest=done && minutes>0 ? minutesOf(item)-minutes : 0;
   data.plan[from]=(data.plan[from]||[]).filter(x=>x.id!==id);
   if(data.logs[from]) data.logs[from]=data.logs[from].filter(x=>x.id!==id);
-  (data.plan[today] ||= []).push({...item,cycle,moved:true,status:"pending",
-    time:done?toTime(now.getHours()*60+now.getMinutes()):slot.time});
-  if(done) markDone(today,id); else playSound("pop");
+  const entry={...item,cycle,moved:true,status:"pending",time:done?toTime(now.getHours()*60+now.getMinutes()):slot.time};
+  delete entry.during; delete entry.rest;
+  if(done && minutes>0) Object.assign(entry,{duration:minutes,unit:"min"});
+  if(rest>0) {   // la parte fatta non conta come volta intera: quella resta al rimanente, nel suo giorno
+    Object.assign(entry,{id:uid(),partial:true,replaced:true});
+    const left={...item,cycle,duration:rest,unit:"min",status:"pending",moved:true,manual:true,rest:true,replaced:false};
+    delete left.during;
+    (data.plan[from] ||= []).push(left);
+  }
+  (data.plan[today] ||= []).push(entry);
+  if(done) markDone(today,entry.id); else playSound("pop");
   showPlanMessage(buildPlan(true));   // ricalcolo generale dai giorni successivi
   renderAll();
+  if(rest>0) showChatter(say(`Bravissimo lo stesso! Restano ${hours(rest)} di "${view(item).name}".`));
   if(!done) alert(`🌱 "${view(item).name}" è ora in programma oggi alle ${slot.time}.`);
 }
 
@@ -1233,11 +1299,11 @@ function renderStats() {
   const perDay=[], extraDay=[], counts={}, extraCounts={}, moodCounts={};
 
   for(let d=1;d<=total;d++) {
-    const key=dateKey(new Date(y,m,d)), beans=beansOf(key), extras=extrasOn(key).filter(isDone);
+    const key=dateKey(new Date(y,m,d)), beans=beansOf(key), extras=shownExtras(key).filter(isDone);
     perDay.push(beans.length); extraDay.push(extras.length);
     beans.forEach(b=>{
       const v=view(b), id=b.activityId||"a:"+nameKey(v.name);
-      (counts[id] ||= {...v,count:0}).count++;
+      if(!isHidden(id)) (counts[id] ||= {...v,count:0,group:id}).count++;
     });
     extras.forEach(s=>{
       const x=extraCounts[nameKey(s.name)] ||= {name:s.name,icon:s.icon,category:s.category,count:0,minutes:0};
@@ -1262,7 +1328,7 @@ function renderStats() {
   const bars=(list,value,text,color)=>{
     const max=Math.max(1,...list.map(value));
     return list.sort((a,b)=>value(b)-value(a)).map(x=>`
-      <div class="barRow"><div class="barEmoji">${iconHTML(x)}</div><div class="barName" translate="no">${escapeHTML(x.name)}</div>
+      <div class="barRow"><div class="barEmoji">${iconHTML(x)}</div><div class="barName ${x.group?"holdName":""}" ${x.group?`data-group="${escapeHTML(x.group)}" tabindex="0" role="button"`:""} translate="no">${escapeHTML(x.name)}</div>
       <div class="barTrack"><div class="barFill" style="width:${value(x)/max*100}%${color?`;background:${escapeHTML(color(x))}`:""}"></div></div>
       <div class="barCount">${text(x)}</div></div>`).join("");
   };
@@ -1327,7 +1393,7 @@ function firstDay() {
 function allTime() {   // somma di tutto il tempo registrato, dal primo giorno a oggi
   const today=dateKey(new Date()), t={fixed:0,activities:0,extra:0,travel:0,days:0};
   for(let d=parseDate(firstDay()); dateKey(d)<=today; d=addDays(d,1)) {
-    const key=dateKey(d), list=fixedFor(d), beans=beansOf(key), extras=extrasOn(key).filter(isDone);
+    const key=dateKey(d), list=fixedFor(d), beans=mergePlanAndLogs(key).filter(x=>x.status==="done"), extras=extrasOn(key).filter(isDone);
     t.days++;
     const shared=sharedOn(key,dayItems(key,beans,extras));
     const add=(ref,kind,min,way)=>{ if(!shared.noTime.has(ref)) t[kind]+=min; if(!shared.noTravel.has(ref)) t.travel+=way; };
@@ -1345,7 +1411,7 @@ function renderGlobalPie() {
     {name:"Attività da coltivare",color:"#4f8a63",value:avg(t.activities)},
     {name:"Attività extra",color:"#e2a63d",value:avg(t.extra)},
     {name:"Spostamenti",color:"#c96f63",value:avg(t.travel)},
-    {name:"Tempo libero (non registrato)",color:"#d9d6c8",value:Math.max(0,AVAILABLE-used)}];
+    {name:"Tempo libero (non registrato)",color:"#d9d6c8",value:Math.max(0,availableOn(dateKey(new Date()))-used)}];
   el("pieGlobal").innerHTML=donutHTML(slices,hours(Math.round(used)),"registrate al giorno",v=>hours(Math.round(v))+" al giorno");
   el("pieGlobalNote").textContent=`Media di ${t.days===1?"1 giorno":t.days+" giorni"} (dal ${parseDate(firstDay()).toLocaleDateString(locale())} a oggi), senza contare il tempo per dormire e mangiare. Gli impegni obbligatori contano come svolti secondo il loro orario; attività da coltivare ed extra solo se segnate come fatte.`;
 }
@@ -1388,7 +1454,7 @@ function groupStats() {
   days.forEach(key=>{
     if(key>today) return;
     beansOf(key).forEach(b=>{ const v=view(b); get(b.activityId||"a:"+nameKey(v.name),v.name,v).days.add(key); });
-    extrasOn(key).filter(isDone).forEach(s=>get("e:"+nameKey(s.name),s.name,s).days.add(key));
+    shownExtras(key).filter(isDone).forEach(s=>get("e:"+nameKey(s.name),s.name,s).days.add(key));
     (data.fixedDone[key]||[]).forEach(id=>{
       const f=fixedFor(parseDate(key)).find(x=>x.id===id);
       if(f) get("f:"+nameKey(f.name),f.name,null).days.add(key);
@@ -1522,7 +1588,8 @@ async function choosePhoto(input) {
 }
 function showPreview() {
   el("memoryPreview").innerHTML=pendingPhoto
-    ? `<img src="${pendingPhoto}" alt="Anteprima"><button class="danger" onclick="pendingPhoto='';showPreview()">Togli foto</button>` : "";
+    ? `<img src="${pendingPhoto}" alt="Anteprima"><button class="danger" onclick="pendingPhoto='';pendingCaption='';showPreview()">Togli foto</button>
+       <input maxlength="200" aria-label="Descrizione della foto" placeholder="Descrizione della foto (facoltativa)" value="${escapeHTML(pendingCaption)}" oninput="pendingCaption=this.value">` : "";
 }
 let savingMemory=false;
 async function saveMemory() {
@@ -1531,25 +1598,28 @@ async function saveMemory() {
   if(!text && !pendingPhoto) { alert("Scrivi qualcosa o scegli una foto 🌱"); return; }
   savingMemory=true;
   const memory={id:uid(),text,photo:null};
+  if(pendingPhoto && pendingCaption.trim()) memory.caption=pendingCaption.trim();
   try {
     if(pendingPhoto) { memory.photo=memory.id; await putPhoto(memory.photo,pendingPhoto); }
     (data.memories[dateKey(new Date())] ||= []).push(memory);
     saveData();
-    el("memoryText").value=""; pendingPhoto=""; showPreview(); diaryIndex=null; renderAll(); playSound("save");
+    el("memoryText").value=""; pendingPhoto=""; pendingCaption=""; showPreview(); diaryIndex=null; renderAll(); playSound("save");
   } catch(e) { alert("Non riesco a salvare la foto. Il tuo testo è ancora qui."); }
   finally { savingMemory=false; }
 }
 function deleteMemory(key,id) {
   if(!confirm("Vuoi eliminare questo ricordo?")) return;
   const m=(data.memories[key]||[]).find(x=>x.id===id);
-  if(m?.photo) removePhoto(m.photo).catch(()=>{});
+  if(m?.photo) trashPhoto(m.photo);
   data.memories[key]=data.memories[key].filter(x=>x.id!==id);
   playSound("bin"); saveData(); renderAll();
 }
 function memoriesHTML(key) {
   return (data.memories[key]||[]).map(m=>`<div class="memory">
     ${m.photo?`<img data-photo="${escapeHTML(m.photo)}" alt="Foto del ricordo" onclick="zoomPhoto(this)">`:""}
+    ${m.caption?`<div class="photoCaption" translate="no">${escapeHTML(m.caption)}</div>`:""}
     <div class="noteText" translate="no">${escapeHTML(m.text)}</div>
+    <button class="secondary editButton" onclick="editMemory('${key}','${escapeHTML(m.id)}')">✎ Modifica</button>
     <button class="danger" aria-label="Elimina ricordo" onclick="deleteMemory('${key}','${escapeHTML(m.id)}')">×</button></div>`).join("");
 }
 function loadPhotos() {
@@ -1566,9 +1636,9 @@ function diaryEntries() {
   return Object.keys(data.memories).sort().flatMap(key=>data.memories[key].map(m=>({...m,key})));
 }
 function pageHTML(entry,number,total) {
-  return `<div class="pageDate">${formatDate(parseDate(entry.key))}</div>
+  return `<button class="pageDate" onclick="openDiaryDays()">${formatDate(parseDate(entry.key))}</button>
     <div class="pageBody">
-      ${entry.photo?`<div class="polaroid"><img data-photo="${escapeHTML(entry.photo)}" alt="Foto del ricordo" onclick="zoomPhoto(this)"></div>`:""}
+      ${entry.photo?`<div class="polaroid"><img data-photo="${escapeHTML(entry.photo)}" alt="Foto del ricordo" onclick="zoomPhoto(this)">${entry.caption?`<div class="photoCaption" translate="no">${escapeHTML(entry.caption)}</div>`:""}</div>`:""}
       <div class="pageText" translate="no">${escapeHTML(entry.text)}</div>
     </div>
     <div class="pageFoot">${moodHTML(data.moods[entry.key],"pageMood")}<span>pagina ${number} di ${total}</span></div>`;
@@ -1581,6 +1651,8 @@ function renderDiary() {
     : `<div class="pageText empty">Il tuo diario è ancora bianco.<br>Scrivi il primo ricordo in "Oggi".</div>`;
   el("diaryPrev").disabled=!list.length || i===0;
   el("diaryNext").disabled=!list.length || i===list.length-1;
+  el("diaryTools").hidden=!list.length;
+  renderRecall();
   loadPhotos();
 }
 function turnPage(step) {
@@ -1676,7 +1748,7 @@ async function playMeow() {
       myMeow=url ? await audio.decodeAudioData(await (await fetch(url)).arrayBuffer()) : false;
     }
   } catch(e) { myMeow=false; }
-  if(!myMeow) { cuddle(); return; }
+  if(!myMeow) { (VOICE_SOUNDS[friend().code]||cuddle)(); return; }
   const source=audio.createBufferSource(), gain=audio.createGain(), t=audio.currentTime;
   source.buffer=myMeow; gain.gain.setValueAtTime(.9,t); gain.gain.setValueAtTime(.9,t+3.6); gain.gain.linearRampToValueAtTime(0,t+4);
   source.connect(gain).connect(audio.destination); source.start(t); source.stop(t+4.05);
@@ -1724,8 +1796,7 @@ async function playSound(name) {
 const MUSIC_KEY="little_by_little_music";
 let music={on:true,volume:45};
 try { music={...music,...JSON.parse(localStorage.getItem(MUSIC_KEY)||"{}")}; } catch(e) {}
-let band=null, musicTimer=null, nextBar=0, barNumber=0;
-const BEAT=60/68;
+let band=null;
 const hz=midi=>440*Math.pow(2,(midi-69)/12);
 // otto battute: accordo di sottofondo e melodia [tempo, nota]
 const SONG=[
@@ -1738,76 +1809,13 @@ const SONG=[
   {chord:[50,57,60,65],tune:[[0,77],[1,74],[2,69],[3,72]]},
   {chord:[43,50,57,59],tune:[[0,71],[1.5,74],[2.5,72]]}
 ];
-function mixer() {
-  if(band && band.ctx===audio) return band;
-  const out=audio.createGain(), soft=audio.createBiquadFilter(), delay=audio.createDelay(), back=audio.createGain(), wet=audio.createGain();
-  out.gain.value=0; soft.type="lowpass"; soft.frequency.value=2600;
-  delay.delayTime.value=BEAT*.75; back.gain.value=.28; wet.gain.value=.3;
-  soft.connect(out); soft.connect(delay); delay.connect(back).connect(delay); delay.connect(wet).connect(out);
-  out.connect(audio.destination);
-  // una brezza leggerissima, che va e viene piano
-  const buffer=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate), data_=buffer.getChannelData(0);
-  let last=0;
-  for(let i=0;i<data_.length;i++) { last=(last+(Math.random()*2-1)*.05)/1.02; data_[i]=last*Math.min(1,i/2000,(data_.length-i)/2000); }
-  const air=audio.createBufferSource(), shape=audio.createBiquadFilter(), level=audio.createGain(), wave=audio.createOscillator(), depth=audio.createGain();
-  air.buffer=buffer; air.loop=true; shape.type="bandpass"; shape.frequency.value=650; shape.Q.value=.35;
-  level.gain.value=.11; wave.frequency.value=.09; depth.gain.value=.07; wave.connect(depth).connect(level.gain);
-  air.connect(shape).connect(level).connect(out); air.start(); wave.start();
-  return band={ctx:audio,out,bus:soft,sources:[air,wave]};
-}
-function voice(freq,t,length,volume,attack,partial=0) {
-  [[1,1],[2,partial]].forEach(([ratio,share])=>{
-    if(!share) return;
-    const osc=audio.createOscillator(), gain=audio.createGain();
-    osc.type="sine"; osc.frequency.value=freq*ratio;
-    gain.gain.setValueAtTime(.0001,t);
-    gain.gain.exponentialRampToValueAtTime(volume*share,t+attack);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-    osc.connect(gain).connect(band.bus);
-    osc.start(t); osc.stop(t+length+.05);
-  });
-}
-function playBar(n,t) {
-  const bar=SONG[n%SONG.length], round=Math.floor(n/SONG.length)%3;
-  bar.chord.forEach((m,i)=>voice(hz(m),t+i*.06,BEAT*4.6,i?.035:.055,1.1));
-  if(round===2) {   // ogni tanto la melodia riposa: restano arpeggi leggeri
-    bar.chord.slice(1).forEach((m,i)=>voice(hz(m+12),t+(i+.5)*BEAT,2.2,.04,.02,.1));
-  } else bar.tune.forEach(([beat,m])=>voice(hz(m+(round===1&&beat===0?12:0)),t+beat*BEAT+Math.random()*.025,2.1,.075,.015,.14));
-}
-function fillMusic() {
-  if(!band || audio.state!=="running") return;
-  if(nextBar<audio.currentTime) nextBar=audio.currentTime+.15;
-  while(nextBar<audio.currentTime+1.5) { playBar(barNumber++,nextBar); nextBar+=BEAT*4; }
-}
-const loudness=()=>Math.pow(music.volume/100,1.4)*1.5;
-function fadeMusic(to,time) {
-  const gain=band.out.gain, t=audio.currentTime;
-  gain.cancelScheduledValues(t); gain.setValueAtTime(gain.value,t); gain.linearRampToValueAtTime(to,t+time);
-}
-async function startMusic() {
-  if(!music.on || document.hidden) return;
-  try {
-    audio ||= new (window.AudioContext||window.webkitAudioContext)();
-    if(audio.state!=="running") await audio.resume();
-    if(musicTimer) return;
-    mixer(); fadeMusic(loudness(),2.5);
-    nextBar=audio.currentTime+.2; musicTimer=setInterval(fillMusic,250); fillMusic();
-  } catch(e) {}
-}
-function stopMusic() {
-  if(!musicTimer) return;
-  clearInterval(musicTimer); musicTimer=null;
-  const old=band; band=null;
-  try {
-    const t=old.ctx.currentTime; old.out.gain.cancelScheduledValues(t);
-    old.out.gain.setValueAtTime(old.out.gain.value,t); old.out.gain.linearRampToValueAtTime(0,t+.35);
-    setTimeout(()=>{ old.sources.forEach(s=>s.stop()); old.out.disconnect(); },500);
-  } catch(e) {}
-}
 function saveMusic() { try { localStorage.setItem(MUSIC_KEY,JSON.stringify(music)); } catch(e) {} }
 function updateMusicButton() {
   el("musicButton").textContent=music.on?"Musica: sì":"Musica: no";
   el("musicButton").setAttribute("aria-pressed",music.on);
+  document.querySelectorAll(".musicStyles button").forEach(b=>{
+    const on=b.dataset.music===styleOf(); b.classList.toggle("selected",on); b.setAttribute("aria-pressed",on);
+  });
   el("musicVolume").value=music.volume;
 }
 function toggleMusic() {
@@ -1821,7 +1829,7 @@ function setMusicVolume(v) {
 }
 // i browser fanno partire l'audio solo dopo un tocco
 ["pointerdown","keydown","touchend"].forEach(type=>document.addEventListener(type,e=>{
-  if(!e.target.closest?.("#musicButton")) startMusic();
+  if(!e.target.closest?.("#musicButton, .musicStyles")) startMusic();
 },{passive:true}));
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) stopMusic(); else startMusic(); });
 
@@ -1837,17 +1845,18 @@ function renderFriends() {
 }
 function chooseFriend(id) {
   data.friend=id; saveData(); renderAll(); renderFriends(); playSound("meow");
-  showChatter(say("Eccomi! Da oggi sono con te."));
+  showChatter(say(voiceOf().hello));
 }
 function openSettings() {
   renderFriends();
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
-  updateSoundButton(); updateMusicButton(); playSound("tap");
+  openRoutine();
+  updateSoundButton(); updateMusicButton(); updateVeilButtons(); playSound("tap");
   el("settingsDialog").showModal();
 }
 
-const FEEDBACK_EMAIL="sophiebarbieri.acc@gmail.com";
+const FEEDBACK_EMAIL="sofi.mare.miao@gmail.com";
 const feedbackText=()=>el("feedbackText").value.trim();
 // si invia solo quello che la persona ha scritto: nessun dato dell'app
 const feedbackURL=text=>`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Feedback su Little by Little")}&body=${encodeURIComponent(text.replace(/\r?\n/g,"\r\n"))}`;
@@ -1871,10 +1880,13 @@ async function copyFeedback() {
 const CHAT_KEY="little_by_little_chat";
 const SWEET=[
   ()=>say("Non ti sembra una giornata così carina oggi?"),
-  ()=>"Ho voglia di coccole!",
+  ()=>voiceOf().lines[0],
+  ()=>voiceOf().lines[1],
+  ()=>voiceOf().lines[2],
   ()=>"Quando sorridi il tuo musino si illumina",
-  ()=>"Sono fortunato ad averti con me!"+(isCat()?" Miao!":""),
+  ()=>say("Che fortuna averti con me!"),
   ()=>"Ricordati che il benessere nasce da un equilibrio fra mente, corpo e spirito",
+  ()=>"È il momento di qualche coccola e un abbraccio!"+(isCat()?" Prrrr":""),
   ()=>catThought()      // ogni tanto, una cosa notata nelle tue statistiche
 ];
 let chat={next:0,queue:[]};
@@ -1888,7 +1900,7 @@ function nextSweet() {   // tutte le frasi a turno, in ordine sempre diverso
     const text=SWEET[chat.queue.shift()]?.();
     if(text) return text;
   }
-  return SWEET[1]();
+  return SWEET[0]();
 }
 let chatter="";
 function showChatter(text) { chatter=text; catOpen=true; renderCat(); autoCloseCat(); }
@@ -1925,7 +1937,7 @@ const TOUR=[
     text:()=>"Scegli la faccina che somiglia alla tua giornata."},
   {view:"calendar",target:cardOf("#calendarGrid"),title:"Calendario",
     text:()=>"Il mese intero. Tocca un giorno per vedere cosa c'è. Tocca una creaturina per sapere in quale attività ti ha accompagnato."},
-  {view:"calendar",target:cardOf("#todoList"),title:"Cose da fare in futuro",
+  {view:"activities",target:cardOf("#todoList"),title:"Cose da fare in futuro",
     text:()=>"Appuntati quello che verrà, con o senza data. Se vuoi, puoi chiedere un avviso."},
   {view:"planner",target:cardOf("#plannerView [onclick*=generatePlan]"),title:"Planner",
     text:()=>"Qui puoi rimettere in ordine le attività da domani in poi. Sotto trovi quanto sono pieni i prossimi giorni."},
@@ -1934,7 +1946,7 @@ const TOUR=[
   {view:"stats",target:cardOf("#pieExtra"),title:"Torte e grafici",
     text:()=>"Nel Raccolto vedi dove va il tuo tempo. Più in basso ci sono l'umore, best e worst e l'andamento."},
   {view:"diary",target:"#diaryView .card",title:"Il tuo diario",
-    text:()=>"I tuoi ricordi e le tue foto, da sfogliare come un libro."},
+    text:()=>"I tuoi ricordi e le tue foto, da sfogliare come un libro. Tocca la data per andare a un altro giorno."},
   {view:"stats",target:cardOf("#statsView [onclick*=exportBackup]"),title:"I tuoi dati al sicuro",
     text:()=>"Ogni tanto, e prima di ogni aggiornamento, tocca Salva backup."},
   {view:"today",target:"#settingsButton",title:"Impostazioni",
@@ -1948,6 +1960,7 @@ const tourTarget=step=>typeof step.target==="function"?step.target():step.target
 function placeTour() {   // porta la pagina sul punto spiegato e lo illumina, senza coprirlo
   if(!touring()) return;
   const step=TOUR[tourStep], target=tourTarget(step);
+  target?.closest?.(".card.collapsed") && toggleCard(target.closest(".card"),true);
   const layer=el("tourLayer"), spot=el("tourSpot"), card=el("tourCard");
   const H=layer.clientHeight, W=layer.clientWidth;
   card.style.top=""; card.style.bottom="";
@@ -1955,13 +1968,14 @@ function placeTour() {   // porta la pagina sul punto spiegato e lo illumina, se
   if(!target) { Object.assign(spot.style,{left:W/2+"px",top:H/2+"px",width:"0px",height:"0px",borderWidth:"0px"}); return; }
   const safe=parseFloat(getComputedStyle(document.body).paddingTop)||0;
   const fixed=!!target.closest(".cat");
-  if(!fixed) window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-safe-16),behavior:"instant"});
+  if(!fixed) window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-safe-12),behavior:"instant"});
+  // il pannello resta al centro; quello di cui parla si illumina sopra o sotto
+  const height=card.offsetHeight, cardTop=Math.max(safe+8,(H-height)/2);
+  card.style.top=cardTop+"px";
   const r=target.getBoundingClientRect(), pad=6;
-  const onTop=r.top>H/2;             // se il punto è in basso, la spiegazione va in alto
-  if(onTop) card.style.top=(safe+12)+"px"; else card.style.bottom="calc(12px + env(safe-area-inset-bottom))";
-  const c=card.getBoundingClientRect();
-  const top=Math.max(onTop?c.bottom+10:4,r.top-pad);
-  const bottom=Math.min(onTop?H-4:c.top-10,r.bottom+pad);
+  const below=r.top+r.height/2>cardTop+height/2;
+  const top=Math.max(below?cardTop+height+8:4,r.top-pad);
+  const bottom=Math.min(below?H-4:cardTop-8,r.bottom+pad);
   const left=Math.max(4,r.left-pad), right=Math.min(W-4,r.right+pad);
   Object.assign(spot.style,{left:left+"px",top:top+"px",width:(right-left)+"px",height:Math.max(0,bottom-top)+"px",borderWidth:""});
 }
@@ -1997,7 +2011,7 @@ function closeTutorial() {
   el("tourLayer").hidden=true; document.body.classList.remove("touring");
   const app=document.querySelector(".app"); app.inert=false; app.style.paddingBottom="";
   document.querySelector(".cat").inert=false;
-  goView("today"); window.scrollTo({top:0,behavior:"instant"}); playSound("pop");
+  goView("today"); viewTrail.length=0; viewAhead.length=0; updateBack(); window.scrollTo({top:0,behavior:"instant"}); playSound("pop");
 }
 window.addEventListener("resize",()=>{ if(touring()) { document.querySelector(".app").style.paddingBottom=innerHeight+"px"; placeTour(); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && touring()) closeTutorial(); });
@@ -2026,10 +2040,10 @@ Tengo già da parte il tempo per dormire e mangiare.
 ${parts?`Oggi ci sono: ${parts}.`:"Oggi non c'è ancora niente."} È ${LOAD_NAMES[l.level].toLowerCase().replace("giornata","una giornata")}.`);
 }
 const HELP=[
-  [".dragHandle","Insieme","Trascinala sopra un'altra voce dello stesso giorno se le fai nello stesso momento. Puoi anche toccarla e scegliere."],
+  [".dragHandle","Gestione orario","Tocca per cambiare orario o fare insieme a un'altra cosa. Oppure trascina: in mezzo per farle insieme, sul bordo di sopra o di sotto per spostarla prima o dopo."],
   [".togetherBox","Fatte insieme","Il tempo si conta una volta sola, quello della più lunga. Con Separa tornano divise."],
   ["#todoCard, #todoTodayCard","Cose da fare in futuro","Promemoria con o senza data. Non occupano tempo nel programma."],
-  ["#chartCard, .chartLink","Grafico delle valutazioni","Come sono cambiate nel tempo le barrette di una singola attività."],
+  ["#ratingCard","Valutazione attività","Tieni premuto un nome per aprire il suo pannello con i grafici a colonne."],
   [".plantLink","La pianta","Qualche curiosità di botanica sulla pianta di questa attività."],
   ["#archiveCard","Archivio","Le cose messe da parte. Non entrano nel programma e puoi ripristinarle."],
   ["[onclick*=openPause], [data-act=pause]","Sospendi","Mette in pausa per un periodo, per esempio per le vacanze."],
@@ -2050,8 +2064,7 @@ const HELP=[
   [".nav button[onclick*=diary]","Diario","I tuoi ricordi, da sfogliare come un libro."],
   [".anticipateButton","Anticipa attività","Porta a oggi un'attività dei prossimi giorni. Se l'hai già fatta raccogli subito il fagiolino."],
   [".companion, .miniWrap","Le creaturine del giorno","Ognuna ti ha accompagnato in un'attività. Toccala per leggere quale."],
-  [".check.done","Fatto","Segna che questa attività extra l'hai fatta. Tocca di nuovo per togliere la spunta."],
-  [".check.missed","Non fatto","Segna che non è andata: non occupa tempo e non entra nei grafici."],
+  [".check.done","Fatto","Tocca quando l'hai fatta. Se il giorno finisce senza spunta risulta non fatta: puoi correggerla dal calendario."],
   ["[onclick*=markDone], [onclick*=doneFixed]","Fatto","Segna che l'hai fatta. Le attività da coltivare ti danno un fagiolino e annaffiano la loro pianta."],
   ["[onclick*=reschedule]","Ricalcola","Sposta l'attività in un altro giorno, sempre a partire da domani."],
   ["[onclick*=skipItem]","Non recuperare","L'attività viene saltata e non sarà riprogrammata. La sua pianta non riceve acqua."],
@@ -2062,6 +2075,7 @@ const HELP=[
   [".catTag, #spontCategory","Categoria","Raggruppa le attività extra e colora la loro torta. Puoi cambiarle quando vuoi."],
   ["[onclick*=openCategories]","Categorie","Cambia nome e colore, aggiungi o elimina le categorie delle attività extra."],
   [".stopwatch","Tempo stimato","Quanto pensi che duri. Lo uso per tenere equilibrate le giornate."],
+  [".quietHelp","Fasce orarie senza attività","In queste fasce orarie non verrà collocata nessuna attività! Tieniti questo tempo per te!"],
   [".travel","Tempo di percorrenza","I minuti per andare e tornare. Si aggiungono al tempo occupato della giornata."],
   [".activityItem.extra, [onclick*=openSpontaneous], [onclick*=openExtra]","Attività extra del giorno","Cose come la spesa, un giretto o lo studio. Non danno fagiolini, ma contano nel tempo e nei grafici."],
   [".fixedItem, #fixedList, #fixedFormCard","Impegni obbligatori","Gli orari che non si spostano, come lavoro o accademia. Il programma ci gira intorno."],
@@ -2072,7 +2086,7 @@ const HELP=[
   ["[onclick*=generatePlan]","Ridistribuisci","Rimette in ordine le attività da domani in poi. La giornata di oggi resta com'è."],
   ["#loadTable, #weekGrid","I prossimi giorni","Ogni riga o colonna è un giorno. Toccalo per aprirlo nel calendario."],
   [".day","Un giorno del calendario","Le lineette sono gli impegni, la faccina è il tuo umore, i quadratini le attività extra. Tocca per aprire."],
-  [".gardenSquare, .gardenScroll, #miniStage, #bigStage","Il giardino","Ogni attività è una pianta. Scorri per esplorare. Ogni Fatto la annaffia; dopo 3 rinvii di fila appassisce, dopo 10 muore."],
+  [".gardenSquare, .gardenScroll, #miniStage, #bigStage","Il giardino","Ogni attività è una pianta. Scorri per esplorare. Ogni Fatto la annaffia: prenditene cura!"],
   ["#pieExtra","Tempo extra per categoria","La torta mostra quanto tempo va in ogni categoria delle attività extra."],
   ["#pieGlobal","Tutto il tuo tempo","Una tua giornata media: impegni, attività da coltivare, extra, viaggi e tempo libero."],
   ["#moodChart, #moodTotals, #statsMood","Grafico dell'umore","Tutte le faccine che hai scelto. Più una faccina è in alto, più la giornata è andata bene."],
@@ -2123,7 +2137,7 @@ document.addEventListener("pointerdown",e=>{
   endHold(); swallowUntil=0;
   const target=e.target instanceof Element?e.target:null;
   // nei campi di testo il tocco lungo serve al telefono (incolla, selezione)
-  if(!target || !e.isPrimary || e.button>0 || target.closest("input:not([type=checkbox]):not([type=range]), textarea, select, #helpDialog, #tourLayer, .dragHandle")) return;
+  if(!target || !e.isPrimary || e.button>0 || target.closest("input:not([type=checkbox]):not([type=range]), textarea, select, #helpDialog, #tourLayer, .dragHandle, .holdName, .moveChip")) return;
   const h=hold={x:e.clientX,y:e.clientY};
   h.ringTimer=setTimeout(()=>{   // un cerchietto mostra che il micino sta arrivando
     h.ring=document.createElement("div"); h.ring.className="holdRing";
@@ -2152,7 +2166,7 @@ function toggleSound() {
   try { localStorage.setItem(SOUND_KEY,soundOn?"on":"off"); } catch(e) {}
   updateSoundButton(); playSound("tap");
 }
-function catTap() { playSound("meow"); toggleCat(); }
+function catTap() { playSound("meow"); if(friend().code==="chk") { chickShell=!chickShell; el("catImage").src=friendIcon(); } toggleCat(); }
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
   playSound("tap");
   if((b.getAttribute("onclick")||"").includes("stats")) { scrollMoodToEnd(); focusPlots(); scheduleButterfly(2500); }
@@ -2168,8 +2182,8 @@ const STAGES=[[0,"Seme"],[1,"Germoglio"],[3,"Piantina"],[6,"Bocciolo"],[10,"Fior
 // La pianta si calcola dalla storia: così "Annulla" corregge anche il giardino
 function plantOf(a) {
   const since=data.garden[a.id]||0;
-  const events=allItems().filter(x=>x.activityId===a.id && (x.status==="done"||x.status==="skipped"))
-    .map(x=>({status:x.status,at:x.at||parseDate(x.date).getTime()}))
+  const events=allItems().filter(x=>x.activityId===a.id && !x.givenUp && (x.status==="done"||x.status==="skipped"||isOverdue(x.date,x)))
+    .map(x=>({status:x.status,at:x.status==="done"||x.status==="skipped" ? x.at||parseDate(x.date).getTime() : parseDate(x.date).getTime()+86399000}))
     .filter(x=>x.at>since).sort((x,y)=>x.at-y.at);
   let done=0, delays=0, dead=false;
   for(const e of events) {
@@ -2312,7 +2326,7 @@ const noise=n=>{ const v=Math.sin(n*127.1+311.7)*43758.5453; return v-Math.floor
 function offshoots() {   // una pianta in più ogni 6 mesi in cui l'attività è stata nutrita
   let place=Math.max(-1,...data.activities.map(spotOf))+1;
   const done=allItems().filter(x=>x.status==="done");
-  return data.activities.flatMap(a=>{
+  return data.activities.filter(a=>!isHidden(a.id)).flatMap(a=>{
     const months=new Set(done.filter(x=>x.activityId===a.id).map(x=>x.date.slice(0,7))).size;
     return Array.from({length:Math.min(8,Math.floor(months/6))},()=>({a,place:place++,twin:true}));
   });
@@ -2338,7 +2352,7 @@ function plotSVG({a,place,twin}) {
   </g></g>`;
 }
 function gardenScene(light) {
-  const list=data.activities, n=list.length;
+  const list=data.activities.filter(a=>!isHidden(a.id)), n=list.length;
   const plots=list.map(a=>({a,place:spotOf(a)})).concat(offshoots());
   const far=Math.max(0,...plots.map(p=>spotXY(p.place).x));
   const W=Math.max(1500,far+280), H=WORLD_H, uid_="sky"+Math.random().toString(36).slice(2,7);
@@ -2521,11 +2535,11 @@ function scheduleNext() {
 }
 function renderPlotInfo() {
   const a=activityById(gardenPlot), box=el("plotInfo");
-  if(!a) { box.innerHTML=`<p class="small">Scorri il prato e tocca una pianta per vedere come sta.</p>`; return; }
+  if(!a || isHidden(a.id)) { box.innerHTML=`<p class="small">Scorri il prato e tocca una pianta per vedere come sta.</p>`; return; }
   const p=plantOf(a);
   box.innerHTML=`<div class="plotCard"><div class="plotArt">${plantSVG(p,a)}</div><div><b translate="no">${escapeHTML(a.name)}</b>
-    <div>${SPECIES[speciesOf(a)]} · ${p.label}${p.wilting?" · sta appassendo":""}</div>
-    <div class="small">Annaffiature: ${p.done} · Rinvii di fila: ${p.delays}${!p.dead && p.toNext?` · Prossima crescita tra ${p.toNext}`:""}</div>
+    <div>${p.stage||p.dead?SPECIES[speciesOf(a)]:"Piantina misteriosa"} · ${p.label}${p.wilting?" · sta appassendo":""}</div>
+    <div class="small">Annaffiature: ${p.done}${!p.dead && p.toNext?` · Prossima crescita tra ${p.toNext}`:""}</div>
     <button class="primary plantLink" onclick="openPlant(gardenPlot)">Scopri la pianta</button>
     ${p.dead?`<button class="secondary" onclick="replant(gardenPlot)">Pianta un nuovo seme</button>`:""}</div></div>`;
 }
@@ -2573,21 +2587,22 @@ function itemsOf(ref) {
   const id=ref.slice(2);
   return ref[0]==="a" ? data.activities.filter(a=>a.id===id) : data.fixed.filter(f=>nameKey(f.name)===id);
 }
-const kindLabel=k=>lang()==="en"?(k==="Impegno"?"Commitment":"Activity"):k;
+const kindLabel=k=>lang()==="it"?k:(toEnglish(k==="Impegno"?"Impegno":"Attività")??k);
 const currentPause=item=>(item.pauses||[]).find(p=>!p.to || p.to>=dateKey(new Date()));
+const activePause=item=>(item.pauses||[]).find(p=>p.from<=dateKey(new Date()) && (!p.to || p.to>=dateKey(new Date())));
+const pauseButtons=(item,pause,resume)=>activePause(item) ? resume("▶ Riprendi")
+  : pause("Sospendi")+(currentPause(item)?resume("Annulla la pausa in programma"):"");
 const shortDay=key=>parseDate(key).toLocaleDateString(locale(),{day:"numeric",month:"short"});
 function pauseBadge(item) {
-  const p=currentPause(item);
+  const p=activePause(item);
   if(!p) return "";
-  const text=p.from>dateKey(new Date()) ? `Pausa dal ${shortDay(p.from)}${p.to?` al ${shortDay(p.to)}`:""}`
-    : p.to ? `In pausa fino al ${shortDay(p.to)}` : "In pausa";
-  return `<span class="pauseBadge">${text}</span>`;
+  return `<span class="pauseBadge">${p.to?`In pausa fino al ${shortDay(p.to)}`:"In pausa"}</span>`;
 }
 function pausable() {   // tutto quello che si può sospendere
   const names=new Map();
   data.fixed.filter(f=>!f.archived).forEach(f=>names.set(nameKey(f.name),f.name));
   return [...names].map(([k,name])=>({ref:"f:"+k,name,kind:"Impegno"}))
-    .concat(data.activities.filter(a=>!a.archived).map(a=>({ref:"a:"+a.id,name:a.name,kind:"Attività"})));
+    .concat(data.activities.filter(a=>!a.archived && !secretActivity(a)).map(a=>({ref:"a:"+a.id,name:a.name,kind:"Attività"})));
 }
 function openPause(ref="") {
   const list=pausable();
@@ -2628,32 +2643,37 @@ function resumeItem(ref) {
   rememberHistory(); itemsOf(ref).forEach(endPause); fixedChanged(); playSound("save");
 }
 function archiveItem(ref) {
+  if(ref[0]==="a") { askArchive(ref); return; }
   if(!confirm("La metto in archivio? Non entrerà più nel programma, ma potrai ripristinarla.")) return;
+  doArchive(ref,false);
+}
+function doArchive(ref,fully) {
   rememberHistory();
   const today=dateKey(new Date());
-  itemsOf(ref).forEach(item=>{ item.archived=true; item.archivedFrom=today; });
+  itemsOf(ref).forEach(item=>{ item.archived=true; item.archivedFrom=today; if(fully) item.hidden=true; });
   if(ref[0]==="a") { dropPendingBetween(ref.slice(2),today,""); if(editingId===ref.slice(2)) closeActivityForm(); }
   else closeFixedForm();
   fixedChanged(); playSound("pop");
 }
 function restoreItem(ref) {
   rememberHistory();
-  itemsOf(ref).forEach(item=>{ delete item.archived; delete item.archivedFrom; endPause(item); });
+  itemsOf(ref).forEach(item=>{ delete item.archived; delete item.archivedFrom; delete item.hidden; endPause(item); });
   fixedChanged(); playSound("save");
 }
 function renderArchive() {
   const groups=new Map();
   data.fixed.filter(f=>f.archived).forEach(f=>groups.set(nameKey(f.name),f.name));
   const list=[...groups].map(([k,name])=>({ref:"f:"+k,name,kind:"Impegno"}))
-    .concat(data.activities.filter(a=>a.archived).map(a=>({ref:"a:"+a.id,name:a.name,kind:"Attività",id:a.id})));
+    .concat(data.activities.filter(a=>a.archived && !secretActivity(a)).map(a=>({ref:"a:"+a.id,name:a.name,kind:"Attività",id:a.id,hidden:!!a.hidden})));
   el("archiveCard").style.display=list.length?"block":"none";
   el("archiveCount").textContent=list.length?`(${list.length})`:"";
   const box=el("archiveList");
-  box.innerHTML=list.map(x=>`<div class="listItem"><div><b translate="no">${escapeHTML(x.name)}</b><div class="small" translate="no">${kindLabel(x.kind)}</div></div>
-    <div class="rowButtons"><button class="secondary" data-do="restore">Ripristina</button><button class="danger" aria-label="Elimina" data-do="remove">×</button></div></div>`).join("");
+  box.innerHTML=list.map(x=>`<div class="listItem"><div><b translate="no">${escapeHTML(x.name)}</b><div class="small" translate="no">${kindLabel(x.kind)}</div>${x.hidden?`<div class="small">Archiviata del tutto</div>`:""}</div>
+    <div class="rowButtons wrapButtons"><button class="secondary" data-do="restore">Ripristina</button>${x.id && !x.hidden?`<button class="secondary" data-do="hide">Nascondi del tutto</button>`:""}<button class="danger" aria-label="Elimina" data-do="remove">×</button></div></div>`).join("");
   box.querySelectorAll(".listItem").forEach((row,i)=>{
     const x=list[i];
     row.querySelector('[data-do=restore]').onclick=()=>restoreItem(x.ref);
+    const hide=row.querySelector('[data-do=hide]'); if(hide) hide.onclick=()=>hideCompletely(x.id);
     row.querySelector('[data-do=remove]').onclick=()=>{
       if(x.id) { deleteActivity(x.id); return; }
       if(!confirm("Vuoi eliminare definitivamente questo impegno?")) return;
@@ -2666,9 +2686,9 @@ function renderArchive() {
    ATTIVITÀ INSIEME: trascinate una sull'altra, il tempo si conta una volta
 -------------------------------------------------- */
 function dayItems(key,tasks=mergePlanAndLogs(key).filter(x=>x.status!=="skipped"),extras=activeExtras(key)) {
-  return fixedFor(parseDate(key)).map(f=>({ref:"f:"+f.id,name:f.name,min:toMin(f.end)-toMin(f.start),travel:travelOf(f)}))
-    .concat(tasks.map(t=>({ref:"a:"+t.id,name:view(t).name,min:minutesOf(t),travel:travelOf(t)})))
-    .concat(extras.map(x=>({ref:"e:"+x.id,name:x.name,min:x.duration||0,travel:travelOf(x)})));
+  return fixedFor(parseDate(key)).map(f=>({ref:"f:"+f.id,name:f.name,min:toMin(f.end)-toMin(f.start),travel:travelOf(f),use:f.travelUse,start:toMin(f.start)}))
+    .concat(tasks.map(t=>({ref:"a:"+t.id,name:view(t).name,min:minutesOf(t),travel:travelOf(t),use:t.travelUse,start:t.time?toMin(t.time):null,during:t.during,activityId:t.activityId,hidden:secret(t)})))
+    .concat(extras.map(x=>({ref:"e:"+x.id,name:x.name,min:x.duration||0,travel:travelOf(x),use:x.travelUse,start:x.time?toMin(x.time):null,hidden:secret(x)})));
 }
 function groupsOn(key,items=dayItems(key)) {
   const known=new Set(items.map(i=>i.ref));
@@ -2678,6 +2698,7 @@ const isGrouped=(key,ref)=>(data.together?.[key]||[]).some(g=>g.length>1 && g.in
 // chi non va contato: in ogni gruppo vale solo la durata (e il viaggio) più lunga
 function sharedOn(key,items) {
   const noTime=new Set(), noTravel=new Set();
+  travelPlan(key,items).inside.forEach((host,ref)=>{ noTime.add(ref); noTravel.add(ref); });
   if(!data.together?.[key]) return {noTime,noTravel};
   const by=new Map(items.map(i=>[i.ref,i]));
   groupsOn(key,items).forEach(group=>{
@@ -2707,12 +2728,12 @@ function togetherChanged(key) {
   if(key>dateKey(new Date())) showPlanMessage(buildPlan(true));
   renderAll();
 }
-function stackDay(key,rows) {   // aggiunge le maniglie e raccoglie nello stesso riquadro quello che si fa insieme
+function stackDay(key,rows) {   // aggiunge "gestione orario" e raccoglie nello stesso riquadro quello che si fa insieme
   const items=dayItems(key), known=new Set(items.map(i=>i.ref)), groups=groupsOn(key,items);
   const wrap=(row,inside)=>{
-    if(!known.has(row.ref) || items.length<2) return row.html;
-    return `<div class="stackItem" data-day="${key}" data-ref="${escapeHTML(row.ref)}">
-      <button class="dragHandle" aria-label="Fai insieme a un'altra attività"><b aria-hidden="true">⠿</b>insieme</button>${row.html}
+    if(!known.has(row.ref)) return row.html;
+    return `<div class="stackItem" data-day="${key}" data-ref="${escapeHTML(row.ref)}">${row.html.replace(timeSlotMark,
+      `<button class="dragHandle" aria-label="Gestione orario">gestione orario</button>`)}
       ${inside?`<button class="secondary leaveButton" onclick="leaveTogether('${key}','${escapeHTML(row.ref)}')">Separa</button>`:""}</div>`;
   };
   const done=new Set(), out=[];
@@ -2732,7 +2753,7 @@ function openTogether(key,ref) {
   const items=dayItems(key), me=items.find(i=>i.ref===ref);
   if(!me) return;
   const mine=groupsOn(key,items).find(g=>g.includes(ref))||[ref];
-  const others=items.filter(i=>!mine.includes(i.ref));
+  const others=items.filter(i=>!mine.includes(i.ref) && !i.hidden);
   el("togetherName").textContent="Scegli con che cosa la fai nello stesso momento:";
   el("togetherList").innerHTML=`<p><b translate="no">${escapeHTML(me.name)}</b></p>`+(others.map(i=>
     `<button class="secondary wide"><span translate="no">${escapeHTML(i.name)}</span>${i.min?` · ${hours(i.min)}`:""}</button>`).join("")
@@ -2746,21 +2767,35 @@ function dropTargetAt(x,y) {
   if(!node || !drag || node.dataset.day!==drag.day || node.dataset.ref===drag.ref || node===drag.source) return null;
   return node.parentElement.closest(".togetherBox") || node;
 }
+function dragZone(node,x,y) {   // sopra: prima · in mezzo: insieme · sotto: dopo
+  const box=node.getBoundingClientRect(), at=(y-box.top)/box.height;
+  const side=at<.3?"before":at>.7?"after":"into";
+  if(side==="into") return {side,time:null};
+  const time=timeBeside(drag.day,drag.ref,node.dataset.ref,side);
+  return time===null?{side:"into",time:null}:{side,time};
+}
 function dragMove(x,y) {
   drag.ghost.style.left=x+"px"; drag.ghost.style.top=y+"px";
-  document.querySelectorAll(".dropHere").forEach(n=>n.classList.remove("dropHere"));
-  dropTargetAt(x,y)?.classList.add("dropHere");
+  document.querySelectorAll(".dropHere,.dropBefore,.dropAfter").forEach(n=>n.classList.remove("dropHere","dropBefore","dropAfter"));
+  const target=dropTargetAt(x,y), name=dayItems(drag.day).find(i=>i.ref===drag.ref)?.name||"";
+  let hint="";
+  if(target) {
+    const zone=dragZone(target,x,y);
+    target.classList.add({before:"dropBefore",after:"dropAfter",into:"dropHere"}[zone.side]);
+    hint=zone.side==="into"?"Fai insieme":`Sposta alle ${toTime(Math.max(0,Math.min(1439,zone.time)))}`;
+  }
+  drag.ghost.innerHTML=`<span translate="no">${escapeHTML(name)}</span>${hint?`<small>${hint}</small>`:""}`;
 }
 function dragStop() {
   if(!drag) return;
   clearInterval(drag.scroller); drag.ghost?.remove(); drag.source.classList.remove("dragging");
-  document.querySelectorAll(".dropHere").forEach(n=>n.classList.remove("dropHere"));
+  document.querySelectorAll(".dropHere,.dropBefore,.dropAfter").forEach(n=>n.classList.remove("dropHere","dropBefore","dropAfter"));
   drag=null;
 }
 document.addEventListener("pointerdown",e=>{
   const handle=e.target.closest?.(".dragHandle");
   if(!handle || !e.isPrimary || e.button>0) return;
-  const source=handle.parentElement;
+  const source=handle.closest(".stackItem");
   drag={source,ref:source.dataset.ref,day:source.dataset.day,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,ghost:null};
   try { handle.setPointerCapture(e.pointerId); } catch(err) {}
 });
@@ -2770,7 +2805,6 @@ document.addEventListener("pointermove",e=>{
   if(!drag.ghost) {
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8) return;
     const ghost=document.createElement("div"); ghost.className="dragGhost";
-    ghost.textContent=dayItems(drag.day).find(i=>i.ref===drag.ref)?.name||"";
     document.body.appendChild(ghost); drag.ghost=ghost; drag.source.classList.add("dragging");
     drag.scroller=setInterval(()=>{   // vicino ai bordi la pagina scorre
       const step=drag.py<80?-12:drag.py>innerHeight-80?12:0;
@@ -2783,14 +2817,16 @@ document.addEventListener("pointerup",e=>{
   if(!drag) return;
   if(drag.ghost) {
     const target=dropTargetAt(e.clientX,e.clientY), {day,ref}=drag;
+    const zone=target && dragZone(target,e.clientX,e.clientY);
     dragEndedAt=Date.now(); dragStop();
-    if(target) joinTogether(day,ref,target.dataset.ref);
+    if(!target) return;
+    if(zone.side==="into") joinTogether(day,ref,target.dataset.ref); else setTime(day,ref,zone.time);
   } else dragStop();
 });
 document.addEventListener("pointercancel",dragStop);
 document.addEventListener("click",e=>{   // un tocco (o la tastiera) apre l'elenco tra cui scegliere
   const handle=e.target.closest?.(".dragHandle");
-  if(handle && Date.now()-dragEndedAt>400) openTogether(handle.parentElement.dataset.day,handle.parentElement.dataset.ref);
+  if(handle && Date.now()-dragEndedAt>400) { const row=handle.closest(".stackItem"); openTime(row.dataset.day,row.dataset.ref); }
 });
 
 /* --------------------------------------------------
@@ -2798,7 +2834,7 @@ document.addEventListener("click",e=>{   // un tocco (o la tastiera) apre l'elen
 -------------------------------------------------- */
 let editingTodo=null;
 const todoById=id=>data.todos.find(t=>t.id===id);
-const todosOn=key=>data.todos.filter(t=>t.date===key);
+const todosOn=key=>data.todos.filter(t=>covers(t,key));
 const REMIND={0:"Al momento",60:"Un'ora prima",1440:"Il giorno prima"};
 function remindAt(t) {   // senza ora, l'avviso arriva alle 9 del mattino
   if(!t.date || t.remind===null || t.remind===undefined) return null;
@@ -2814,10 +2850,14 @@ function openTodo(id=null,date="") {
   el("todoTitle").value=t?.title||""; el("todoNote").value=t?.note||"";
   el("todoDate").value=t?t.date||"":date; el("todoTime").value=t?.time||"";
   el("todoRemind").value=t && t.remind!==null && t.remind!==undefined ? String(t.remind) : "";
-  syncRemind(); el("todoDialog").showModal(); playSound("tap");
+  el("todoLong").checked=!!(t && isLong(t)); el("todoEnd").value=t?.end||""; el("todoBusy").checked=!!t?.busy;
+  el("todoColor").value=t?.color||EVENT_COLORS[0]; renderEventColors();
+  fillFolderSelect(t?.folder||"");
+  syncLong(); el("todoDialog").showModal(); playSound("tap");
 }
 function syncRemind() {
   const dated=!!el("todoDate").value;
+  el("todoFolderBox").hidden=dated;
   el("todoRemind").disabled=!dated; if(!dated) el("todoRemind").value="";
   el("remindHint").textContent=dated
     ? "L'avviso nell'app arriva mentre l'app è aperta. Per riceverlo anche quando è chiusa, dopo il salvataggio usa “Nel calendario del telefono”."
@@ -2827,27 +2867,36 @@ function saveTodo() {
   const title=el("todoTitle").value.trim();
   if(!title) { alert("Scrivi che cosa devi fare 🌱"); return; }
   const old=editingTodo && todoById(editingTodo);
+  const long=el("todoLong").checked;
+  if(long && (!el("todoDate").value || !el("todoEnd").value || el("todoEnd").value<=el("todoDate").value)) { alert("Scegli il giorno di inizio e uno di fine più avanti."); return; }
   const entry={id:old?.id||uid(),title,note:el("todoNote").value.trim(),date:el("todoDate").value,time:el("todoTime").value,
     remind:el("todoRemind").value===""?null:Number(el("todoRemind").value),done:old?.done||false,notified:""};
+  if(!entry.date && el("todoFolder").value) { entry.folder=el("todoFolder").value; openFolders.add(entry.folder); }
+  if(long) Object.assign(entry,{end:el("todoEnd").value,busy:el("todoBusy").checked,color:el("todoColor").value});
   const when=remindAt(entry);
   if(when && when<=new Date() && !confirm("L'orario dell'avviso è già passato, quindi non suonerà. Salvo lo stesso?")) return;
   if(when && when<=new Date()) entry.notified=String(when.getTime());
   else if(old?.notified && when && old.notified===String(when.getTime())) entry.notified=old.notified;
-  if(old) Object.assign(old,entry); else data.todos.push(entry);
-  el("todoDialog").close(); saveData(); renderAll(); playSound("save");
+  const replan=!!(entry.busy || old?.busy);
+  if(old) { ["end","busy","color","folder"].forEach(k=>delete old[k]); Object.assign(old,entry); } else data.todos.push(entry);
+  el("todoDialog").close(); saveData();
+  if(replan) showPlanMessage(buildPlan(true));
+  renderAll(); playSound("save");
   if(when && "Notification" in window && Notification.permission==="default") {
     try { Notification.requestPermission(); } catch(e) {}
   }
 }
-function toggleTodo(id) { const t=todoById(id); if(!t) return; t.done=!t.done; saveData(); renderAll(); playSound(t.done?"done":"pop"); }
+function toggleTodo(id) { const t=todoById(id); if(!t) return; t.done=!t.done; saveData(); if(t.busy) showPlanMessage(buildPlan(true)); renderAll(); playSound(t.done?"done":"pop"); }
 function deleteTodo(id) {
   if(!confirm("Vuoi eliminare questa cosa da fare?")) return;
-  data.todos=data.todos.filter(t=>t.id!==id); saveData(); renderAll(); playSound("bin");
+  const busy=todoById(id)?.busy;
+  data.todos=data.todos.filter(t=>t.id!==id); saveData(); if(busy) showPlanMessage(buildPlan(true)); renderAll(); playSound("bin");
 }
 function todoHTML(t) {
   const today=dateKey(new Date()), alarm=t.remind!==null && t.remind!==undefined;
-  const when=[t.date?formatDate(parseDate(t.date)):"",t.time].filter(Boolean).join(" · ");
-  return `<div class="todoRow ${t.done?"done":""} ${!t.done && t.date && t.date<today?"late":""}">
+  const when=[isLong(t)?`${shortDay(t.date)} → ${shortDay(t.end)}`:t.date?formatDate(parseDate(t.date)):"",t.time,t.busy?"giorni occupati":""].filter(Boolean).join(" · ");
+  return `<div class="todoRow ${t.done?"done":""} ${!t.done && t.date && (t.end||t.date)<today?"late":""}">
+    ${!t.done && !t.date?`<button class="todoHandle" data-todo="${t.id}" aria-label="Trascina in una cartella">⠿</button>`:""}
     <input type="checkbox" ${t.done?"checked":""} aria-label="Fatto" onchange="toggleTodo('${t.id}')">
     <div class="todoBody"><b translate="no">${escapeHTML(t.title)}</b>
       ${when?`<div class="small todoWhen">${when}</div>`:""}
@@ -2862,9 +2911,10 @@ function renderTodos() {
   const open=data.todos.filter(t=>!t.done), dated=open.filter(t=>t.date).sort(byWhen), free=open.filter(t=>!t.date);
   const finished=data.todos.filter(t=>t.done);
   const part=(title,list)=>list.length?`<h3 class="todoGroup">${title}</h3>${list.map(todoHTML).join("")}`:"";
-  el("todoList").innerHTML=(part("Con una data",dated)+part("Quando vuoi",free)
-    || `<p class="small">Non c'è niente in sospeso. 🌿</p>`)
+  el("todoList").innerHTML=(part("Con una data",dated)
+    +(open.length?"":`<p class="small">Non c'è niente in sospeso. 🌿</p>`)+freeHTML(free))
     +(finished.length?`<details><summary class="small">Completate (${finished.length})</summary>${finished.map(todoHTML).join("")}</details>`:"");
+  renderEventList();
   const due=dated.filter(t=>t.date<=dateKey(new Date()));
   el("todoTodayCard").style.display=due.length?"block":"none";
   el("todoToday").innerHTML=due.map(todoHTML).join("");
@@ -2884,7 +2934,7 @@ function checkReminders() {
 }
 async function notifyPhone(t) {
   if(!("Notification" in window) || Notification.permission!=="granted") return;
-  const options={body:t.title,icon:"icon-192-v10.png",tag:t.id};
+  const options={body:t.title,icon:"icon-192-v15.png",tag:t.id};
   try {
     const reg=await navigator.serviceWorker?.getRegistration();
     if(reg) await reg.showNotification("Little by Little",options); else new Notification("Little by Little",options);
@@ -2897,7 +2947,7 @@ function icsOf(t) {
   const day=t.date.replaceAll("-","");
   let times;
   if(t.time) { const s=parseDate(t.date); const [h,m]=t.time.split(":").map(Number); s.setHours(h,m); times=[`DTSTART:${stamp(s)}`,`DTEND:${stamp(new Date(s.getTime()+30*60000))}`]; }
-  else times=[`DTSTART;VALUE=DATE:${day}`,`DTEND;VALUE=DATE:${dateKey(addDays(parseDate(t.date),1)).replaceAll("-","")}`];
+  if(!t.time || isLong(t)) times=[`DTSTART;VALUE=DATE:${day}`,`DTEND;VALUE=DATE:${dateKey(addDays(parseDate(t.end||t.date),1)).replaceAll("-","")}`];
   let alarm=[];
   if(t.remind!==null && t.remind!==undefined) {
     const before=Number(t.remind);
@@ -2920,57 +2970,8 @@ function addToPhoneCalendar(id) {
 }
 
 /* --------------------------------------------------
-   GRAFICO DELLE VALUTAZIONI, UNA ATTIVITÀ ALLA VOLTA
--------------------------------------------------- */
-let chartChoice="", hiddenMetrics=new Set();
-function chartGroups() {
-  const groups=new Map(data.activities.map(a=>[a.id,{name:a.name,list:[]}]));
-  Object.values(data.ratings).filter(r=>Object.keys(r.values||{}).length)
-    .sort((a,b)=>a.date.localeCompare(b.date))
-    .forEach(r=>{
-      if(!groups.has(r.group)) groups.set(r.group,{name:r.name,list:[]});
-      const g=groups.get(r.group);
-      if(!activityById(r.group)) g.name=r.name;
-      g.list.push(r);
-    });
-  return groups;
-}
-function openChart(id) {
-  chartChoice=id; goView("stats");
-  el("chartCard").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function toggleMetric(id) { if(!hiddenMetrics.delete(id)) hiddenMetrics.add(id); renderActivityChart(); playSound("tap"); }
-function renderActivityChart() {
-  const groups=chartGroups(), pick=el("chartPick");
-  if(!groups.has(chartChoice)) chartChoice=([...groups].find(([,g])=>g.list.length)||[...groups][0]||[""])[0];
-  pick.hidden=!groups.size;
-  pick.innerHTML=[...groups].map(([id,g])=>`<option translate="no" value="${escapeHTML(id)}">${escapeHTML(g.name)} (${g.list.length})</option>`).join("");
-  pick.value=chartChoice;
-  const list=groups.get(chartChoice)?.list||[], box=el("activityChart");
-  const used=METRICS.filter(([id])=>list.some(r=>r.values[id]!==undefined));
-  el("chartMetrics").innerHTML=used.map(([id,label,color])=>
-    `<button class="${hiddenMetrics.has(id)?"":"on"}" style="--c:${color}" aria-pressed="${!hiddenMetrics.has(id)}" onclick="toggleMetric('${id}')"><i></i>${label}</button>`).join("");
-  if(!list.length) { box.innerHTML=`<p class="small">${groups.size?"Non ci sono ancora valutazioni per questa attività. Segnala come fatta e tocca Valuta.":"Aggiungi un'attività e valutala: qui comparirà il suo grafico."}</p>`; return; }
-  const W=Math.max(300,list.length*(list.length>12?32:22)+40), x=i=>list.length>1?34+i*(W-52)/(list.length-1):W/2, y=v=>12+(100-v)*1.5;
-  const lines=used.filter(([id])=>!hiddenMetrics.has(id)).map(([id,label,color])=>{
-    const pts=list.map((r,i)=>r.values[id]===undefined?null:{x:x(i),y:y(r.values[id]),v:r.values[id],date:r.date}).filter(Boolean);
-    return (pts.length>1?`<polyline points="${pts.map(p=>`${p.x},${p.y}`).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:"")
-      +pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="${color}" stroke="#fff" stroke-width="1.4"><title>${label} · ${shortDay(p.date)}: ${p.v}</title></circle>`).join("");
-  }).join("");
-  box.innerHTML=`<div class="chartScroll"><svg width="${W}" height="190" viewBox="0 0 ${W} 190" role="img" aria-label="Valutazioni nel tempo">
-    ${[0,25,50,75,100].map(v=>`<line x1="26" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" class="moodGrid"/><text x="2" y="${y(v)+3}">${v}</text>`).join("")}
-    ${list.map((r,i)=>`<text x="${x(i)}" y="182" text-anchor="middle">${parseDate(r.date).getDate()}/${parseDate(r.date).getMonth()+1}</text>`).join("")}${lines}</svg></div>
-    <div class="chartAverages">${used.map(([id,label,color])=>{
-      const values=list.map(r=>r.values[id]).filter(v=>v!==undefined);
-      return `<div style="--c:${color}">${label}<b>${Math.round(mean(values))}</b></div>`;
-    }).join("")}</div><p class="small">In basso le medie da 0 a 100. Tocca i nomi delle barrette per mostrarle o nasconderle.</p>`;
-  const scroller=box.querySelector(".chartScroll"); scroller.scrollLeft=scroller.scrollWidth;
-}
-
-/* --------------------------------------------------
    PICCOLA BOTANICA (nello stesso ordine di SPECIES)
 -------------------------------------------------- */
-const lang=()=>data.lang==="en"?"en":"it";
 const PLANTS=[
  {latin:"Bellis perennis",
   it:{family:"Asteracee",facts:["Quello che sembra un solo fiore è un capolino: tanti fiorellini vicinissimi.","I “petali” bianchi sono fiori a linguetta; il centro giallo è fatto di minuscoli fiori a tubo.","La pratolina si apre con la luce e tende a richiudersi la sera."],wow:"Il suo nome inglese, daisy, viene da un'antica espressione che significa “occhio del giorno”."},
@@ -3015,6 +3016,8 @@ const PLANTS=[
   it:{family:"Boraginacee",facts:["La Stellina è un fiore di fantasia del tuo orto. In natura un fiore a stella è la borragine.","La borragine ha cinque petali appuntiti, di solito blu.","Foglie e fusti sono coperti da una fitta peluria."],wow:"I suoi fiori possono sbocciare rosati e poi diventare blu. Alle api piacciono molto."},
   en:{family:"Borage family",facts:["Little Star is a make-believe flower in your garden. In nature, borage has star-shaped flowers.","Borage has five pointed petals, usually blue.","Its leaves and stems are covered in bristly hairs."],wow:"Its flowers can open pinkish and then turn blue. Bees love them."}}
 ];
+const PLANT_LABELS={it:["La pianta che cresce con","Lo sapevi?"],en:["The plant growing with","Did you know?"],fr:["La plante qui grandit avec","Le savais-tu ?"],
+  es:["La planta que crece con","¿Lo sabías?"],de:["Diese Pflanze wächst mit","Wusstest du das?"],zh:["陪这项活动一起长大：","你知道吗？"]};
 let plantShown=null;
 function openPlant(id) {
   const a=activityById(id);
@@ -3023,14 +3026,1440 @@ function openPlant(id) {
   el("plantDialog").showModal(); el("plantDialog").scrollTop=0; playSound("pop");
 }
 function renderPlant() {
-  const a=activityById(plantShown), kind=speciesOf(a), info=PLANTS[kind], t=info[lang()];
+  const a=activityById(plantShown), kind=speciesOf(a), info=PLANTS[kind], t=info[lang()]||window.LANG_PLANTS?.[lang()]?.[kind]||info.it, p=plantOf(a);
+  const back=`<button class="secondary wide" onclick="document.getElementById('plantDialog').close()">← Torna al giardino</button>`;
+  if(p.stage<3 && !p.dead || p.stage===0) {   // prima di prendere forma resta un piccolo segreto
+    el("plantSheet").innerHTML=`<div class="plantHero">${plantSVG(p,a)}</div>
+      <p class="plantSecret">${p.stage===0?"Mi sa che bisogna aspettare per conoscerla...":`Sembrerebbe proprio il germoglio di ${SPECIES[kind]}!`}</p>${back}`;
+    return;
+  }
   const bloom={done:20,delays:0,dead:false,wilting:false,stage:5};
   el("plantSheet").innerHTML=`<div class="plantHero">${plantSVG(bloom,a)}</div>
     <h2>${SPECIES[kind]}</h2><p class="latin" translate="no">${info.latin}</p>
     <span class="familyTag" translate="no">${t.family}</span>
-    <p class="small">${lang()==="en"?"The plant growing with":"La pianta che cresce con"} <b translate="no">${escapeHTML(a.name)}</b></p>
+    <p class="small">${PLANT_LABELS[lang()][0]} <b translate="no">${escapeHTML(a.name)}</b></p>
     ${t.facts.map((f,i)=>`<div class="fact" translate="no"><i>${i+1}</i><span>${f}</span></div>`).join("")}
-    <div class="wow" translate="no"><b>${lang()==="en"?"Did you know?":"Lo sapevi?"}</b>${t.wow}</div>`;
+    <div class="wow" translate="no"><b>${PLANT_LABELS[lang()][1]}</b>${t.wow}</div>`;
+  el("plantSheet").insertAdjacentHTML("beforeend",back);
+}
+
+/* --------------------------------------------------
+   FRECCIA INDIETRO
+-------------------------------------------------- */
+const viewTrail=[], viewAhead=[];
+const currentView=()=>document.querySelector(".view.active")?.id.replace("View","")||"today";
+function updateBack() { updateHistoryBar(); }
+function goBack() {
+  const here=currentView(), name=viewTrail.pop()||"today";
+  if(name!==here) viewAhead.push(here);
+  goingBack=true; goView(name); goingBack=false;
+  playSound("tap"); window.scrollTo({top:0,behavior:"instant"});
+}
+function goForward() {
+  if(!viewAhead.length) return;
+  viewTrail.push(currentView());
+  const name=viewAhead.pop();
+  goingBack=true; goView(name); goingBack=false;
+  playSound("tap"); window.scrollTo({top:0,behavior:"instant"});
+}
+let goingBack=false;
+
+/* --------------------------------------------------
+   LA PRIMA DOMANDA: LA LINGUA
+-------------------------------------------------- */
+function firstQuestion() {
+  if(data.lang) { firstTutorial(); return; }
+  el("langImage").src=friendIcon(); el("langDialog").showModal();
+}
+function chooseLanguage(language) {
+  data.lang=language; saveData();
+  if(language!=="it") { location.reload(); return; }
+  el("langDialog").close(); renderAll(); firstTutorial();
+}
+
+/* --------------------------------------------------
+   OGNI AMICO HA LA SUA VOCE E LE SUE PAROLE
+-------------------------------------------------- */
+const VOICES={
+  cat:{call:"Miao!",en:"Meow!",fr:"Miaou !",es:"¡Miau!",de:"Miau!",zh:"喵！",hello:"Eccomi! Da oggi sono con te.",
+    lines:["Ho voglia di coccole!","Faccio le fusa: mi piace stare con te.","Ci stiracchiamo un momento insieme?"]},
+  ran:{call:"Cra cra!",en:"Ribbit!",fr:"Croa croa !",es:"¡Croac croac!",de:"Quak quak!",zh:"呱呱！",hello:"Eccomi, con un bel saltello!",
+    lines:["Un saltino alla volta si arriva lontano.","Hai bevuto un po' d'acqua? A me piace tanto!","Oggi ci tuffiamo in qualcosa di bello?"]},
+  cpb:{call:"Mmh mmh…",en:"Mmh mmh…",fr:"Mmh mmh…",es:"Mmm mmm…",de:"Mmh mmh…",zh:"嗯嗯……",hello:"Eccomi. Prendiamocela con calma, insieme.",
+    lines:["Con calma: va tutto bene anche piano.","Che ne dici di un bel respiro lento?","Il mio posto preferito è vicino a te."]},
+  con:{call:"Fruuush!",en:"Whoosh!",fr:"Fruuush !",es:"¡Fruuush!",de:"Rauschhh!",zh:"哗啦～",hello:"Eccomi! Ti porto un po' di mare.",
+    lines:["Ascolta: dentro di me c'è il rumore del mare.","Le cose belle si formano un po' alla volta, come le perle.","Lascia che i pensieri vadano e vengano, come le onde."]},
+  fal:{call:"Frr frr!",en:"Flutter!",fr:"Frr frr !",es:"¡Frr frr!",de:"Flatter flatter!",zh:"扑棱棱！",hello:"Eccomi qui con te, pronta per prendermi cura delle tue giornate!",
+    lines:["Anche di sera c'è una piccola luce da seguire.","Un battito d'ali e ricominciamo, con leggerezza.","Stasera concediti un riposo morbido."]},
+  pla:{call:"Bip bip!",en:"Beep beep!",fr:"Bip bip !",es:"¡Bip bip!",de:"Piep piep!",zh:"哔哔！",hello:"Eccoci! Da oggi orbitiamo con te.",
+    lines:["Ogni cosa ha la sua orbita, anche i tuoi tempi.","Da quassù vedo quanta strada hai fatto.","Brilla con calma, c'è spazio per tutto."]},
+  vol:{call:"Yip yip!",en:"Yip yip!",fr:"Yip yip !",es:"¡Yip yip!",de:"Jip jip!",zh:"嘤嘤！",hello:"Eccomi! Esploriamo insieme?",
+    lines:["Curiosiamo? Oggi può nascere un'idea nuova.","Ho nascosto un abbraccio nella mia coda: è per te.","Passo leggero e orecchie attente: ascoltati."]},
+  pin:{call:"Squiik!",en:"Squeak!",fr:"Couic !",es:"¡Cuic!",de:"Quiek!",zh:"啾啾！",hello:"Eccomi, un passettino alla volta!",
+    lines:["Se fa freddo, stiamo vicini vicini.","Un passetto buffo è comunque un passo avanti.","Ti ho portato il sassolino più bello che ho trovato."]},
+  uni:{call:"Plin plin!",en:"Twinkle!",fr:"Dring dring !",es:"¡Tilín tilín!",de:"Kling kling!",zh:"叮铃铃！",hello:"Eccomi! Porto un po' di magia.",
+    lines:["Oggi ho trovato un pizzico di magia: sei tu.","I desideri crescono quando te ne prendi cura.","Metti un po' di arcobaleno nella giornata."]},
+  pol:{call:"Blub blub!",en:"Blub blub!",fr:"Glou glou !",es:"¡Glub glub!",de:"Blubb blubb!",zh:"咕噜噜！",hello:"Eccomi! Ho otto braccia, tutte per te.",
+    lines:["Con otto braccia posso abbracciarti ovunque!","Un germoglio alla volta: anche le giornate grandi crescono così.","Ti porto un po' di fondale tranquillo."]},
+  flo:{call:"Lalalà!",en:"Lalala!",fr:"Lalala !",es:"¡Lalalá!",de:"Lalala!",zh:"啦啦啦！",hello:"Eccomi! Sono sbocciato per te.",
+    lines:["Ogni giorno è un petalo che si apre.","Anche i fiori hanno bisogno di sole: prenditi il tuo.","Sboccia con calma: non c'è nessuna fretta."]},
+  dog:{call:"Bau bau!",en:"Woof woof!",fr:"Ouaf ouaf !",es:"¡Guau guau!",de:"Wuff wuff!",zh:"汪汪！",hello:"Eccomi! Scodinzolo per te!",
+    lines:["Una passeggiata fa bene al cuore, e anche a me!","Sono fiero di te, anche per le cose piccole.","Annusa l'aria: oggi c'è qualcosa di bello."]},
+  ric:{call:"Snif snif!",en:"Sniff sniff!",fr:"Snif snif !",es:"¡Snif snif!",de:"Schnuff schnuff!",zh:"嗅嗅！",hello:"Eccomi! Con me gli aculei sono morbidissimi.",
+    lines:["Ogni tanto ci si arrotola un po': poi si riparte.","Un passetto tra le foglie alla volta.","Se hai bisogno di un abbraccio, io sono qui."]},
+  ham:{call:"Squit squit!",en:"Squeak squeak!",fr:"Couic couic !",es:"¡Cuic cuic!",de:"Quiek quiek!",zh:"吱吱！",hello:"Eccomi! Ho le guance piene di buone idee.",
+    lines:["Metti da parte un po' di energia per domani.","Un semino alla volta si riempie la dispensa.","Anche la ruota gira un giro alla volta, e tu vai avanti."]},
+  chk:{call:"Pio pio!",en:"Peep peep!",fr:"Piou piou !",es:"¡Pío pío!",de:"Piep piep!",zh:"啾啾！",hello:"Eccomi! Un piccolo pio per te.",
+    lines:["Anche uscire dal guscio richiede un po' di coraggio.","Pio! Oggi mi sento leggero come una piuma.","Si comincia sempre da piccoli: ce la facciamo."]}
+};
+const voiceOf=()=>VOICES[friend().code]||VOICES.cat;
+// il saluto di ognuno, creato con le note del browser
+const VOICE_SOUNDS={
+  cat:()=>cuddle(),
+  ran:()=>[0,.24].forEach(at=>[0,.045,.09].forEach((d,i)=>note(196+i*18,{at:at+d,to:150,length:.07,volume:.11,attack:.008}))),
+  cpb:()=>{ note(196,{to:220,length:.65,volume:.12,attack:.09}); note(165,{at:.36,to:147,length:.9,volume:.1,attack:.1}); },
+  con:()=>{ rustle(1.3,.22,350,1100); note(659,{at:.25,length:1.2,volume:.05}); note(988,{at:.5,length:1.4,volume:.035}); },
+  fal:()=>{ [0,.09,.18,.27].forEach(d=>rustle(.075,.2,1600,2600,d)); note(1319,{at:.34,length:.8,volume:.04}); note(1760,{at:.46,length:.9,volume:.025}); },
+  pla:()=>{ note(220,{to:880,length:.8,volume:.07,attack:.12}); note(1175,{at:.55,length:.16,volume:.055}); note(1568,{at:.75,length:.5,volume:.045}); },
+  vol:()=>{ note(587,{to:988,length:.17,volume:.09,attack:.012}); note(698,{at:.2,to:1175,length:.2,volume:.08,attack:.012}); },
+  pin:()=>{ note(784,{to:523,length:.22,volume:.1,attack:.015}); note(880,{at:.25,to:587,length:.3,volume:.09,attack:.015}); },
+  uni:()=>[784,988,1175,1568,1976,2349].forEach((f,i)=>note(f,{at:i*.075,length:.8,volume:.045-i*.004})),
+  pol:()=>[0,.11,.22].forEach((d,i)=>note(420+i*140,{at:d,to:620+i*160,length:.12,volume:.07,attack:.015})),
+  flo:()=>[880,1109,1319].forEach((f,i)=>note(f,{at:i*.13,length:.5,volume:.06})),
+  dog:()=>[0,.22].forEach(d=>note(330,{at:d,to:190,length:.13,volume:.11,attack:.01})),
+  ric:()=>[0,.1,.2,.3].forEach(d=>note(1500,{at:d,to:1900,length:.05,volume:.05,attack:.008})),
+  ham:()=>[0,.12].forEach(d=>note(1900,{at:d,to:2600,length:.07,volume:.055,attack:.008})),
+  chk:()=>[0,.17].forEach(d=>note(1500,{at:d,to:2100,length:.09,volume:.06,attack:.01}))
+};
+
+/* --------------------------------------------------
+   MUSICA: ogni brano è preparato per intero e poi gira in cerchio.
+   Così non si inceppa anche se il telefono è impegnato.
+-------------------------------------------------- */
+const SEA_SONG=[
+  {chord:[50,57,66,69],tune:[[0,78],[2,81]]},{chord:[47,54,62,69],tune:[[.5,74],[2.5,78]]},
+  {chord:[43,50,59,66],tune:[[0,71],[1.5,74],[3,78]]},{chord:[45,52,61,64],tune:[[1,76],[3,73]]},
+  {chord:[50,57,62,66],tune:[[0,74],[2,69]]},{chord:[42,49,57,64],tune:[[.5,73],[2.5,76]]},
+  {chord:[43,50,59,62],tune:[[0,79],[2,74]]},{chord:[45,52,57,64],tune:[[0,76],[2,73],[3,69]]}
+];
+const WOOD_SONG=[
+  {chord:[45,52,60],tune:[[0,69],[.75,72],[1.5,76],[3,74]]},{chord:[48,55,64],tune:[[0,76],[1,79],[2,76],[2.75,74]]},
+  {chord:[43,50,59],tune:[[0,74],[1.5,71],[2,67],[3,69]]},{chord:[45,52,64],tune:[[0,69],[2,76]]},
+  {chord:[41,48,57],tune:[[0,72],[.75,76],[1.5,81],[3,79]]},{chord:[48,55,64],tune:[[0,79],[1,76],[2.5,72]]},
+  {chord:[43,50,62],tune:[[0,74],[.5,76],[1,79],[2.5,74]]},{chord:[45,52,60],tune:[[0,72],[1.5,69],[3,64]]}
+];
+const MUSIC_STYLES={
+  standard:{name:"Standard",bpm:68,rounds:3},
+  mare:{name:"Mare",bpm:54,rounds:2},
+  foresta:{name:"Foresta",bpm:72,rounds:2}
+};
+const styleOf=()=>MUSIC_STYLES[music.style]?music.style:"standard";
+function tone(ctx,out,freq,t,length,volume,attack,partials) {
+  partials.forEach(([ratio,share,hold=1])=>{
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type="sine"; osc.frequency.value=freq*ratio;
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(volume*share,t+attack);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+Math.max(attack+.05,length*hold));
+    osc.connect(gain).connect(out);
+    osc.start(t); osc.stop(t+length+.05);
+  });
+}
+// rumore morbido che si richiude su se stesso senza scatti
+function softNoise(n,smooth) {
+  const fade=4000, raw=new Float32Array(n+fade);
+  let a=0, b=0;
+  for(let i=0;i<raw.length;i++) { a+=(Math.random()*2-1-a)*smooth; b+=(a-b)*smooth; raw[i]=b; }
+  let peak=0;
+  for(let i=0;i<fade;i++) raw[i]=raw[i]*(i/fade)+raw[n+i]*(1-i/fade);
+  for(let i=0;i<n;i++) peak=Math.max(peak,Math.abs(raw[i]));
+  for(let i=0;i<n;i++) raw[i]/=peak||1;
+  return raw.subarray(0,n);
+}
+function addAmbience(out,rate,style) {
+  const n=out.length, seconds=n/rate;
+  if(style==="mare") {
+    const deep=softNoise(n,.08), foam=softNoise(n,.35);
+    const k1=Math.max(1,Math.round(seconds/9)), k2=Math.max(1,Math.round(seconds/13.5));
+    for(let i=0;i<n;i++) {
+      const w1=Math.pow(.5-.5*Math.cos(2*Math.PI*k1*i/n),2), w2=Math.pow(.5-.5*Math.cos(2*Math.PI*k2*i/n+2),3);
+      out[i]+=deep[i]*(.025+.11*w1+.06*w2)+foam[i]*(.05*w1*w1+.02*w2);
+    }
+    return;
+  }
+  const air=softNoise(n,style==="foresta"?.42:.1);
+  const k=Math.max(1,Math.round(seconds/11));
+  for(let i=0;i<n;i++) out[i]+=air[i]*(style==="foresta"?.014:.022)*(1+.7*Math.sin(2*Math.PI*k*i/n));
+  if(style!=="foresta") return;
+  // uccellini: piccoli fischi sparsi, ognuno con il suo verso
+  for(let at=1.5, b=0; at<seconds-2; at+=2.2+Math.random()*3.5, b++) {
+    const kind=b%3, base=[2300,3000,2650][kind], times=[2,4,3][kind], volume=.018+Math.random()*.02;
+    for(let j=0;j<times;j++) {
+      const start=Math.floor((at+j*[.19,.09,.14][kind])*rate), len=Math.floor([.13,.06,.1][kind]*rate);
+      let phase=0;
+      for(let i=0;i<len && start+i<n;i++) {
+        const p=i/len;
+        const f=base*(kind===0?1+.28*Math.sin(Math.PI*p):kind===1?1.1-.22*p:.92+.25*p);
+        phase+=2*Math.PI*f/rate;
+        out[start+i]+=Math.sin(phase)*Math.sin(Math.PI*p)**2*volume;
+      }
+    }
+  }
+}
+async function renderLoop(style) {
+  const info=MUSIC_STYLES[style], beat=60/info.bpm, rate=22050;
+  const song={standard:SONG,mare:SEA_SONG,foresta:WOOD_SONG}[style];
+  const bars=song.length*info.rounds, length=Math.round(bars*4*beat*rate), tail=6*rate;
+  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const ctx=new Offline(1,length+tail,rate);
+  const bus=ctx.createBiquadFilter(), delay=ctx.createDelay(2), back=ctx.createGain(), wet=ctx.createGain();
+  bus.type="lowpass"; bus.frequency.value=style==="foresta"?3400:2600;
+  delay.delayTime.value=beat*.75; back.gain.value=.28; wet.gain.value=style==="mare"?.38:.28;
+  bus.connect(ctx.destination); bus.connect(delay); delay.connect(back).connect(delay); delay.connect(wet).connect(ctx.destination);
+  for(let n=0;n<bars;n++) {
+    const bar=song[n%song.length], round=Math.floor(n/song.length), t=.02+n*4*beat;
+    if(style==="mare") {          // accordi lunghi che salgono piano, come l'acqua
+      bar.chord.forEach((m,i)=>tone(ctx,bus,hz(m),t+i*.32,beat*4.8,i?.032:.05,.7,[[1,1],[2,.12],[1.004,.5]]));
+      bar.tune.forEach(([b,m])=>tone(ctx,bus,hz(m-(round?12:0)),t+b*beat,3.4,.06,.09,[[1,1],[2,.1],[3,.03,.5]]));
+    } else if(style==="foresta") { // note di legno, tipo marimba, e un flauto lontano
+      bar.chord.forEach((m,i)=>tone(ctx,bus,hz(m+12),t+i*beat*1.3,1.3,.045,.012,[[1,1],[3.9,.18,.25]]));
+      tone(ctx,bus,hz(bar.chord[0]),t,beat*4.4,.04,.4,[[1,1],[2,.15]]);
+      if(round) bar.tune.filter((x,i)=>i%2===0).forEach(([b,m])=>tone(ctx,bus,hz(m),t+b*beat,1.7,.05,.14,[[1,1],[2,.07]]));
+      else bar.tune.forEach(([b,m])=>tone(ctx,bus,hz(m),t+b*beat,1.2,.075,.012,[[1,1],[4,.14,.22],[10,.03,.1]]));
+    } else {
+      bar.chord.forEach((m,i)=>tone(ctx,bus,hz(m),t+i*.06,beat*4.6,i?.035:.055,1.1,[[1,1]]));
+      if(round===2) bar.chord.slice(1).forEach((m,i)=>tone(ctx,bus,hz(m+12),t+(i+.5)*beat,2.2,.04,.02,[[1,1],[2,.1]]));
+      else bar.tune.forEach(([b,m])=>tone(ctx,bus,hz(m+(round===1&&b===0?12:0)),t+b*beat,2.1,.075,.015,[[1,1],[2,.14]]));
+    }
+  }
+  const raw=(await ctx.startRendering()).getChannelData(0);
+  const loop=new Float32Array(length);
+  loop.set(raw.subarray(0,length));
+  for(let i=0;i<tail;i++) loop[i]+=raw[length+i];   // le code finiscono all'inizio del giro
+  addAmbience(loop,rate,style);
+  let peak=0;
+  for(let i=0;i<length;i++) peak=Math.max(peak,Math.abs(loop[i]));
+  if(peak>.55) for(let i=0;i<length;i++) loop[i]*=.55/peak;
+  return {samples:loop,rate};
+}
+let loopCache=null;    // {style, promise}
+function loopFor(style) {
+  if(loopCache?.style!==style) loopCache={style,promise:renderLoop(style).catch(e=>{ loopCache=null; throw e; })};
+  return loopCache.promise;
+}
+const loudness=()=>Math.pow(music.volume/100,1.4)*1.5;
+function fadeMusic(to,time) {
+  const gain=band.out.gain, t=audio.currentTime;
+  gain.cancelScheduledValues(t); gain.setValueAtTime(gain.value,t); gain.linearRampToValueAtTime(to,t+time);
+}
+let musicStarting=false, musicAt=0;
+async function startMusic() {
+  if(!music.on || document.hidden) return;
+  try {
+    audio ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state!=="running") await audio.resume();
+    if(band || musicStarting) return;
+    musicStarting=true;
+    const style=styleOf();
+    let loop;
+    try { loop=await loopFor(style); } finally { musicStarting=false; }
+    if(!music.on || document.hidden || band) return;
+    if(style!==styleOf()) { startMusic(); return; }
+    const buffer=audio.createBuffer(1,loop.samples.length,loop.rate);
+    buffer.getChannelData(0).set(loop.samples);
+    const source=audio.createBufferSource(), out=audio.createGain();
+    source.buffer=buffer; source.loop=true; out.gain.value=0;
+    source.connect(out).connect(audio.destination);
+    const offset=musicAt%buffer.duration;
+    source.start(0,offset);
+    band={ctx:audio,out,source,style,started:audio.currentTime-offset};
+    fadeMusic(loudness(),2);
+  } catch(e) {}
+}
+function stopMusic() {
+  if(!band) return;
+  const old=band; band=null;
+  try {
+    const t=old.ctx.currentTime;
+    musicAt=t-old.started;
+    old.out.gain.cancelScheduledValues(t);
+    old.out.gain.setValueAtTime(old.out.gain.value,t); old.out.gain.linearRampToValueAtTime(0,t+.35);
+    old.source.stop(t+.4);
+    setTimeout(()=>old.out.disconnect(),600);
+  } catch(e) {}
+}
+function chooseMusic(style) {
+  music.style=style; music.on=true; saveMusic(); stopMusic(); musicAt=0;
+  updateMusicButton(); startMusic(); playSound("tap");
+}
+
+/* --------------------------------------------------
+   MOMENTO PREFERITO: anche più di uno
+-------------------------------------------------- */
+function syncTimeChips() {
+  const picks=el("activityTime").value.split(",");
+  document.querySelectorAll("#timeChips button").forEach(b=>{
+    const on=picks.includes(b.dataset.time);
+    b.classList.toggle("selected",on); b.setAttribute("aria-pressed",on);
+  });
+}
+function toggleTime(time) {
+  let picks=el("activityTime").value.split(",").filter(p=>p!=="any" && p);
+  if(time==="any") picks=[];
+  else picks=picks.includes(time)?picks.filter(p=>p!==time):picks.concat(time);
+  el("activityTime").value=["morning","afternoon","evening"].filter(p=>picks.includes(p)).join(",")||"any";
+  syncTimeChips(); playSound("tap");
+}
+
+/* --------------------------------------------------
+   EVENTI CONTINUATI (più giorni di fila, per esempio un viaggio)
+-------------------------------------------------- */
+const EVENT_COLORS=["#bfe0e8","#c4d8f2","#e5daed","#f6c1d0","#f8cfae","#f0e3a3","#b9dcb0","#dccab5"];
+const isLong=t=>!!(t.date && t.end && t.end>t.date);
+const covers=(t,key)=>t.date===key || (isLong(t) && key>=t.date && key<=t.end);
+const busyDay=key=>data.todos.some(t=>t.busy && !t.done && covers(t,key));
+function renderEventColors() {
+  const current=el("todoColor").value;
+  el("todoPalette").innerHTML=PALETTE.filter(p=>EVENT_COLORS.includes(p[0])).map(([color,name])=>
+    `<button type="button" class="swatch ${color===current?"selected":""}" style="background:${color}" title="${name}" aria-label="${name}"
+      aria-pressed="${color===current}" onclick="el('todoColor').value='${color}';renderEventColors()">${color===current?"✓":""}</button>`).join("");
+}
+function syncLong() {
+  const long=el("todoLong").checked;
+  el("todoLongBox").hidden=!long;
+  el("todoDateLabel").textContent=long?"Dal":"Data (facoltativa)";
+  if(long) {
+    if(!el("todoDate").value) el("todoDate").value=dateKey(new Date());
+    el("todoEnd").min=el("todoDate").value;
+    if(!el("todoEnd").value || el("todoEnd").value<=el("todoDate").value) el("todoEnd").value=dateKey(addDays(parseDate(el("todoDate").value),2));
+  }
+  syncRemind();
+}
+function openEvent() {
+  openTodo();
+  el("todoLong").checked=true; el("todoBusy").checked=true; syncLong();
+  el("todoDialogTitle").textContent="Impegno continuato";
+}
+// le lineette continue del calendario: a ognuna la sua riga, così non si spezzano
+function eventLanes() {
+  const ends=[];
+  return data.todos.filter(t=>isLong(t) && !t.done).sort((a,b)=>a.date.localeCompare(b.date)||b.end.localeCompare(a.end)).map(t=>{
+    let lane=ends.findIndex(end=>end<t.date);
+    if(lane<0) lane=ends.length;
+    ends[lane]=t.end;
+    return {t,lane};
+  });
+}
+function spansHTML(lanes,date) {
+  const key=dateKey(date), monday=mondayOf(date), from=dateKey(monday), to=dateKey(addDays(monday,6));
+  const week=lanes.filter(x=>x.t.date<=to && x.t.end>=from);
+  const rows=Math.min(3,Math.max(0,...week.map(x=>x.lane+1)));
+  if(!rows) return {html:"",label:false};
+  let html="", label=false;
+  for(let i=0;i<rows;i++) {
+    const t=week.find(x=>x.lane===i && covers(x.t,key))?.t;
+    if(!t) { html+=`<i class="span blank"></i>`; continue; }
+    const first=key===t.date || weekIndex(date)===0 || date.getDate()===1;
+    let days=1;
+    if(first) {
+      const last=new Date(date.getFullYear(),date.getMonth()+1,0);
+      while(weekIndex(date)+days<7 && date.getDate()+days<=last.getDate() && dateKey(addDays(date,days))<=t.end) days++;
+      label=true;
+    }
+    html+=`<i class="span ${key===t.date?"first":""} ${key===t.end?"lastDay":""}" style="background:${escapeHTML(t.color||EVENT_COLORS[0])}">
+      ${first?`<b style="--days:${days}" translate="no">${escapeHTML(t.title)}</b>`:""}</i>`;
+  }
+  return {html:`<div class="spans">${html}</div>`,label};
+}
+function renderEventList() {
+  const today=dateKey(new Date()), list=data.todos.filter(t=>isLong(t) && t.busy && !t.done && t.end>=today).sort(byWhen);
+  el("eventList").innerHTML=list.map(t=>`<div class="listItem"><div><i class="eventDot" style="background:${escapeHTML(t.color||EVENT_COLORS[0])}"></i><b translate="no">${escapeHTML(t.title)}</b>
+    <div class="small">${shortDay(t.date)} → ${shortDay(t.end)}</div></div>
+    ${moreMenu("v:"+t.id,`<button class="secondary" onclick="openTodo('${t.id}')">✎ Modifica</button><button class="skipButton" onclick="deleteTodo('${t.id}')">× Elimina</button>`)}</div>`).join("");
+}
+
+/* --------------------------------------------------
+   SELEZIONE MANUALE: sposti le attività nei giorni
+-------------------------------------------------- */
+let picked=null, chipDrag=null, chipDragEnded=0, manualMsg="";
+function openManual() {
+  picked=null; manualMsg=""; renderManual(); el("manualDialog").showModal(); el("manualDialog").scrollTop=0; playSound("tap");
+}
+function renderManual() {
+  const now=new Date(), today=dateKey(now), last=dateKey(addDays(now,HORIZON-1));
+  const start=mondayOf(now);
+  let html=dayShort.map(d=>`<div class="weekday">${d}</div>`).join("");
+  for(let d=new Date(start); dateKey(d)<=last || weekIndex(d)!==0; d=addDays(d,1)) {
+    const key=dateKey(d), open=key>=today && key<=last;
+    const tasks=open?shownTasks(key).filter(x=>x.status!=="skipped"):[];
+    const event=data.todos.find(t=>isLong(t) && !t.done && covers(t,key));
+    const month=(d.getDate()===1 || key===dateKey(start)) ? d.toLocaleDateString(locale(),{month:"short"}) : "";
+    html+=`<div class="manualDay ${open?"":"off"} ${key===today?"today":""} ${picked && open && picked.day!==key?"target":""}" ${open?`data-day="${key}" tabindex="0" role="button" aria-label="${formatDate(d)}"`:""}>
+      <span class="manualNumber">${d.getDate()}<small translate="no">${month}</small></span>
+      <div class="fixedLines">${open?fixedFor(d).slice(0,3).map(f=>`<i style="background:${escapeHTML(f.color||"#e9e5d8")}"></i>`).join(""):""}
+        ${event?`<i class="eventLine" style="background:${escapeHTML(event.color||EVENT_COLORS[0])}"></i>`:""}</div>
+      ${tasks.map(x=>{
+        const v=view(x), movable=(x.status||"pending")==="pending";
+        return `<button class="moveChip ${movable?"":"fixedDone"} ${picked?.id===x.id?"picked":""}" data-from="${key}" data-id="${escapeHTML(x.id)}"
+          aria-label="${escapeHTML(v.name)}" aria-pressed="${picked?.id===x.id}" ${movable?"":"disabled"}>${iconHTML(v,"mini")}</button>`;}).join("")}</div>`;
+  }
+  el("manualGrid").innerHTML=html;
+  const item=picked && mergePlanAndLogs(picked.day).find(x=>x.id===picked.id);
+  el("manualBar").innerHTML=(manualMsg&&!item?`<div class="manualDone" role="status">${manualMsg}</div>`:"")+(item
+    ? `${iconHTML(view(item),"mini")}<div><b translate="no">${escapeHTML(view(item).name)}</b>
+       <div class="small">${[formatDate(parseDate(picked.day)),item.time||"",`${item.duration||30} ${item.unit||"min"}`].filter(Boolean).join(" · ")}</div>
+       <div class="small">Ora tocca il giorno in cui spostarla.</div></div><button class="secondary" onclick="picked=null;renderManual()">Annulla</button>`
+    : `<div class="small">Tocca una creaturina e poi il giorno nuovo, oppure trascinala. Le linee colorate sono gli impegni.</div>`);
+}
+function moveTask(from,id,to) {
+  const item=mergePlanAndLogs(from).find(x=>x.id===id);
+  picked=null;
+  if(!item || (item.status||"pending")!=="pending" || from===to) { renderManual(); return; }
+  const a=activityById(item.activityId), tasks=mergePlanAndLogs(to).filter(x=>x.status!=="skipped");
+  const slot=findSlot(parseDate(to),minutesOf(item),a?.time,tasks,travelOf(item),true,!!a?.flex);
+  if(!slot && !confirm("Quel giorno non trovo un orario libero. La sposto comunque, senza orario?")) { renderManual(); return; }
+  [data.plan,data.logs].forEach(box=>{ if(box[from]) box[from]=box[from].filter(x=>x.id!==id); });
+  if(data.together?.[from]) {
+    data.together[from]=data.together[from].map(g=>g.filter(r=>r!=="a:"+id)).filter(g=>g.length>1);
+    if(!data.together[from].length) delete data.together[from];
+  }
+  (data.plan[to] ||= []).push({...item,time:slot?slot.time:"",status:"pending",moved:true,manual:true,during:undefined,travel:a?travelOf(a):travelOf(item)});
+  manualMsg=`Hai spostato "${escapeHTML(view(item).name)}" a ${dayName(to)}.`;
+  saveData(); renderAll(); renderManual(); playSound("save");
+}
+function tapManual(e) {
+  if(Date.now()-chipDragEnded<400) return;
+  const chip=e.target.closest(".moveChip"), day=e.target.closest(".manualDay")?.dataset.day;
+  if(chip && !(picked && picked.day!==chip.dataset.from)) {
+    picked=picked?.id===chip.dataset.id?null:{day:chip.dataset.from,id:chip.dataset.id}; renderManual(); playSound("tap");
+  } else if(picked && day) moveTask(picked.day,picked.id,day);
+}
+function manualKey(e) {
+  if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("manualDay")) { e.preventDefault(); tapManual(e); }
+}
+function chipStop() {
+  chipDrag?.ghost?.remove();
+  document.querySelectorAll(".manualDay.dropHere").forEach(n=>n.classList.remove("dropHere"));
+  chipDrag=null;
+}
+const manualAt=(x,y)=>document.elementFromPoint(x,y)?.closest(".manualDay[data-day]");
+document.addEventListener("pointerdown",e=>{
+  const chip=e.target.closest?.(".moveChip");
+  if(!chip || chip.disabled || !e.isPrimary || e.button>0) return;
+  chipDrag={day:chip.dataset.from,id:chip.dataset.id,x:e.clientX,y:e.clientY,html:chip.innerHTML,ghost:null};
+});
+document.addEventListener("pointermove",e=>{
+  if(!chipDrag) return;
+  if(!chipDrag.ghost) {
+    if(Math.hypot(e.clientX-chipDrag.x,e.clientY-chipDrag.y)<8) return;
+    const ghost=document.createElement("div"); ghost.className="chipGhost"; ghost.innerHTML=chipDrag.html;
+    el("manualDialog").appendChild(ghost); chipDrag.ghost=ghost;
+  }
+  chipDrag.ghost.style.left=e.clientX+"px"; chipDrag.ghost.style.top=e.clientY+"px";
+  document.querySelectorAll(".manualDay.dropHere").forEach(n=>n.classList.remove("dropHere"));
+  manualAt(e.clientX,e.clientY)?.classList.add("dropHere");
+});
+document.addEventListener("pointerup",e=>{
+  if(!chipDrag) return;
+  if(!chipDrag.ghost) { chipStop(); return; }
+  const target=manualAt(e.clientX,e.clientY), {day,id}=chipDrag;
+  chipDragEnded=Date.now(); chipStop();
+  if(target) moveTask(day,id,target.dataset.day);
+});
+document.addEventListener("pointercancel",chipStop);
+
+/* --------------------------------------------------
+   ARCHIVIA DEL TUTTO
+-------------------------------------------------- */
+let archiving="";
+function askArchive(ref) {
+  archiving=ref;
+  const a=activityById(ref.slice(2));
+  el("archiveName").textContent=a?.name||"";
+  el("archiveDialog").showModal(); playSound("tap");
+}
+function confirmArchive(fully) {
+  el("archiveDialog").close();
+  doArchive(archiving,fully);
+}
+function hideCompletely(id) {
+  if(!confirm("La nascondo anche da giardino, valutazioni e Raccolto? I dati restano e puoi ripristinarla.")) return;
+  const a=activityById(id); if(!a) return;
+  a.hidden=true; saveData(); renderAll(); playSound("pop");
+}
+const isHidden=id=>!!activityById(id)?.hidden || secretGroup(id);
+
+/* --------------------------------------------------
+   IL DIARIO: scegliere un giorno, ricordi che ritornano, modifiche
+-------------------------------------------------- */
+let diaryMonth=null, editingMemory=null, pendingCaption="";
+function openDiaryAt(key) {
+  goView("diary");
+  const i=diaryEntries().findIndex(e=>e.key===key);
+  if(i>=0) { diaryIndex=i; renderDiary(); playSound("page"); }
+  el("diaryPage").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function openDiaryDays() {
+  const list=diaryEntries();
+  if(!list.length) { alert("Il diario è ancora bianco: scrivi il primo ricordo 🌱"); return; }
+  const d=parseDate(list[diaryIndex??list.length-1].key);
+  diaryMonth=new Date(d.getFullYear(),d.getMonth(),1);
+  renderDiaryDays(); el("diaryDaysDialog").showModal(); playSound("tap");
+}
+function renderDiaryDays() {
+  const y=diaryMonth.getFullYear(), m=diaryMonth.getMonth(), list=diaryEntries();
+  const written=new Set(list.map(e=>e.key)), open=list[diaryIndex]?.key;
+  el("diaryMonthTitle").textContent=diaryMonth.toLocaleDateString(locale(),{month:"long",year:"numeric"});
+  const month=dateKey(diaryMonth).slice(0,7);
+  el("diaryMonthPrev").disabled=!list.some(e=>e.key.slice(0,7)<month);
+  el("diaryMonthNext").disabled=!list.some(e=>e.key.slice(0,7)>month);
+  let html=dayShort.map(d=>`<div class="weekday">${d}</div>`).join("")+"<span></span>".repeat(weekIndex(diaryMonth));
+  for(let n=1;n<=new Date(y,m+1,0).getDate();n++) {
+    const key=dateKey(new Date(y,m,n));
+    html+=written.has(key)
+      ? `<button class="written ${key===open?"selected":""}" aria-label="${formatDate(parseDate(key))}" onclick="document.getElementById('diaryDaysDialog').close();openDiaryAt('${key}')">${n}</button>`
+      : `<span>${n}</span>`;
+  }
+  el("diaryDaysGrid").innerHTML=html;
+}
+function moveDiaryMonth(step) {   // salta ai mesi in cui c'è scritto qualcosa
+  const month=dateKey(diaryMonth).slice(0,7), months=[...new Set(diaryEntries().map(e=>e.key.slice(0,7)))];
+  const next=step<0?months.filter(x=>x<month).pop():months.find(x=>x>month);
+  if(!next) return;
+  diaryMonth=parseDate(next+"-01"); renderDiaryDays(); playSound("tap");
+}
+// due volte al mese (una per metà mese, in un giorno a sorpresa) riaffiora un ricordo
+function recallNow() {
+  const now=new Date(), today=dateKey(now), half=now.getDate()<=15?1:2, slot=`${today.slice(0,7)}-${half}`;
+  let r=data.recall;
+  let changed=false;
+  if(r?.slot!==slot) {
+    r=data.recall={slot,day:(half===1?1:16)+Math.floor(Math.random()*12)}; changed=true;
+  }
+  if(!r.shown && now.getDate()>=r.day) {
+    const old=dateKey(addDays(now,-7));
+    let pool=diaryEntries().filter(e=>e.text && e.key<=old);
+    if(pool.length>1) pool=pool.filter(e=>e.id!==data.lastRecall);
+    if(pool.length) {
+      const pick=pool[Math.floor(Math.random()*pool.length)];
+      Object.assign(r,{shown:today,id:pick.id}); data.lastRecall=pick.id; changed=true;
+    }
+  }
+  if(changed) saveData();
+  if(!r.shown || r.closed || today>dateKey(addDays(parseDate(r.shown),2))) return null;
+  return diaryEntries().find(e=>e.id===r.id)||null;
+}
+function renderRecall() {
+  const m=recallNow(), box=el("recallBox");
+  box.hidden=!m;
+  if(!m) { box.innerHTML=""; return; }
+  const d=parseDate(m.key), options={day:"numeric",month:"long"};
+  if(d.getFullYear()!==new Date().getFullYear()) options.year="numeric";
+  box.innerHTML=`<button class="closeX" aria-label="Chiudi" onclick="data.recall.closed=true;saveData();renderRecall()">×</button>
+    <b>Il giorno ${d.toLocaleDateString(locale(),options)} dicevi:</b>
+    <blockquote translate="no">${escapeHTML(m.text)}</blockquote>
+    <button class="secondary" onclick="openDiaryAt('${m.key}')">Rileggi quella pagina</button>`;
+}
+function editMemory(key,id) {
+  const m=(data.memories[key]||[]).find(x=>x.id===id);
+  if(!m) return;
+  editingMemory={key,id};
+  el("editText").value=m.text||""; el("editCaption").value=m.caption||"";
+  el("editCaptionBox").hidden=!m.photo;
+  el("memoryDialog").showModal(); playSound("tap");
+}
+function editPage() {
+  const m=diaryEntries()[diaryIndex];
+  if(m) editMemory(m.key,m.id);
+}
+function saveEdit() {
+  const m=(data.memories[editingMemory.key]||[]).find(x=>x.id===editingMemory.id);
+  if(!m) return;
+  const text=el("editText").value.trim();
+  if(!text && !m.photo) { alert("Scrivi qualcosa, oppure elimina il ricordo con la ×."); return; }
+  m.text=text;
+  if(m.photo) { const c=el("editCaption").value.trim(); if(c) m.caption=c; else delete m.caption; }
+  saveData(); el("memoryDialog").close(); renderAll(); playSound("save");
+}
+
+/* --------------------------------------------------
+   VALUTAZIONI: tieni premuto un nome e si apre il suo pannello a colonne
+-------------------------------------------------- */
+let chartChoice="", chartMetric="";
+const SHORT_METRIC={benessere:"Benessere",energie:"Energie",tempo:"Tempo",soldi:"Soldi",stress:"Stress",soddisfazione:"Soddisf."};
+function chartGroups() {
+  const groups=new Map(data.activities.filter(a=>!isHidden(a.id)).map(a=>[a.id,{name:a.name,list:[]}]));
+  Object.values(data.ratings).filter(r=>Object.keys(r.values||{}).length && !isHidden(r.group))
+    .sort((a,b)=>a.date.localeCompare(b.date))
+    .forEach(r=>{
+      if(!groups.has(r.group)) groups.set(r.group,{name:r.name,list:[]});
+      const g=groups.get(r.group);
+      if(!activityById(r.group)) g.name=r.name;
+      g.list.push(r);
+    });
+  return groups;
+}
+let renaming="";
+function openRename(group) {
+  renaming=group;
+  const key=group.slice(2), list=Object.values(data.spontaneous).flat().filter(x=>nameKey(x.name)===key), last=list[list.length-1];
+  el("renameName").value=last?.name||chartGroups().get(group)?.name||"";
+  pickers.rename.selected=last?.icon||"ext03"; renderPicker("rename");
+  el("renameDialog").showModal(); el("renameDialog").scrollTop=0; playSound("tap");
+}
+function saveRename() {
+  const name=el("renameName").value.trim();
+  if(!name) { alert("Inserisci un nome."); return; }
+  const key=renaming.slice(2), next="e:"+nameKey(name);
+  Object.values(data.spontaneous).flat().forEach(x=>{ if(nameKey(x.name)===key) { x.name=name; x.icon=pickers.rename.selected; } });
+  Object.values(data.ratings).forEach(r=>{ if(r.group===renaming) { r.group=next; r.name=name; } });
+  saveData(); el("renameDialog").close(); renderAll(); playSound("save");
+}
+const plain=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function showRateList(on) {
+  el("rateNames").hidden=!on; el("rateToggle").setAttribute("aria-expanded",String(on)); el("rateToggle").classList.toggle("open",on);
+}
+function renderRateNames() {
+  const query=plain(el("rateSearch")?.value||"");
+  const groups=[...chartGroups()].filter(([,g])=>!query || plain(g.name).includes(query));
+  el("rateNames").innerHTML=groups.map(([id,g])=>{
+    const button=`<button class="rateName holdName" translate="no" data-group="${escapeHTML(id)}">${escapeHTML(g.name)}</button>`;
+    return id.startsWith("e:") ? `<span class="rateRow">${button}<button class="rateEdit" aria-label="Cambia nome o icona" data-group="${escapeHTML(id)}" onclick="openRename(this.dataset.group)">✎</button></span>` : button;
+  }).join("")
+    || (query?`<p class="small">Nessuna attività con questo nome.</p>`:`<p class="small">Aggiungi un'attività e valutala: qui comparirà il suo nome.</p>`);
+}
+function openChart(id) {
+  if(!chartGroups().has(id)) return;
+  chartChoice=id; chartMetric=""; renderActivityChart();
+  el("chartDialog").showModal(); el("chartDialog").scrollTop=0; playSound("pop");
+}
+function pickMetric(id) { chartMetric=id; renderActivityChart(); playSound("tap"); }
+function columnsHTML(items,wide) {
+  return `<div class="columns ${wide?"spread":""}">${items.map(c=>`<div class="column" title="${escapeHTML(c.title)}">
+    <div class="columnPlot"><b>${c.value}</b><i style="height:${c.value*.82}%;background:${c.color}"></i></div><small>${c.label}</small></div>`).join("")}</div>`;
+}
+function renderActivityChart() {
+  const group=chartGroups().get(chartChoice), box=el("activityChart");
+  if(!group) { el("chartTitle").textContent=""; box.innerHTML=""; return; }
+  el("chartTitle").textContent=group.name;
+  const list=group.list;
+  if(!list.length) { box.innerHTML=`<p class="small">Non ci sono ancora valutazioni per questa attività. Segnala come fatta e tocca Valuta.</p>`; return; }
+  const used=METRICS.filter(([id])=>list.some(r=>r.values[id]!==undefined));
+  if(!used.some(m=>m[0]===chartMetric)) chartMetric=used[0][0];
+  const averages=used.map(([id,label,color])=>{
+    const value=Math.round(mean(list.map(r=>r.values[id]).filter(v=>v!==undefined)));
+    return {value,color,label:SHORT_METRIC[id],title:`${label}: ${value}`};
+  });
+  const [,label,color]=used.find(m=>m[0]===chartMetric);
+  const times=list.filter(r=>r.values[chartMetric]!==undefined).map(r=>{
+    const d=parseDate(r.date);
+    return {value:r.values[chartMetric],color,label:`${d.getDate()}/${d.getMonth()+1}`,title:`${shortDay(r.date)}: ${r.values[chartMetric]}`};
+  });
+  box.innerHTML=`<h3>Le medie</h3><p class="small">Da 0, per niente, a 100, tantissimo.</p>${columnsHTML(averages,true)}
+    <h3>Volta per volta</h3>
+    <div class="metricChips">${used.map(([id,name,c])=>`<button class="${id===chartMetric?"on":""}" style="--c:${c}" aria-pressed="${id===chartMetric}" onclick="pickMetric('${id}')"><i></i>${name}</button>`).join("")}</div>
+    <p class="small">${label}</p>${columnsHTML(times,false)}`;
+  const scroller=box.querySelectorAll(".columns")[1]; if(scroller) scroller.scrollLeft=scroller.scrollWidth;
+}
+el("rateSearch").addEventListener("focus",()=>{ renderRateNames(); showRateList(true); });
+el("rateSearch").addEventListener("input",()=>{ renderRateNames(); showRateList(true); });
+el("rateToggle").addEventListener("click",()=>{ const open=el("rateNames").hidden; if(open) renderRateNames(); showRateList(open); if(!open) el("rateSearch").blur(); });
+document.addEventListener("pointerdown",e=>{ if(!el("rateNames").hidden && !e.target.closest(".rateSearch, #renameDialog")) showRateList(false); });
+let namePress=null;
+function cancelNamePress() { if(namePress) { clearTimeout(namePress.timer); namePress.node.classList.remove("pressing"); namePress=null; } }
+document.addEventListener("pointerdown",e=>{
+  cancelNamePress();
+  const node=e.target.closest?.(".holdName");
+  if(!node || !e.isPrimary || e.button>0) return;
+  node.classList.add("pressing");
+  namePress={node,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+    const id=node.dataset.group; cancelNamePress(); swallowUntil=Infinity; openChart(id);
+  },600)};
+});
+document.addEventListener("pointermove",e=>{ if(namePress && Math.hypot(e.clientX-namePress.x,e.clientY-namePress.y)>12) cancelNamePress(); });
+["pointerup","pointercancel"].forEach(type=>document.addEventListener(type,()=>{
+  if(namePress && type==="pointerup") { el("rateHint").classList.add("flash"); setTimeout(()=>el("rateHint").classList.remove("flash"),1400); }
+  cancelNamePress();
+}));
+document.addEventListener("scroll",cancelNamePress,true);
+document.addEventListener("click",e=>{   // dalla tastiera basta Invio
+  const node=e.target.closest?.(".holdName");
+  if(node && e.detail===0) openChart(node.dataset.group);
+});
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ") && e.target.matches?.(".barName.holdName")) { e.preventDefault(); openChart(e.target.dataset.group); }
+});
+
+/* --------------------------------------------------
+   ATTIVITÀ RISERVATE: quando sono nascoste non compaiono da nessuna parte,
+   ma il loro tempo resta occupato nel programma
+-------------------------------------------------- */
+const secret=x=>!!data.veil && !!(x?.private || (x?.activityId && activityById(x.activityId)?.private));
+const secretActivity=a=>!!data.veil && !!a?.private;
+const shownTasks=key=>mergePlanAndLogs(key).filter(x=>!secret(x));
+const shownExtras=key=>extrasOn(key).filter(x=>!secret(x));
+function secretGroup(id) {
+  if(!data.veil) return false;
+  if(String(id).startsWith("e:")) return Object.values(data.spontaneous).flat().some(s=>s.private && "e:"+nameKey(s.name)===id);
+  return !!activityById(id)?.private || Object.values(data.logs).flat().some(x=>x.activityId===id && x.private);
+}
+function setVeil(on) {
+  data.veil=on; saveData(); closeActivityForm(); renderAll(); updateVeilButtons(); playSound("tap");
+}
+function updateVeilButtons() {
+  document.querySelectorAll("#veilButtons button").forEach(b=>{
+    const on=(b.dataset.veil==="1")===!!data.veil;
+    b.classList.toggle("selected",on); b.setAttribute("aria-pressed",on);
+  });
+}
+function togglePrivate(id) {
+  const a=activityById(id); if(!a) return;
+  if(a.private) { delete a.private; saveData(); renderAll(); playSound("pop"); return; }
+  if(!confirm("La nascondo? Resterà nel programma ma non si vedrà da nessuna parte. Per rivederla: Impostazioni, poi Attività riservate.")) return;
+  a.private=true; setVeil(true);
+}
+
+/* --------------------------------------------------
+   I TRE PUNTINI: le azioni stanno in una tendina
+-------------------------------------------------- */
+const openMenus=new Set();
+function moreMenu(id,buttons) {
+  return `<details class="more" data-menu="${escapeHTML(id)}" ${openMenus.has(id)?"open":""}>
+    <summary aria-label="Altre azioni"><span aria-hidden="true">⋮</span></summary><div class="moreList">${buttons}</div></details>`;
+}
+document.addEventListener("toggle",e=>{
+  const menu=e.target;
+  if(!menu.matches?.("details.more")) return;
+  if(!menu.open) { openMenus.delete(menu.dataset.menu); return; }
+  openMenus.add(menu.dataset.menu);
+  document.querySelectorAll("details.more[open]").forEach(d=>{ if(d!==menu) d.open=false; });
+},true);
+document.addEventListener("click",e=>{   // toccando fuori, o scegliendo una voce, la tendina si chiude
+  const inside=e.target.closest?.("details.more");
+  const chose=e.target.closest?.(".moreList button");
+  document.querySelectorAll("details.more[open]").forEach(d=>{
+    if(d!==inside || chose) { openMenus.delete(d.dataset.menu); d.open=false; }
+  });
+},true);
+
+/* --------------------------------------------------
+   IL TEMPO DI VIAGGIO PUÒ SERVIRE A UN'ATTIVITÀ
+-------------------------------------------------- */
+const ACTIVITY_CATEGORIES=()=>[...el("activityCategory").options].map(o=>o.value);
+const travelState={};
+const useValues=use=>use?.values || (use?.value?[use.value]:[]);
+function setTravelUse(prefix,use) {
+  travelState[prefix]=use?{on:true,type:use.type,values:[...useValues(use)]}:{on:false,type:"cat",values:[]};
+  renderTravelUse(prefix);
+}
+function renderTravelUse(prefix) {
+  const s=travelState[prefix], box=el(prefix+"TravelUse");
+  const chip=(on,label,run)=>`<button type="button" class="${on?"selected":""}" aria-pressed="${on}" onclick="${run}">${label}</button>`;
+  let html=`<p class="travelQuestion">Questo tempo può essere impiegato in qualche attività?</p>
+    <div class="timeChips">${chip(s.on,"Sì",`changeTravelUse('${prefix}',{on:true})`)}${chip(!s.on,"No",`changeTravelUse('${prefix}',{on:false})`)}</div>`;
+  if(s.on) {
+    const own=prefix==="activity"?editingId:null;
+    const options=s.type==="cat"
+      ? ACTIVITY_CATEGORIES().map(c=>[c,c,""])
+      : data.activities.filter(a=>!a.archived && a.id!==own && !secretActivity(a)).map(a=>[a.id,a.name,'translate="no"']);
+    const chosen=options.filter(([v])=>s.values.includes(v));
+    html+=`<div class="timeChips">${chip(s.type==="cat","Categoria di attività",`changeTravelUse('${prefix}',{type:'cat',values:[]})`)}
+        ${chip(s.type==="act","Attività specifica",`changeTravelUse('${prefix}',{type:'act',values:[]})`)}</div>
+      <div class="timeChips">${chosen.map(([v,label,extra])=>`<button type="button" class="selected" aria-label="Togli" onclick="dropTravelValue('${prefix}','${escapeHTML(v)}')"><span ${extra}>${escapeHTML(label)}</span> ×</button>`).join("")}</div>
+      <select aria-label="Quale?" onchange="addTravelValue('${prefix}',this.value)">
+        <option value="">${chosen.length?"＋ Aggiungine un'altra…":s.type==="cat"?"Seleziona la categoria…":"Seleziona l'attività…"}</option>
+        ${options.filter(([v])=>!s.values.includes(v)).map(([v,label,extra])=>`<option value="${escapeHTML(v)}" ${extra}>${escapeHTML(label)}</option>`).join("")}</select>
+      <p class="small">Se ci sta tutta nel viaggio, la programmo lì e il tempo si conta una volta sola.</p>`;
+  }
+  box.innerHTML=html;
+}
+function changeTravelUse(prefix,change) { Object.assign(travelState[prefix],change); renderTravelUse(prefix); playSound("tap"); }
+function addTravelValue(prefix,value) { if(value) changeTravelUse(prefix,{values:[...travelState[prefix].values,value]}); }
+function dropTravelValue(prefix,value) { changeTravelUse(prefix,{values:travelState[prefix].values.filter(v=>v!==value)}); }
+function getTravelUse(prefix) {
+  const s=travelState[prefix];
+  return getTravel(prefix)>0 && s?.on && s.values.length ? {type:s.type,values:[...s.values]} : null;
+}
+const fitsTravel=(use,a)=>!!a && useValues(use).includes(use.type==="act" ? a.id : a.category);
+// quali attività del giorno stanno dentro un viaggio (e in quale), più i viaggi ancora liberi
+function travelPlan(key,items) {
+  const hosts=items.filter(i=>i.travel>0 && i.use && !i.during).map(i=>({...i,left:i.travel}));
+  const inside=new Map();
+  items.filter(i=>i.during).forEach(i=>{
+    const host=hosts.find(h=>h.ref===i.during && h.left>=i.min && fitsTravel(h.use,activityById(i.activityId)));
+    if(host) { host.left-=i.min; inside.set(i.ref,host); }
+  });
+  return {hosts,inside};
+}
+function travelWindow(date,a,tasks) {   // un viaggio libero in cui questa attività ci sta tutta
+  const key=dateKey(date);
+  const host=travelPlan(key,dayItems(key,tasks)).hosts.find(h=>fitsTravel(h.use,a) && h.left>=minutesOf(a) && h.activityId!==a.id);
+  if(!host) return null;
+  return {ref:host.ref,time:host.start===null?"":toTime(Math.max(0,host.start-Math.ceil(host.travel/2)+(host.travel-host.left)))};
+}
+function duringLabel(key,item) {
+  if(!item.during) return "";
+  const host=travelPlan(key,dayItems(key)).inside.get("a:"+item.id);
+  if(!host) return "";
+  return data.veil && host.hidden ? "Durante il viaggio" : `Durante il viaggio: ${host.name}`;
+}
+
+/* --------------------------------------------------
+   ANTICIPO SOLO IN PARTE: il resto rimane in programma
+-------------------------------------------------- */
+let partial=null;
+function askDone(from,id) {
+  const item=mergePlanAndLogs(from).find(x=>x.id===id);
+  if(!item) return;
+  const total=minutesOf(item);
+  partial={from,id,total};
+  el("partialName").textContent=view(item).name;
+  el("partialPlanned").textContent=`In programma: ${hours(total)}`;
+  const asHours=total>=60 && total%30===0;
+  el("partialUnit").value=asHours?"h":"min";
+  el("partialAmount").value=asHours?total/60:total;
+  updatePartial();
+  el("partialDialog").showModal(); playSound("tap");
+}
+const partialMinutes=()=>Math.round((Number(String(el("partialAmount").value).replace(",","."))||0)*(el("partialUnit").value==="h"?60:1));
+function updatePartial() {
+  const done=partialMinutes(), rest=partial.total-done;
+  el("partialRest").textContent=done<=0?"":rest>0?`Restano da fare: ${hours(rest)}`:"L'hai fatta tutta!";
+}
+function savePartial() {
+  const minutes=partialMinutes();
+  if(minutes<=0) { alert("Scrivi per quanto tempo l'hai fatta."); return; }
+  el("partialDialog").close();
+  anticipate(partial.from,partial.id,true,minutes);
+}
+
+/* --------------------------------------------------
+   MODIFICARE INSIEME TUTTI GLI ORARI DI UN IMPEGNO
+-------------------------------------------------- */
+let groupEditing=null;
+const groupRows=key=>data.fixed.filter(f=>!f.archived && nameKey(f.name)===key);
+const chosenRows=()=>{ const ids=new Set([...el("groupEditRows").querySelectorAll("input:checked")].map(c=>c.value)); return groupRows(groupEditing.key).filter(f=>ids.has(f.id)); };
+const common=(rows,get)=>rows.every(r=>JSON.stringify(get(r))===JSON.stringify(get(rows[0]))) ? get(rows[0]) : undefined;
+function openGroupEdit(key) {
+  const rows=groupRows(key);
+  if(!rows.length) return;
+  const start=common(rows,f=>f.start), end=common(rows,f=>f.end), color=common(rows,f=>f.color||"#e9e5d8");
+  const travel=common(rows,travelOf), use=common(rows,f=>f.travelUse||null);
+  groupEditing={key,start,end,color,travel,use,newColor:color||""};
+  el("groupEditName").value=rows[0].name;
+  el("groupEditCount").textContent=`Orari che modifichi insieme: ${rows.length}. I campi diversi tra loro restano come sono, se li lasci vuoti.`;
+  el("groupEditStart").value=start||""; el("groupEditEnd").value=end||"";
+  ["Start","End"].forEach((n,i)=>el("groupEdit"+n+"Note").hidden=!!(i?end:start));
+  el("groupEditTravel").value=travel===undefined?"":travel||0;
+  el("groupEditTravel").placeholder=travel===undefined?"Diversi: lascia vuoto":"0";
+  el("groupEditKeepUse").hidden=use!==undefined; el("groupEditKeep").checked=use===undefined;
+  setTravelUse("groupEdit",use||null); syncGroupUse();
+  el("groupEditNoteText").value=data.fixedNotes[key]||"";
+  el("groupEditRows").innerHTML=[...rows].sort((a,b)=>(a.day-b.day)||a.start.localeCompare(b.start)).map(f=>
+    `<label class="checkLine"><input type="checkbox" value="${escapeHTML(f.id)}" checked> <span>${dayLong[f.day]}</span> <small>${f.start} – ${f.end}</small></label>`).join("");
+  renderGroupPalette();
+  el("groupDialog").showModal(); el("groupDialog").scrollTop=0; playSound("tap");
+}
+function syncGroupUse() { el("groupEditTravelUse").hidden=el("groupEditKeep").checked; }
+function renderGroupPalette() {
+  el("groupEditPalette").innerHTML=PALETTE.map(([color,name])=>
+    `<button type="button" class="swatch ${color===groupEditing.newColor?"selected":""}" style="background:${color}" title="${name}" aria-label="${name}"
+      aria-pressed="${color===groupEditing.newColor}" onclick="groupEditing.newColor='${color}';renderGroupPalette()">${color===groupEditing.newColor?"✓":""}</button>`).join("");
+}
+function saveGroupEdit() {
+  const {key}=groupEditing, rows=chosenRows();
+  const name=el("groupEditName").value.trim(), start=el("groupEditStart").value, end=el("groupEditEnd").value;
+  const travelText_=el("groupEditTravel").value.trim();
+  if(!name) { alert("Inserisci il nome dell'impegno."); return; }
+  if(!rows.length) { alert("Scegli almeno un orario da modificare."); return; }
+  if(rows.some(f=>(end||f.end)<=(start||f.start))) { alert("L'orario di fine deve essere dopo l'inizio."); return; }
+  const minutes=travelText_!==""?Math.max(0,Math.round(Number(travelText_)||0)):null;
+  if(!el("groupEditKeep").checked && travelState.groupEdit.on && travelState.groupEdit.values.length && !rows.some(f=>(minutes!==null?minutes:travelOf(f))>0)) {
+    alert("Per usare il tempo di viaggio scrivi quanti minuti di viaggio ci sono."); return;
+  }
+  rememberHistory();
+  const keep=el("groupEditKeep").checked, s=travelState.groupEdit;
+  rows.forEach(f=>{
+    if(start) f.start=start;
+    if(end) f.end=end;
+    if(groupEditing.newColor) f.color=groupEditing.newColor;
+    if(travelText_!=="") f.travel=Math.max(0,Math.round(Number(travelText_)||0));
+    if(!keep) { if(s.on && s.values.length && travelOf(f)>0) f.travelUse={type:s.type,values:[...s.values]}; else delete f.travelUse; }
+  });
+  const note=el("groupEditNoteText").value.trim();
+  if(note) data.fixedNotes[key]=note; else delete data.fixedNotes[key];
+  if(name!==groupName(key)) applyRename(key,name);
+  // i nuovi orari valgono anche dove avevo cambiato un singolo giorno
+  const today=dateKey(new Date());
+  if(start||end) Object.keys(data.fixedTimes).filter(k=>k>=today).forEach(k=>rows.forEach(f=>delete data.fixedTimes[k][f.id]));
+  el("groupDialog").close(); closeFixedForm(); playSound("save"); fixedChanged();
+  showChatter(say(`Orari aggiornati: ${rows.length}.`));
+}
+
+/* --------------------------------------------------
+   LE CARTELLE DI "QUANDO VUOI"
+-------------------------------------------------- */
+const openFolders=new Set();
+const folderById=id=>data.todoFolders.find(f=>f.id===id);
+function newFolder() {
+  const name=(prompt("Come si chiama la nuova cartella?")||"").trim();
+  if(!name) return;
+  const folder={id:uid(),name};
+  data.todoFolders.push(folder); openFolders.add(folder.id); saveData(); renderAll(); playSound("save");
+}
+function renameFolder(id) {
+  const folder=folderById(id); if(!folder) return;
+  const name=(prompt("Nuovo nome della cartella:",folder.name)||"").trim();
+  if(!name) return;
+  folder.name=name; saveData(); renderAll(); playSound("save");
+}
+function deleteFolder(id) {
+  if(!confirm("Elimino la cartella? Le cose che contiene restano, fuori dalla cartella.")) return;
+  data.todos.forEach(t=>{ if(t.folder===id) delete t.folder; });
+  data.todoFolders=data.todoFolders.filter(f=>f.id!==id); saveData(); renderAll(); playSound("bin");
+}
+function addInFolder(id) { openTodo(); el("todoFolder").value=id; }
+function fillFolderSelect(selected) {
+  el("todoFolder").innerHTML=`<option value="">Nessuna cartella</option>`
+    +data.todoFolders.map(f=>`<option value="${escapeHTML(f.id)}" translate="no">${escapeHTML(f.name)}</option>`).join("");
+  el("todoFolder").value=folderById(selected)?selected:"";
+}
+function freeHTML(free) {
+  const folders=data.todoFolders.map(f=>{
+    const list=free.filter(t=>t.folder===f.id);
+    return `<div class="todoFolder" data-drop="${escapeHTML(f.id)}"><details data-folder="${escapeHTML(f.id)}" ${openFolders.has(f.id)?"open":""}
+        ontoggle="this.open?openFolders.add(this.dataset.folder):openFolders.delete(this.dataset.folder)">
+      <summary><span aria-hidden="true">📁</span> <b translate="no">${escapeHTML(f.name)}</b> <span class="small">${list.length}</span></summary>
+      ${list.map(todoHTML).join("")||`<p class="small">La cartella è vuota.</p>`}
+      <button class="secondary wide" onclick="addInFolder('${f.id}')">＋ Aggiungi qui</button></details>
+      ${moreMenu("folder:"+f.id,`<button class="secondary" onclick="renameFolder('${f.id}')">Rinomina</button>
+        <button class="skipButton" onclick="deleteFolder('${f.id}')">× Elimina cartella</button>`)}</div>`;
+  }).join("");
+  const loose=free.filter(t=>!folderById(t.folder));
+  return `<h3 class="todoGroup">Quando vuoi</h3>${folders}
+    <div class="looseZone" data-drop="">${data.todoFolders.length?`<p class="small looseHint">Fuori dalle cartelle: trascina qui per toglierla.</p>`:""}${loose.map(todoHTML).join("")}</div>
+    ${data.todoFolders.length && free.length?`<p class="small">Tieni premuto ⠿ e trascina dentro o fuori da una cartella.</p>`:""}
+    <button class="secondary wide" onclick="newFolder()">📁 Nuova cartella</button>`;
+}
+
+/* --------------------------------------------------
+   IL TUO RITMO: sveglia, riposo e fasce da tenere per te
+-------------------------------------------------- */
+function applyRoutine() {
+  const r=data.routine;
+  DAY_START=r?toMin(r.wake):7*60;
+  DAY_END=r?(toMin(r.sleep)>toMin(r.wake)?toMin(r.sleep):24*60):22*60;
+}
+const quietSlots=()=>(data.routine?.quiet||[]).filter(q=>q.from && q.to && q.to>q.from);
+// le ore a disposizione di un giorno: quelle da sveglia, meno le fasce che tieni per te
+function availableOn(key) {
+  if(!data.routine) return AVAILABLE;
+  const busy=fixedFor(parseDate(key)).map(f=>[toMin(f.start),toMin(f.end)]);
+  let reserved=0;
+  const taken=new Set();
+  quietSlots().forEach(q=>{
+    for(let m=Math.max(DAY_START,toMin(q.from));m<Math.min(DAY_END,toMin(q.to));m++)
+      if(!busy.some(([a,b])=>m>=a && m<b)) taken.add(m);
+  });
+  reserved=taken.size;
+  return Math.max(60,DAY_END-DAY_START-reserved);
+}
+let routineDraft=null;
+function openRoutine() {
+  const r=data.routine||{wake:"07:00",sleep:"22:00",quiet:[]};
+  routineDraft=(r.quiet||[]).map(q=>({...q}));
+  el("routineWake").value=r.wake; el("routineSleep").value=r.sleep;
+  renderQuiet();
+}
+function renderQuiet() {
+  el("quietList").innerHTML=routineDraft.map((q,i)=>`<div class="quietRow">
+      <label>Dalle<input type="time" value="${q.from}" onchange="routineDraft[${i}].from=this.value"></label>
+      <label>Alle<input type="time" value="${q.to}" onchange="routineDraft[${i}].to=this.value"></label>
+      <button class="danger" aria-label="Elimina" onclick="routineDraft.splice(${i},1);renderQuiet()">×</button></div>`).join("");
+}
+function addQuiet() { routineDraft.push({from:"13:00",to:"14:00"}); renderQuiet(); playSound("tap"); }
+function saveRoutine() {
+  const wake=el("routineWake").value, sleep=el("routineSleep").value;
+  if(!wake || !sleep) { alert("Scrivi a che ora ti svegli e a che ora vai a dormire."); return; }
+  const end=toMin(sleep)>toMin(wake)?toMin(sleep):24*60;
+  if(end-toMin(wake)<120) { alert("Tra sveglia e riposo servono almeno due ore."); return; }
+  if(routineDraft.some(q=>!q.from || !q.to || q.to<=q.from)) { alert("In ogni fascia l'orario di fine deve essere dopo l'inizio."); return; }
+  data.routine={wake,sleep,quiet:routineDraft.map(q=>({...q}))};
+  applyRoutine(); saveData(); showPlanMessage(buildPlan(true)); renderAll(); playSound("save");
+  alert(toMin(sleep)<=toMin(wake) && sleep!=="00:00"
+    ? "Ritmo salvato 🌙 Per ora il programma si ferma a mezzanotte. Ho ricalcolato da domani."
+    : "Ritmo salvato 🌙 Ho ricalcolato il programma da domani.");
+}
+
+/* --------------------------------------------------
+   LE SPUNTE: una sola. Se il giorno finisce senza, è "non fatto"
+-------------------------------------------------- */
+const isOverdue=(key,item)=>(item.status||"pending")==="pending" && key<dateKey(new Date()) && !!data.missSince && key>=data.missSince;
+const extraMissed=(key,x)=>!!x.missed || (!isDone(x) && !!data.missSince && key>=data.missSince && key<dateKey(new Date()));
+const tick=(on,run,label="Fatto")=>`<button class="check done ${on?"on":""}" aria-pressed="${on}" onclick="${run}"><i>${on?"✓":""}</i>${label}</button>`;
+const timeSlotMark="<!--orario-->";
+
+/* --------------------------------------------------
+   GESTIONE ORARIO di una singola occasione
+-------------------------------------------------- */
+let timeTarget=null;
+function openTime(key,ref) {
+  const items=dayItems(key), me=items.find(i=>i.ref===ref);
+  if(!me) return;
+  timeTarget={key,ref};
+  el("timeName").textContent=me.name;
+  el("timeWhen").textContent=formatDate(parseDate(key));
+  el("timeValue").value=me.start===null || me.start===undefined ? "" : toTime(me.start);
+  const isFixed=ref[0]==="f", fid=ref.split(":")[1];
+  el("timeSkipBox").hidden=!isFixed;
+  if(isFixed) { const sk=fixedSkipped(key,fid); el("timeSkip").textContent=sk?"Rimetti in programma":"Salta questo impegno";
+    el("timeSkip").onclick=()=>{ el("timeDialog").close(); skipFixed(key,fid,!sk); }; }
+  el("timeEndBox").hidden=ref[0]!=="f"; el("timeEnd").value=ref[0]==="f" && me.start!==null ? toTime(me.start+me.min) : "";
+  const mine=groupsOn(key,items).find(g=>g.includes(ref))||[ref];
+  const others=items.filter(i=>!mine.includes(i.ref) && !i.hidden);
+  el("timeOverlap").innerHTML=others.map(i=>
+    `<button class="secondary wide"><span translate="no">${escapeHTML(i.name)}</span>${i.start===null?"":` · ${toTime(i.start)}`}${i.min?` · ${hours(i.min)}`:""}</button>`).join("")
+    || `<p class="small">Non c'è nient'altro da unire in questo giorno.</p>`;
+  el("timeOverlap").querySelectorAll("button").forEach((b,n)=>b.onclick=()=>{ el("timeDialog").close(); joinTogether(key,ref,others[n].ref); });
+  el("timeDialog").showModal(); el("timeDialog").scrollTop=0; playSound("tap");
+}
+function saveTime() {
+  const value=el("timeValue").value;
+  if(!value) { alert("Scegli un orario."); return; }
+  const end=timeTarget.ref[0]==="f" && el("timeEnd").value ? toMin(el("timeEnd").value) : null;
+  if(end!==null && end<=toMin(value)) { alert("L'orario di fine deve essere dopo l'inizio."); return; }
+  if(setTime(timeTarget.key,timeTarget.ref,toMin(value),end)) el("timeDialog").close();
+}
+function setTime(key,ref,start,end=null) {
+  const me=dayItems(key).find(i=>i.ref===ref);
+  if(!me) return false;
+  if(end!==null) me.min=end-start;
+  if(start<0 || start+(me.min||0)>24*60) { alert("A quell'ora non ci sta nella giornata."); return false; }
+  const id=ref.slice(2), time=toTime(start);
+  if(ref[0]==="f") {
+    ((data.fixedTimes[key] ||= {}))[id]={start:time,end:toTime(Math.min(start+me.min,24*60-1))};
+  } else if(ref[0]==="e") {
+    const x=extrasOn(key).find(s=>s.id===id); if(x) x.time=time;
+  } else {
+    [data.plan[key],data.logs[key]].forEach(list=>(list||[]).filter(t=>t.id===id).forEach(t=>{
+      const a=activityById(t.activityId);
+      if(t.during) { delete t.during; t.travel=a?travelOf(a):0; }
+      Object.assign(t,{time,moved:true,manual:true});
+    }));
+  }
+  // cambiando orario non si fa più insieme alle altre
+  if(data.together[key]) {
+    data.together[key]=data.together[key].map(g=>g.filter(r=>r!==ref)).filter(g=>g.length>1);
+    if(!data.together[key].length) delete data.together[key];
+  }
+  togetherChanged(key); playSound("done");
+  const now=dayItems(key), mine=now.find(i=>i.ref===ref);
+  const clash=now.filter(i=>i.ref!==ref && !i.hidden && i.start!==null && mine && i.start<mine.start+mine.min && i.start+i.min>mine.start);
+  if(clash.length) showChatter(say(`Attenzione: ora si sovrappone a "${clash[0].name}".`));
+  return true;
+}
+// dove andrebbe a finire se la lasci prima o dopo un'altra cosa
+function timeBeside(key,ref,targetRef,side) {
+  const items=dayItems(key), me=items.find(i=>i.ref===ref);
+  const group=groupsOn(key,items).find(g=>g.includes(targetRef))||[targetRef];
+  const list=items.filter(i=>group.includes(i.ref) && i.ref!==ref && i.start!==null);
+  if(!me || !list.length || !me.min) return null;
+  const half=i=>Math.ceil((i.travel||0)/2);
+  const value=side==="before"
+    ? Math.min(...list.map(i=>i.start-half(i)))-15-half(me)-me.min
+    : Math.max(...list.map(i=>i.start+i.min+half(i)))+15+half(me);
+  return Math.round(value/5)*5;
+}
+
+/* --------------------------------------------------
+   IL GRAFICO DELLA GIORNATA: colonne in 3D, l'altezza è il tempo occupato
+-------------------------------------------------- */
+let dayPick=-1;
+function dayBlocks(key) {
+  const tasks=shownTasks(key).filter(x=>x.status!=="skipped"), extras=activeExtras(key).filter(x=>!secret(x));
+  const all=dayItems(key), shared=sharedOn(key,all), visible=new Set(tasks.map(t=>"a:"+t.id).concat(extras.map(x=>"e:"+x.id)));
+  return all.filter(i=>i.ref[0]==="f" || visible.has(i.ref)).map(i=>{
+    const type=i.ref[0]==="f"?"loadFixed":i.ref[0]==="a"?"loadActs":"loadExtra";
+    const min=shared.noTime.has(i.ref)?0:i.min, way=shared.noTravel.has(i.ref)?0:i.travel;
+    const hard=activityById(i.activityId)?.intensity==="high";
+    return {name:i.name,type,min,way,total:min+way,start:i.start,hard};
+  }).filter(b=>b.total>0).sort((a,b)=>(a.start??9999)-(b.start??9999));
+}
+const BLOCK_COLORS={loadFixed:"#285c3e",loadActs:"#5c9270",loadExtra:"#a9c99a",loadTravel:"#c9a15f"};
+function shade(hex,k) {
+  const n=parseInt(hex.slice(1),16);
+  return "#"+[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round(((n>>s)&255)*k))).toString(16).padStart(2,"0")).join("");
+}
+function renderDayChart() {
+  const key=dateKey(new Date()), blocks=dayBlocks(key), box=el("dayChart");
+  if(!blocks.length) { box.innerHTML=`<p class="small">Oggi il grafico è tutto libero. 🌿</p>`; return; }
+  const top=Math.max(2,Math.ceil(Math.max(...blocks.map(b=>b.total))/60)), H=170, unit=H/(top*60);
+  const step=Math.max(40,Math.min(58,Math.floor(270/blocks.length))), W=Math.max(300,40+blocks.length*step+22);
+  const base=H+22, dx=12, dy=9, wide=step-20;
+  let svg="";
+  // il piano cartesiano: parete di fondo, pavimento e assi
+  const every=top>8?2:1;
+  for(let h=0;h<=top;h+=every) {
+    const y=base-h*60*unit;
+    svg+=`<path d="M34 ${y} l${dx} ${-dy} H${W-4}" class="gridLine"/><text x="28" y="${y+4}" text-anchor="end" class="axisText">${h}h</text>`;
+  }
+  svg+=`<path d="M34 ${base-H-4} V${base} H${W-4-dx} l${dx} ${-dy}" class="axisLine"/>`;
+  blocks.forEach((b,n)=>{
+    const x=42+n*step;
+    const parts=[[b.min,BLOCK_COLORS[b.type]],[b.way,BLOCK_COLORS.loadTravel]].filter(p=>p[0]>0);
+    let y=base, piece="";
+    parts.forEach(([min,color],i)=>{
+      const h=Math.max(3,min*unit-(i?2:0)); if(i) y-=2;   // un filo di spazio tra tempo e viaggio
+      piece+=`<rect x="${x}" y="${y-h}" width="${wide}" height="${h}" fill="${color}"/>
+        <path d="M${x+wide} ${y-h} l${dx} ${-dy} v${h} l${-dx} ${dy}Z" fill="${shade(color,.72)}"/>`;
+      y-=h;
+    });
+    const last=parts[parts.length-1][1];
+    piece+=`<path d="M${x} ${y} l${dx} ${-dy} h${wide} l${-dx} ${dy}Z" fill="${shade(last,1.2)}"/>`;
+    svg+=`<g class="bar3d ${dayPick===n?"picked":""}" onclick="pickBlock(${n})">${piece}
+      <rect x="${x-4}" y="0" width="${step}" height="${base+18}" fill="transparent"/>
+      <text x="${x+wide/2}" y="${base+15}" text-anchor="middle" class="axisText strong">${n+1}</text></g>`;
+  });
+  const share=v=>Math.round(v/availableOn(key)*100);
+  box.innerHTML=`<div class="chart3dScroll"><svg width="${W}" height="${base+22}" viewBox="0 0 ${W} ${base+22}" role="img" aria-label="Quanto è pieno il giorno">${svg}</svg></div>
+    <ol class="chartList">${blocks.map((b,n)=>`<li class="${dayPick===n?"picked":""}" onclick="pickBlock(${n})"><i style="background:${BLOCK_COLORS[b.type]}">${n+1}</i>
+      <span><span translate="no">${escapeHTML(b.name)}</span>${b.hard?` <small>· impegnativa</small>`:""}</span>
+      <b>${hours(b.total)} · ${share(b.total)}%</b></li>`).join("")}</ol>
+    <div class="chartKey">${[["loadFixed","Impegni"],["loadActs","Attività"],["loadExtra","Extra"],["loadTravel","Viaggio"]].map(([c,t])=>`<span><i style="background:${BLOCK_COLORS[c]}"></i>${t}</span>`).join("")}</div>
+    <p class="small">L'altezza è il tempo occupato; la percentuale è la parte delle tue ore a disposizione.</p>`;
+}
+function pickBlock(n) { dayPick=dayPick===n?-1:n; renderDayChart(); }
+
+/* --------------------------------------------------
+   TROVARE POSTO A TUTTO: le soluzioni quando qualcosa non ci sta
+-------------------------------------------------- */
+let unplaced=[], solveSkipped=new Set(), solveJob=null, solveDay="";
+const jobId=j=>j.a.id+"|"+j.c.key;
+const pendingSolutions=()=>unplaced.filter(j=>!solveSkipped.has(jobId(j)) && !secretActivity(j.a));
+function startSolving() { solveSkipped=new Set(); nextSolution(); }
+function nextSolution() {
+  solveJob=pendingSolutions()[0]||null;
+  if(!solveJob) {
+    if(el("solveDialog").open) { el("solveDialog").close(); showChatter(say("Fatto! Ho guardato tutto quello che non ci stava.")); }
+    return;
+  }
+  solveDay=""; renderSolve("");
+  if(!el("solveDialog").open) el("solveDialog").showModal();
+  el("solveDialog").scrollTop=0;
+}
+function solveDays() {
+  const today=dateKey(new Date()), {a,c}=solveJob, list=[];
+  for(let d=addDays(parseDate(today),1), n=0; n<HORIZON-1 && dateKey(d)<=c.endKey; d=addDays(d,1), n++) {
+    const k=dateKey(d);
+    if(k>=c.key && isActiveOn(a,k)) list.push(k);
+  }
+  return list;
+}
+const tasksOf=key=>mergePlanAndLogs(key).filter(x=>x.status!=="skipped");
+function freeSpot() {   // un orario libero, anche se la giornata supera il limite
+  const {a}=solveJob;
+  return solveDays().map(k=>{
+    const tasks=tasksOf(k), slot=findSlot(parseDate(k),minutesOf(a),a.time,tasks,travelOf(a),false,!!a.flex);
+    return slot && {k,time:slot.time,score:dayWeight(parseDate(k),tasks).score+(slot.preferred?0:300)};
+  }).filter(Boolean).sort((x,y)=>x.score-y.score)[0];
+}
+function overlapChoices() {
+  const {a}=solveJob, need=minutesOf(a), out=[];
+  solveDays().forEach(k=>dayItems(k).filter(i=>!i.hidden && i.start!==null && i.min>0 && i.activityId!==a.id)
+    .forEach(i=>out.push({k,host:i,gain:Math.min(need,i.min)})));
+  return out.sort((x,y)=>(y.gain-x.gain) || x.k.localeCompare(y.k)).slice(0,24);
+}
+const dayName=k=>parseDate(k).toLocaleDateString(locale(),{weekday:"long",day:"numeric",month:"long"});
+function renderSolve(mode) {
+  const {a,c}=solveJob, box=el("solveBody");
+  el("solveName").textContent=a.name;
+  el("solveWhy").textContent=`Non ho trovato posto per una volta (${hours(minutesOf(a))}) entro il ${shortDay(c.endKey)}. Restano da sistemare: ${pendingSolutions().length}.`;
+  const back=`<button class="secondary wide" onclick="renderSolve('')">← Altre soluzioni</button>
+    <button class="secondary wide" onclick="skipSolution()">Lascia così per ora</button>`;
+  if(!solveDays().length) { box.innerHTML=`<p class="small">In questo periodo non ci sono più giorni disponibili.</p><button class="secondary wide" onclick="skipSolution()">Lascia così per ora</button>`; return; }
+  if(mode==="") {
+    const spot=freeSpot();
+    box.innerHTML=`${spot?`<button class="primary wide" onclick="solveWithSpot()">Mettila ${dayName(spot.k)} alle ${spot.time}</button>
+        <p class="small">C'è un orario libero, ma quella giornata diventa più piena.</p>`:""}
+      <p><b>Potresti svolgere questa attività contemporaneamente a un'altra?</b></p>
+      <div class="timeChips"><button type="button" onclick="renderSolve('overlap')">Sì</button>
+        <button type="button" onclick="renderSolve('manual')">No, la metto io in un giorno</button></div>
+      <button class="secondary wide" onclick="skipSolution()">Lascia così per ora</button>
+      ${pendingSolutions().filter(j=>j.a.id===a.id).length>1?`<button class="linkButton" onclick="skipActivity()">Lascia così tutte le volte di questa attività</button>`:""}`;
+  } else if(mode==="overlap") {
+    const list=overlapChoices();
+    box.innerHTML=`<p><b>Con quale? Ecco quanto tempo guadagni.</b></p>`+(list.map((o,n)=>
+      `<button class="secondary wide solveChoice" data-n="${n}"><span>${dayName(o.k)} · ${toTime(o.host.start)}</span><b translate="no">${escapeHTML(o.host.name)}</b><small>Guadagni ${hours(o.gain)}</small></button>`).join("")
+      || `<p class="small">Non c'è niente a cui unirla in questo periodo.</p>`)+back;
+    box.querySelectorAll(".solveChoice").forEach(b=>b.onclick=()=>solveTogether(list[Number(b.dataset.n)]));
+  } else {
+    const days=solveDays();
+    if(!days.includes(solveDay)) solveDay=days[0];
+    const give=tasksOf(solveDay).filter(t=>(t.status||"pending")==="pending" && t.activityId!==a.id && !secret(t));
+    const extras=activeExtras(solveDay).filter(x=>!isDone(x) && !secret(x));
+    const spot=findSlot(parseDate(solveDay),minutesOf(a),a.time,tasksOf(solveDay),travelOf(a),true,!!a.flex);
+    box.innerHTML=`<div class="formGroup"><label for="solveDate">In quale giorno?</label>
+        <select id="solveDate" onchange="solveDay=this.value;renderSolve('manual')">${days.map(k=>`<option value="${k}" ${k===solveDay?"selected":""}>${dayName(k)}</option>`).join("")}</select></div>
+      <p><b>A cosa rinunci quel giorno?</b></p>
+      ${give.map(t=>`<label class="checkLine"><input type="checkbox" class="giveUp" value="a:${escapeHTML(t.id)}" onchange="updateSolveTime()"> <span translate="no">${escapeHTML(view(t).name)}</span> <small>${t.time||""} · ${hours(minutesOf(t))}</small></label>`).join("")}
+      ${extras.map(x=>`<label class="checkLine"><input type="checkbox" class="giveUp" value="e:${escapeHTML(x.id)}" onchange="updateSolveTime()"> <span translate="no">${escapeHTML(x.name)}</span> <small>${x.time||""}</small></label>`).join("")}
+      ${give.length+extras.length?"":`<p class="small">Quel giorno non c'è niente a cui rinunciare: gli impegni obbligatori restano.</p>`}
+      <div class="formGroup"><label for="solveTime">A che ora?</label><input type="time" id="solveTime" value="${spot?spot.time:""}"></div>
+      <p class="small" id="solveHint">${spot?"":"Non c'è ancora un orario libero: scegli a cosa rinunciare."}</p>
+      <button class="primary wide" onclick="solveByHand()">Sistemala</button>${back}`;
+  }
+}
+const givenUp=()=>[...el("solveBody").querySelectorAll(".giveUp:checked")].map(c=>c.value);
+function updateSolveTime() {
+  const {a}=solveJob, gone=new Set(givenUp());
+  const tasks=tasksOf(solveDay).filter(t=>!gone.has("a:"+t.id));
+  const keep=data.spontaneous[solveDay];
+  if(keep) data.spontaneous[solveDay]=keep.filter(x=>!gone.has("e:"+x.id));
+  const spot=findSlot(parseDate(solveDay),minutesOf(a),a.time,tasks,travelOf(a),true,!!a.flex);
+  if(keep) data.spontaneous[solveDay]=keep;
+  el("solveTime").value=spot?spot.time:"";
+  el("solveHint").textContent=spot?"":"Non c'è ancora un orario libero: scegli a cosa rinunciare.";
+}
+function placeSolved(key,time) {
+  const task={...newTask(solveJob.a,time),cycle:solveJob.c.key,moved:true,manual:true};
+  (data.plan[key] ||= []).push(task);
+  return task;
+}
+function afterSolution() { saveData(); showPlanMessage(buildPlan(true)); renderAll(); playSound("done"); nextSolution(); }
+function skipSolution() { solveSkipped.add(jobId(solveJob)); nextSolution(); }
+function skipActivity() { const id=solveJob.a.id; pendingSolutions().filter(j=>j.a.id===id).forEach(j=>solveSkipped.add(jobId(j))); nextSolution(); }
+function solveWithSpot() { const spot=freeSpot(); if(spot) { placeSolved(spot.k,spot.time); afterSolution(); } }
+function solveTogether(choice) {
+  const task=placeSolved(choice.k,toTime(choice.host.start));
+  const groups=(data.together[choice.k]||[]).map(g=>[...g]);
+  const home=groups.find(g=>g.includes(choice.host.ref));
+  if(home) home.push("a:"+task.id); else groups.push([choice.host.ref,"a:"+task.id]);
+  data.together[choice.k]=groups;
+  afterSolution();
+}
+function solveByHand() {
+  const time=el("solveTime").value;
+  if(!time) { alert("Scegli a cosa rinunciare, oppure scrivi tu l'orario."); return; }
+  const gone=givenUp();
+  gone.forEach(ref=>{
+    const id=ref.slice(2);
+    if(ref[0]==="e") { const x=extrasOn(solveDay).find(s=>s.id===id); if(x) x.missed=true; return; }
+    const item=mergePlanAndLogs(solveDay).find(t=>t.id===id), logs=data.logs[solveDay] ||= [];
+    let old=logs.find(t=>t.id===id);
+    if(!old) logs.push(old={...item});
+    // rinuncia scelta: non viene riprogrammata e la pianta non ne soffre
+    Object.assign(old,{status:"skipped",givenUp:true});
+    delete data.together[solveDay];
+  });
+  placeSolved(solveDay,time);
+  afterSolution();
+}
+
+/* --------------------------------------------------
+   LE NOTE, anche con le liste da spuntare
+-------------------------------------------------- */
+let noteId=null;
+const noteById=id=>data.notes.find(n=>n.id===id);
+const sortedItems=n=>n.items.filter(i=>!i.done).concat(n.items.filter(i=>i.done));   // le spuntate vanno in fondo
+const noteEmpty=n=>!n.title.trim() && !n.text.trim() && !n.items.some(i=>i.text.trim());
+const noteFolderOf=id=>data.noteFolders.find(f=>f.id===id);
+const noteCardHTML=n=>`<div class="noteCard"><div class="noteHead"><button class="todoHandle" data-note="${n.id}" aria-label="Trascina in una cartella">⠿</button>
+    <button class="noteOpen" onclick="openNote('${n.id}')"><b translate="no">${escapeHTML(n.title)}</b>${n.title.trim()?"":`<b>Nota senza titolo</b>`}
+      ${n.text.trim()?`<span class="notePreview" translate="no">${escapeHTML(n.text)}</span>`:""}</button></div>
+    ${sortedItems(n).filter(i=>i.text.trim()).slice(0,6).map(i=>`<label class="noteLine ${i.done?"done":""}"><input type="checkbox" ${i.done?"checked":""} onchange="toggleLine('${n.id}','${i.id}')"><span translate="no">${escapeHTML(i.text)}</span></label>`).join("")}
+    ${n.items.length>6?`<button class="linkButton" onclick="openNote('${n.id}')">Vedi tutta la lista</button>`:""}</div>`;
+function renderNotes() {
+  const list=[...data.notes].sort((a,b)=>b.updated-a.updated);
+  const folders=data.noteFolders.map(f=>{
+    const mine=list.filter(n=>n.folder===f.id);
+    return `<div class="todoFolder" data-drop="${escapeHTML(f.id)}"><details data-folder="${escapeHTML(f.id)}" ${openFolders.has(f.id)?"open":""}
+        ontoggle="this.open?openFolders.add(this.dataset.folder):openFolders.delete(this.dataset.folder)">
+      <summary><span aria-hidden="true">📁</span> <b translate="no">${escapeHTML(f.name)}</b> <span class="small">${mine.length}</span></summary>
+      ${mine.map(noteCardHTML).join("")||`<p class="small">La cartella è vuota.</p>`}
+      <button class="secondary wide" onclick="openNote(null,'${f.id}')">＋ Aggiungi qui</button></details>
+      ${moreMenu("nf:"+f.id,`<button class="secondary" onclick="renameNoteFolder('${f.id}')">Rinomina</button>
+        <button class="skipButton" onclick="deleteNoteFolder('${f.id}')">× Elimina cartella</button>`)}</div>`;
+  }).join("");
+  const loose=list.filter(n=>!noteFolderOf(n.folder));
+  el("noteList").innerHTML=(list.length||folders?`${folders}<div class="looseZone" data-drop="">${data.noteFolders.length?`<p class="small looseHint">Fuori dalle cartelle: trascina qui per toglierla.</p>`:""}${loose.map(noteCardHTML).join("")}</div>
+    ${data.noteFolders.length&&list.length?`<p class="small">Tieni premuto ⠿ e trascina dentro o fuori da una cartella.</p>`:""}`
+    :`<p class="small">Non ci sono ancora note. Scrivi la prima! ✍️</p>`)
+    +`<button class="secondary wide" onclick="newNoteFolder()">📁 Nuova cartella</button>`;
+}
+function newNoteFolder() {
+  const name=(prompt("Come si chiama la nuova cartella?")||"").trim(); if(!name) return;
+  const f={id:uid(),name}; data.noteFolders.push(f); openFolders.add(f.id); saveData(); renderAll(); playSound("save");
+}
+function renameNoteFolder(id) {
+  const f=noteFolderOf(id); if(!f) return;
+  const name=(prompt("Nuovo nome della cartella:",f.name)||"").trim(); if(!name) return;
+  f.name=name; saveData(); renderAll(); playSound("save");
+}
+function deleteNoteFolder(id) {
+  if(!confirm("Elimino la cartella? Le cose che contiene restano, fuori dalla cartella.")) return;
+  data.notes.forEach(n=>{ if(n.folder===id) n.folder=""; });
+  data.noteFolders=data.noteFolders.filter(f=>f.id!==id); saveData(); renderAll(); playSound("bin");
+}
+function moveNote(id,folder) {
+  const n=noteById(id); if(!n || (n.folder||"")===folder) return;
+  n.folder=folder; if(folder) openFolders.add(folder);
+  saveData(); renderAll(); playSound("done");
+}
+function fillNoteFolders(selected) {
+  el("noteFolder").innerHTML=`<option value="">Nessuna cartella</option>`+data.noteFolders.map(f=>`<option value="${escapeHTML(f.id)}" translate="no">${escapeHTML(f.name)}</option>`).join("");
+  el("noteFolder").value=noteFolderOf(selected)?selected:"";
+}
+function openNote(id=null,folder="") {
+  let n=id && noteById(id);
+  if(!n) { n={id:uid(),title:"",text:"",items:[],updated:Date.now(),folder}; data.notes.push(n); }
+  noteId=n.id;
+  el("noteTitle").value=n.title; el("noteText").value=n.text; fillNoteFolders(n.folder);
+  renderLines();
+  el("noteDialog").showModal(); el("noteDialog").scrollTop=0; playSound("tap");
+}
+function noteChanged() {
+  const n=noteById(noteId); if(!n) return;
+  n.title=el("noteTitle").value; n.text=el("noteText").value; n.folder=el("noteFolder").value; n.updated=Date.now(); saveData();
+}
+function renderLines(focus="") {
+  const n=noteById(noteId); if(!n) return;
+  el("noteLines").innerHTML=sortedItems(n).map(i=>`<div class="noteLine ${i.done?"done":""}">
+      <input type="checkbox" ${i.done?"checked":""} aria-label="Fatto" onchange="toggleLine('${n.id}','${i.id}')">
+      <input type="text" data-line="${i.id}" value="${escapeHTML(i.text)}" aria-label="Voce della lista"
+        oninput="editLine('${i.id}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();addLine('${i.id}')}">
+      <button class="danger" aria-label="Elimina" onclick="removeLine('${i.id}')">×</button></div>`).join("");
+  if(focus) el("noteLines").querySelector(`[data-line="${focus}"]`)?.focus();
+}
+function addLine(after="") {
+  const n=noteById(noteId), line={id:uid(),text:"",done:false};
+  const at=n.items.findIndex(i=>i.id===after);
+  if(at<0) n.items.push(line); else n.items.splice(at+1,0,line);
+  saveData(); renderLines(line.id);
+}
+function editLine(id,text) { const n=noteById(noteId); n.items.find(i=>i.id===id).text=text; n.updated=Date.now(); saveData(); }
+function toggleLine(noteKey,id) {
+  const n=noteById(noteKey), line=n.items.find(i=>i.id===id);
+  line.done=!line.done; saveData(); playSound(line.done?"done":"pop");
+  if(el("noteDialog").open) renderLines();
+  renderNotes();
+}
+function removeLine(id) { const n=noteById(noteId); n.items=n.items.filter(i=>i.id!==id); saveData(); renderLines(); }
+function closeNote() {
+  const n=noteById(noteId);
+  if(n) { n.items=n.items.filter(i=>i.text.trim()); if(noteEmpty(n)) data.notes=data.notes.filter(x=>x!==n); saveData(); }
+  noteId=null; renderNotes();
+}
+function deleteNote() {
+  if(!confirm("Vuoi eliminare questa nota?")) return;
+  data.notes=data.notes.filter(n=>n.id!==noteId); saveData();
+  el("noteDialog").close(); playSound("bin");
+}
+
+/* --------------------------------------------------
+   TRASCINARE UNA COSA DA FARE DENTRO E FUORI DALLE CARTELLE
+-------------------------------------------------- */
+let todoDrag=null;
+function todoDropAt(x,y) { return document.elementFromPoint(x,y)?.closest("[data-drop]"); }
+function todoDragMove(x,y) {
+  todoDrag.ghost.style.left=x+"px"; todoDrag.ghost.style.top=y+"px";
+  document.querySelectorAll(".dropHere").forEach(n=>n.classList.remove("dropHere"));
+  todoDropAt(x,y)?.classList.add("dropHere");
+}
+function todoDragStop() {
+  if(!todoDrag) return;
+  clearInterval(todoDrag.scroller); todoDrag.ghost?.remove();
+  document.querySelectorAll(".dropHere").forEach(n=>n.classList.remove("dropHere"));
+  document.body.classList.remove("movingTodo");
+  todoDrag=null;
+}
+function moveTodo(id,folder) {
+  const t=todoById(id); if(!t || (t.folder||"")===folder) return;
+  if(folder) { t.folder=folder; openFolders.add(folder); } else delete t.folder;
+  saveData(); renderAll(); playSound("done");
+}
+document.addEventListener("pointerdown",e=>{
+  const handle=e.target.closest?.(".todoHandle");
+  if(!handle || !e.isPrimary || e.button>0) return;
+  todoDrag={id:handle.dataset.todo||handle.dataset.note,kind:handle.dataset.note?"note":"todo",x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,ghost:null};
+  try { handle.setPointerCapture(e.pointerId); } catch(err) {}
+});
+document.addEventListener("pointermove",e=>{
+  if(!todoDrag) return;
+  todoDrag.px=e.clientX; todoDrag.py=e.clientY;
+  if(!todoDrag.ghost) {
+    if(Math.hypot(e.clientX-todoDrag.x,e.clientY-todoDrag.y)<8) return;
+    const ghost=document.createElement("div"); ghost.className="dragGhost";
+    ghost.textContent=(todoDrag.kind==="note"?noteById(todoDrag.id)?.title:todoById(todoDrag.id)?.title)||"…";
+    document.body.appendChild(ghost); todoDrag.ghost=ghost; document.body.classList.add("movingTodo");
+    todoDrag.scroller=setInterval(()=>{
+      const step=todoDrag.py<80?-12:todoDrag.py>innerHeight-80?12:0;
+      if(step) { window.scrollBy({top:step,behavior:"instant"}); todoDragMove(todoDrag.px,todoDrag.py); }
+    },30);
+  }
+  todoDragMove(e.clientX,e.clientY);
+});
+document.addEventListener("pointerup",e=>{
+  if(!todoDrag) return;
+  const target=todoDrag.ghost && todoDropAt(e.clientX,e.clientY), id=todoDrag.id, kind=todoDrag.kind;
+  todoDragStop();
+  if(target) (kind==="note"?moveNote:moveTodo)(id,target.dataset.drop);
+});
+document.addEventListener("pointercancel",todoDragStop);
+
+/* --------------------------------------------------
+   ANNULLA E RIPRISTINA
+-------------------------------------------------- */
+const undoStack=[], redoStack=[];
+let lastSaved=null, armed=false, recorded=false, disarmTimer=null, typingField=null;
+function armHistory(e) {
+  if(e.target.closest?.(".arrows")) return;
+  const typing=e.type==="keydown" && e.target.matches?.("input[type=text],input:not([type]),textarea");
+  if(typing && typingField===e.target) { armed=true; recorded=true; }   // scrivere di seguito è una sola modifica
+  else { armed=true; recorded=false; typingField=typing?e.target:null; }
+  clearTimeout(disarmTimer); disarmTimer=setTimeout(()=>armed=false,2500);
+}
+["click","change","keydown","pointerup"].forEach(type=>window.addEventListener(type,e=>{
+  if(type==="pointerup" && !e.target.closest?.(".dragHandle,.todoHandle")) return;
+  armHistory(e);
+},true));
+function trackHistory(next) {
+  if(lastSaved!==null && next!==lastSaved && armed && !recorded) {
+    undoStack.push(lastSaved); if(undoStack.length>25) undoStack.shift();
+    redoStack.length=0; recorded=true;
+  }
+  lastSaved=next; updateHistoryBar();
+}
+function updateHistoryBar() {   // le frecce in alto: indietro = annulla, avanti = ripristina
+  const back=document.getElementById("backButton"), fwd=document.getElementById("forwardButton");
+  if(!back || !fwd) return;
+  back.disabled=!undoStack.length; fwd.disabled=!redoStack.length;
+}
+function clearHistory() { undoStack.length=0; redoStack.length=0; updateHistoryBar(); }
+function travelInTime(from,to) {
+  if(!from.length) return;
+  to.push(JSON.stringify(data));
+  // quello che è nascosto resta nascosto, e la lingua non cambia
+  const veil=data.veil, language=data.lang, hiddenIds=new Set(data.activities.filter(a=>a.private).map(a=>a.id));
+  data={...defaultData(),...JSON.parse(from.pop())};
+  data.veil=veil; data.lang=language;
+  data.activities.forEach(a=>{ if(hiddenIds.has(a.id)) a.private=true; });
+  migrate(); applyRoutine();
+  armed=false;
+  lastSaved=JSON.stringify(data);
+  try { localStorage.setItem(STORAGE_KEY,lastSaved); } catch(e) {}
+  closeActivityForm(); closeFixedForm(); renderAll(); updateHistoryBar(); playSound("pop");
+}
+const undo=()=>{ travelInTime(undoStack,redoStack); };
+const redo=()=>{ travelInTime(redoStack,undoStack); };
+
+// le foto dei ricordi eliminati si cancellano al prossimo avvio, così "Annulla" può ritrovarle
+const TRASH_KEY="little_by_little_trash";
+const trashList=()=>{ try { return JSON.parse(localStorage.getItem(TRASH_KEY))||[]; } catch(e) { return []; } };
+function trashPhoto(id) { try { localStorage.setItem(TRASH_KEY,JSON.stringify([...trashList(),id])); } catch(e) {} }
+function emptyTrash() {
+  const used=new Set(Object.values(data.memories).flat().map(m=>m.photo).filter(Boolean));
+  trashList().filter(id=>!used.has(id)).forEach(id=>removePhoto(id).catch(()=>{}));
+  try { localStorage.removeItem(TRASH_KEY); } catch(e) {}
 }
 
 /* --------------------------------------------------
@@ -3076,18 +4505,25 @@ async function importBackup(input) {
       if(String(url).startsWith("data:image/") || (id==="meow" && String(url).startsWith("data:"))) await putPhoto(id,url);
     myMeow=null;
   } catch(e) { alert("Non riesco a ripristinare le foto. I dati attuali non sono stati modificati."); return; }
-  data={...defaultData(),...saved};
+  const before=lang();
+  data={...defaultData(),...saved}; data.lang ||= before;
   migrate();
   saveData(); refresh();
   alert("🌱 Backup ripristinato!");
+  if(lang()!==before) location.reload();
 }
 
 function renderAll() {
-  assignSpots(); renderToday(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
+  assignSpots(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderRateNames(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
 }
 
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
 function migrate() {
+  data.todoFolders ||= []; data.veil=!!data.veil;
+  data.notes ||= []; data.noteFolders ||= []; data.fixedSkipped ||= {}; data.fixedTimes ||= {};
+  // "non fatto" automatico solo da quando arriva questa novità: il passato resta com'era
+  data.missSince ||= dateKey(new Date());
+  applyRoutine();
   data.activities.forEach(a=>{ a.every ||= 1; a.start ||= dateKey(new Date()); });
   Object.values(data.spontaneous).flat().forEach(s=>{ s.id ||= uid(); });
   if(assignSpots()) saveData();
@@ -3106,6 +4542,101 @@ function upgradePlan() {
    Nelle voci: § = parte da tradurre a sua volta, ¤ = parte da lasciare uguale.
 -------------------------------------------------- */
 const EN_TEXT=`
+Torna indietro|Go back
+Nuovi piccoli amici|New little friends
+In coppia e in gruppo|Pairs and groups
+I primi amici|The first friends
+Mi sa che bisogna aspettare per conoscerla...|I think we'll have to wait to get to know it...
+Sembrerebbe proprio il germoglio di §!|It really looks like a § sprout!
+← Torna al giardino|← Back to the garden
+← Indietro|← Back
+Piantina misteriosa|Mystery plant
+Eccomi, con un bel saltello!|Here I am, with a big hop!
+Eccomi. Prendiamocela con calma, insieme.|Here I am. Let's take it slow, together.
+Eccomi! Ti porto un po' di mare.|Here I am! I've brought you a little bit of sea.
+Eccomi qui con te, pronta per prendermi cura delle tue giornate!|Here I am with you, ready to take care of your days!
+Eccoci! Da oggi orbitiamo con te.|Here we are! From today we orbit with you.
+Eccomi! Esploriamo insieme?|Here I am! Shall we explore together?
+Eccomi, un passettino alla volta!|Here I am, one little step at a time!
+Eccomi! Porto un po' di magia.|Here I am! I've brought a little magic.
+Faccio le fusa: mi piace stare con te.|I'm purring: I like being with you.
+Ci stiracchiamo un momento insieme?|Shall we stretch together for a moment?
+Un saltino alla volta si arriva lontano.|One little hop at a time takes you far.
+Hai bevuto un po' d'acqua? A me piace tanto!|Have you had some water? I love it!
+Oggi ci tuffiamo in qualcosa di bello?|Shall we dive into something lovely today?
+Con calma: va tutto bene anche piano.|Take it easy: slowly is fine too.
+Che ne dici di un bel respiro lento?|How about a nice slow breath?
+Il mio posto preferito è vicino a te.|My favourite place is next to you.
+Ascolta: dentro di me c'è il rumore del mare.|Listen: the sound of the sea is inside me.
+Le cose belle si formano un po' alla volta, come le perle.|Lovely things form little by little, like pearls.
+Lascia che i pensieri vadano e vengano, come le onde.|Let your thoughts come and go, like waves.
+Anche di sera c'è una piccola luce da seguire.|Even in the evening there's a little light to follow.
+Un battito d'ali e ricominciamo, con leggerezza.|A flutter of wings and we start again, lightly.
+Stasera concediti un riposo morbido.|Treat yourself to a soft rest tonight.
+Ogni cosa ha la sua orbita, anche i tuoi tempi.|Everything has its orbit, your own pace too.
+Da quassù vedo quanta strada hai fatto.|From up here I can see how far you've come.
+Brilla con calma, c'è spazio per tutto.|Shine gently, there's room for everything.
+Curiosiamo? Oggi può nascere un'idea nuova.|Shall we look around? A new idea could be born today.
+Ho nascosto un abbraccio nella mia coda: è per te.|I hid a hug in my tail: it's for you.
+Passo leggero e orecchie attente: ascoltati.|Light steps and open ears: listen to yourself.
+Se fa freddo, stiamo vicini vicini.|If it's cold, let's stay very close.
+Un passetto buffo è comunque un passo avanti.|A funny little step is still a step forward.
+Ti ho portato il sassolino più bello che ho trovato.|I brought you the prettiest pebble I found.
+Oggi ho trovato un pizzico di magia: sei tu.|Today I found a pinch of magic: it's you.
+I desideri crescono quando te ne prendi cura.|Wishes grow when you take care of them.
+Metti un po' di arcobaleno nella giornata.|Add a bit of rainbow to your day.
+Che fortuna averti con me!|How lucky I am to have you with me!
+Tipo di musica|Music style
+Standard|Standard
+Mare|Sea
+Foresta|Forest
+Quel giorno non trovo un orario libero. La sposto comunque, senza orario?|I can't find a free time on that day. Move it anyway, without a time?
+Momento preferito (anche più di uno)|Preferred time (you can pick more than one)
+Impegno continuato|Multi-day commitment
+＋ Impegno continuato di più giorni|＋ Multi-day commitment
+Continuata: dura più giorni di fila|Continuous: lasts several days in a row
+Fino al|Until
+Colore nel calendario|Colour on the calendar
+Occupa le giornate: in quei giorni non programmare attività|Takes up the whole days: don't plan activities then
+Scegli il giorno di inizio e uno di fine più avanti.|Pick a start day and a later end day.
+giorni occupati|busy days
+Selezione manuale|Move by hand
+Ora tocca il giorno in cui spostarla.|Now tap the day you want to move it to.
+Tocca una creaturina e poi il giorno nuovo, oppure trascinala. Le linee colorate sono gli impegni.|Tap a little creature and then the new day, or drag it. The coloured lines are commitments.
+La nascondo anche da giardino, valutazioni e Raccolto? I dati restano e puoi ripristinarla.|Hide it from the garden, ratings and Harvest too? The data stays and you can restore it.
+Archiviata del tutto|Fully archived
+Nascondi del tutto|Hide completely
+Non entrerà più nel programma. La storia resta salvata e puoi ripristinarla quando vuoi.|It won't be planned any more. Its history is kept and you can restore it whenever you like.
+Solo dal programma: la pianta resta in giardino|Only from the plan: the plant stays in the garden
+Del tutto: via anche da giardino, valutazioni e Raccolto|Completely: also off the garden, ratings and Harvest
+Pagina del diario|Diary page
+Il diario è ancora bianco: scrivi il primo ricordo 🌱|Your diary is still blank: write your first memory 🌱
+Il giorno § dicevi:|On § you said:
+Rileggi quella pagina|Read that page again
+Scrivi qualcosa, oppure elimina il ricordo con la ×.|Write something, or delete the memory with the ×.
+Descrizione della foto (facoltativa)|Photo description (optional)
+Descrizione della foto|Photo description
+Sfoglia con le frecce o con il dito. Tocca la data per andare a un altro giorno.|Turn pages with the arrows or your finger. Tap the date to go to another day.
+Vai a un giorno|Go to a day
+✎ Modifica pagina|✎ Edit page
+Modifica il ricordo|Edit memory
+Le tue parole|Your words
+Quale giorno rileggi?|Which day would you like to reread?
+Si possono toccare i giorni in cui hai scritto qualcosa.|You can tap the days when you wrote something.
+I tuoi ricordi e le tue foto, da sfogliare come un libro. Tocca la data per andare a un altro giorno.|Your memories and photos, to leaf through like a book. Tap the date to go to another day.
+Valutazione attività|Activity ratings
+Tieni premuto un nome per aprire il suo pannello.|Press and hold a name to open its panel.
+Tieni premuto un nome per aprire il suo pannello con i grafici a colonne.|Press and hold a name to open its panel with column charts.
+Aggiungi un'attività e valutala: qui comparirà il suo nome.|Add an activity and rate it: its name will appear here.
+Le medie|Averages
+Da 0, per niente, a 100, tantissimo.|From 0, not at all, to 100, very much.
+Volta per volta|Time by time
+Benessere|Wellbeing
+Energie|Energy
+Tempo|Time
+Soldi|Money
+Soddisf.|Joy
+Salva una copia prima di ogni aggiornamento.|Save a copy before every update.
 Impostazioni|Settings
 Oggi|Today
 Calendario|Calendar
@@ -3237,7 +4768,7 @@ Il tuo giardino|Your garden
 Ogni attività è una pianta diversa. Scorri il prato per esplorarlo, toccalo per aprirlo in grande.|Each activity is a different plant. Scroll to explore the meadow, tap to open it full size.
 Il tuo giardino, scorri per esplorarlo|Your garden, scroll to explore
 Esplora a tutto schermo|Explore full screen
-Ogni "Fatto" è un'annaffiatura. Dopo 3 rinvii di fila la pianta appassisce, dopo 10 muore.|Every "Done" waters the plant. After 3 postponements in a row it wilts, after 10 it dies.
+Ricordati di annaffiare le tue piantine prima che appassiscano!|Remember to water your little plants before they wilt!
 ← Mese prima|← Previous month
 Mese dopo →|Next month →
 Il tuo mese, giorno per giorno|Your month, day by day
@@ -3636,7 +5167,7 @@ Ogni riga o colonna è un giorno. Toccalo per aprirlo nel calendario.|Each row o
 Un giorno del calendario|A calendar day
 Le lineette sono gli impegni, la faccina è il tuo umore, i quadratini le attività extra. Tocca per aprire.|Lines are commitments, the face is your mood, squares are extra activities. Tap to open.
 Il giardino|The garden
-Ogni attività è una pianta. Scorri per esplorare. Ogni Fatto la annaffia; dopo 3 rinvii di fila appassisce, dopo 10 muore.|Each activity is a plant. Scroll to explore. Every Done waters it; after 3 postponements in a row it wilts, after 10 it dies.
+Ogni attività è una pianta. Scorri per esplorare. Ogni Fatto la annaffia: prenditene cura!|Each activity is a plant. Scroll to explore. Every Done waters it: take care of it!
 La torta mostra quanto tempo va in ogni categoria delle attività extra.|The chart shows how much time goes to each extra activity category.
 Una tua giornata media: impegni, attività da coltivare, extra, viaggi e tempo libero.|Your average day: commitments, activities, extras, travel and free time.
 Tutte le faccine che hai scelto. Più una faccina è in alto, più la giornata è andata bene.|All the faces you've chosen. The higher the face, the better the day.
@@ -3736,43 +5267,260 @@ Questo file non è un backup valido di Little by Little.|This isn't a valid Litt
 Il backup sostituirà tutti i dati presenti ora in questa app. Continuo?|The backup will replace all data now in this app. Continue?
 Non riesco a ripristinare le foto. I dati attuali non sono stati modificati.|I can't restore the photos. Your current data hasn't changed.
 🌱 Backup ripristinato!|🌱 Backup restored!
+Tempo restante inutilizzato: ¤|Unused time left: ¤
+È il momento di qualche coccola e un abbraccio!|It's time for some cuddles and a hug!
+È il momento di qualche coccola e un abbraccio! Prrrr|It's time for some cuddles and a hug! Prrrr
+Altre azioni|More actions
+📊 Grafico|📊 Chart
+× Elimina|× Delete
+🙈 Nascondi|🙈 Hide
+👀 Non nasconderla più|👀 Stop hiding it
+🙈 Riservata|🙈 Private
+La nascondo? Resterà nel programma ma non si vedrà da nessuna parte. Per rivederla: Impostazioni, poi Attività riservate.|Hide it? It stays in your schedule but won't be shown anywhere. To see it again: Settings, then Private activities.
+Attività riservate|Private activities
+Le attività nascoste con 🙈 restano nel programma, ma non si vedono. Utile quando mostri l'app a qualcuno.|Activities hidden with 🙈 stay in your schedule but can't be seen. Handy when you show the app to someone.
+Nascoste|Hidden
+Visibili|Visible
+🙈 Riservata: nascondila|🙈 Private: hide it
+Questo tempo può essere impiegato in qualche attività?|Can this time be used for an activity?
+Sì|Yes
+No|No
+Categoria di attività|Activity category
+Attività specifica|Specific activity
+Quale?|Which one?
+Seleziona la categoria…|Choose the category…
+Seleziona l'attività…|Choose the activity…
+Se ci sta tutta nel viaggio, la programmo lì e il tempo si conta una volta sola.|If it fits entirely within the trip, I schedule it there and the time counts only once.
+Durante il viaggio|During the trip
+Durante il viaggio: ¤|During the trip: ¤
+rimanente|remaining part
+fatta in parte|partly done
+Per quanto tempo l'hai fatta?|How long did you do it for?
+In programma: ¤|Planned: ¤
+Quanto|How long
+Restano da fare: ¤|Still to do: ¤
+L'hai fatta tutta!|You did all of it!
+Scrivi per quanto tempo l'hai fatta.|Write how long you did it for.
+Bravissimo lo stesso! Restano ¤ di "¤".|Well done anyway! ¤ of "¤" left.
+✎ Modifica tutti insieme|✎ Edit all together
+Modifica tutti insieme|Edit all together
+Orari che modifichi insieme: ¤. I campi diversi tra loro restano come sono, se li lasci vuoti.|Time slots you're editing together: ¤. Fields that differ stay as they are if you leave them empty.
+Diversi tra loro|They differ
+Diversi: lascia vuoto|They differ: leave empty
+Lascia com'è l'uso del tempo di viaggio|Keep travel time use as it is
+Questo tempo è|This time is
+Tempo obbligatorio|Fixed time
+Tempo indicativo|Approximate time
+Con il tempo indicativo posso incastrare le cose più vicine, senza pause fisse.|With approximate time I can fit things closer together, without fixed breaks.
+Nessuna cartella|No folder
+Cartella (facoltativa)|Folder (optional)
+Come si chiama la nuova cartella?|What's the new folder called?
+Nuovo nome della cartella:|New folder name:
+Elimino la cartella? Le cose che contiene restano, fuori dalla cartella.|Delete the folder? The things in it stay, outside the folder.
+La cartella è vuota.|The folder is empty.
+＋ Aggiungi qui|＋ Add here
+× Elimina cartella|× Delete folder
+📁 Nuova cartella|📁 New folder
+gestione orario|manage time
+Gestione orario|Manage time
+Cambia l'orario di questa volta|Change the time just this once
+Nuovo orario di inizio|New start time
+Salva orario|Save time
+Sovrapponi a un'altra attività|Overlap with another activity
+Puoi anche tenere premuto "gestione orario" e trascinare: in mezzo a un riquadro le fai insieme, sul bordo di sopra o di sotto la sposti prima o dopo.|You can also hold "manage time" and drag: onto the middle of a card to do them together, onto its top or bottom edge to move it before or after.
+Scegli un orario.|Choose a time.
+A quell'ora non ci sta nella giornata.|It doesn't fit in the day at that time.
+Attenzione: ora si sovrappone a "¤".|Careful: it now overlaps with "¤".
+Fai insieme|Do together
+Sposta alle ¤|Move to ¤
+Non recuperata|Not rescheduled
+Spostata|Moved
+Rinuncia|Given up
+Rimetti in programma|Put back in schedule
+Tocca quando l'hai fatta. Se il giorno finisce senza spunta risulta non fatta: puoi correggerla dal calendario.|Tap when you've done it. If the day ends without a tick it counts as not done: you can fix it from the calendar.
+Tocca per cambiare orario o fare insieme a un'altra cosa. Oppure trascina: in mezzo per farle insieme, sul bordo di sopra o di sotto per spostarla prima o dopo.|Tap to change the time or do it together with something else. Or drag: onto the middle to do them together, onto the top or bottom edge to move it before or after.
+Annulla la pausa in programma|Cancel the planned pause
+Il tuo ritmo|Your rhythm
+Le attività vengono distribuite solo mentre sei in piedi.|Activities are only scheduled while you're up.
+Mi sveglio|I wake up
+Vado a dormire|I go to bed
+Fasce orarie senza attività (facoltativo)|Activity-free time slots (optional)
+Fasce orarie senza attività|Activity-free time slots
+Tieni premuto per la spiegazione.|Press and hold for an explanation.
+In queste fasce orarie non verrà collocata nessuna attività! Tieniti questo tempo per te!|No activity will be placed in these time slots! Keep this time for yourself!
+Dalle|From
+Alle|To
+＋ Aggiungi una fascia|＋ Add a time slot
+Salva il mio ritmo|Save my rhythm
+Scrivi a che ora ti svegli e a che ora vai a dormire.|Enter when you wake up and when you go to bed.
+Tra sveglia e riposo servono almeno due ore.|There must be at least two hours between waking and bedtime.
+In ogni fascia l'orario di fine deve essere dopo l'inizio.|In each slot the end time must be after the start.
+Ritmo salvato 🌙 Per ora il programma si ferma a mezzanotte. Ho ricalcolato da domani.|Rhythm saved 🌙 For now the schedule stops at midnight. I recalculated from tomorrow.
+Ritmo salvato 🌙 Ho ricalcolato il programma da domani.|Rhythm saved 🌙 I recalculated the schedule from tomorrow.
+Quanto è pieno il giorno|How full the day is
+Oggi il grafico è tutto libero. 🌿|Today's chart is completely free. 🌿
+· impegnativa|· demanding
+Impegni|Commitments
+Extra|Extra
+Viaggio|Travel
+L'altezza è il tempo occupato; la percentuale è la parte delle tue ore a disposizione.|Height is the time taken; the percentage is its share of your available hours.
+Trova una soluzione|Find a solution
+🌿 Programma aggiornato. Non ho trovato posto per: ¤.|🌿 Schedule updated. I couldn't fit: ¤.
+Troviamole un posto|Let's find it a spot
+Non ho trovato posto per una volta (¤) entro il ¤. Restano da sistemare: ¤.|I couldn't fit one session (¤) by ¤. Still to sort out: ¤.
+Potresti svolgere questa attività contemporaneamente a un'altra?|Could you do this activity at the same time as another one?
+No, la metto io in un giorno|No, I'll pick a day myself
+Mettila ¤ alle ¤|Put it on ¤ at ¤
+C'è un orario libero, ma quella giornata diventa più piena.|There's a free time, but that day gets fuller.
+Lascia così per ora|Leave it for now
+Lascia così tutte le volte di questa attività|Leave all sessions of this activity as they are
+← Altre soluzioni|← Other solutions
+Con quale? Ecco quanto tempo guadagni.|With which one? Here's how much time you gain.
+Guadagni ¤|You gain ¤
+Non c'è niente a cui unirla in questo periodo.|There's nothing to combine it with in this period.
+In questo periodo non ci sono più giorni disponibili.|There are no more available days in this period.
+In quale giorno?|On which day?
+A cosa rinunci quel giorno?|What will you give up that day?
+Quel giorno non c'è niente a cui rinunciare: gli impegni obbligatori restano.|There's nothing to give up that day: fixed commitments stay.
+A che ora?|At what time?
+Non c'è ancora un orario libero: scegli a cosa rinunciare.|There's still no free time: choose what to give up.
+Sistemala|Place it
+Scegli a cosa rinunciare, oppure scrivi tu l'orario.|Choose what to give up, or enter the time yourself.
+Fatto! Ho guardato tutto quello che non ci stava.|Done! I went through everything that didn't fit.
+Aggiungine un'altra|Add another
+＋ Aggiungine un'altra…|＋ Add another…
+Togli|Remove
+Quali orari modifico?|Which time slots should I edit?
+Scegli almeno un orario da modificare.|Choose at least one time slot to edit.
+Orari aggiornati: ¤.|Time slots updated: ¤.
+Piccoli amici|Little friends
+Note|Notes
+Le tue note|Your notes
+Pensieri veloci e liste da spuntare.|Quick thoughts and checklists.
+＋ Nuova nota|＋ New note
+Nota senza titolo|Untitled note
+Vedi tutta la lista|See the whole list
+Non ci sono ancora note. Scrivi la prima! ✍️|No notes yet. Write the first one! ✍️
+Voce della lista|List item
+Titolo|Title
+＋ Aggiungi una voce da spuntare|＋ Add a checklist item
+Fatto, chiudi|Done, close
+× Elimina nota|× Delete note
+Vuoi eliminare questa nota?|Delete this note?
+Trascina in una cartella|Drag into a folder
+Fuori dalle cartelle: trascina qui per toglierla.|Outside folders: drag here to take it out.
+Tieni premuto ⠿ e trascina dentro o fuori da una cartella.|Hold ⠿ and drag into or out of a folder.
+↶ Annulla|↶ Undo
+Vai avanti|Go forward
+Nascondi|Hide
+Non nasconderla più|Stop hiding it
+Riservata|Private
+Riservata: nascondila|Private: hide it
+Le attività nascoste restano nel programma, ma non si vedono. Utile quando mostri l'app a qualcuno.|Hidden activities stay in your schedule but can't be seen. Handy when you show the app to someone.
+↷ Ripristina|↷ Redo
+Nuovo orario di fine|New end time
+Annulla l'ultima modifica|Undo the last change
+Ripeti la modifica annullata|Redo the undone change
+Hai spostato "¤" a ¤.|You moved "¤" to ¤.
+Cambia nome o icona|Change name or icon
+Inserisci un nome.|Enter a name.
+Per usare il tempo di viaggio scrivi quanti minuti di viaggio ci sono.|To use the travel time, enter how many minutes of travel there are.
+· utile per: ¤|· useful for: ¤
+Polipetto|Octopus
+Cerca un'attività…|Search for an activity…
+Cerca un'attività|Search for an activity
+Mostra le attività|Show the activities
+Nessuna attività con questo nome.|No activity with this name.
+Saltata|Skipped
+Salta questo impegno|Skip this commitment
+Impegno saltato|Commitment skipped
+Cagnolino|Puppy
+Riccetto|Hedgehog
+Cricetino|Hamster
+Eccomi! Sono sbocciato per te.|Here I am! I bloomed just for you.
+Ogni giorno è un petalo che si apre.|Every day is a petal opening.
+Anche i fiori hanno bisogno di sole: prenditi il tuo.|Even flowers need sunshine: take yours.
+Sboccia con calma: non c'è nessuna fretta.|Bloom calmly: there is no rush.
+Eccomi! Scodinzolo per te!|Here I am! Wagging my tail for you!
+Una passeggiata fa bene al cuore, e anche a me!|A walk is good for the heart, and for me too!
+Sono fiero di te, anche per le cose piccole.|I'm proud of you, even for the little things.
+Annusa l'aria: oggi c'è qualcosa di bello.|Sniff the air: there is something lovely today.
+Eccomi! Con me gli aculei sono morbidissimi.|Here I am! With me the spikes are super soft.
+Ogni tanto ci si arrotola un po': poi si riparte.|Sometimes we curl up a little: then we set off again.
+Un passetto tra le foglie alla volta.|One little step among the leaves at a time.
+Se hai bisogno di un abbraccio, io sono qui.|If you need a hug, I'm here.
+Eccomi! Ho le guance piene di buone idee.|Here I am! My cheeks are full of good ideas.
+Metti da parte un po' di energia per domani.|Save a little energy for tomorrow.
+Un semino alla volta si riempie la dispensa.|One little seed at a time fills the pantry.
+Anche la ruota gira un giro alla volta, e tu vai avanti.|Even the wheel turns one lap at a time, and you move forward.
+Eccomi! Ho otto braccia, tutte per te.|Here I am! I have eight arms, all for you.
+Con otto braccia posso abbracciarti ovunque!|With eight arms I can hug you anywhere!
+Un germoglio alla volta: anche le giornate grandi crescono così.|One sprout at a time: big days grow that way too.
+Ti porto un po' di fondale tranquillo.|I'm bringing you a bit of calm seabed.
+Eccomi! Un piccolo pio per te.|Here I am! A little peep for you.
+Anche uscire dal guscio richiede un po' di coraggio.|Even leaving the shell takes a little courage.
+Pio! Oggi mi sento leggero come una piuma.|Peep! Today I feel light as a feather.
+Si comincia sempre da piccoli: ce la facciamo.|We always start small: we can do it.
 `;
-const locale=()=>data.lang==="en"?"en-GB":"it-IT";
+// le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
+const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};
+const LOCALES={it:"it-IT",en:"en-GB",fr:"fr-FR",es:"es-ES",de:"de-DE",zh:"zh-CN"};
+const lang=()=>LANGUAGES[data.lang]?data.lang:"it";
+const locale=()=>LOCALES[lang()];
 const flat=s=>s.replace(/\s+/g," ").trim();
-const EN=new Map(), EN_RULES=[];
-EN_TEXT.trim().split("\n").forEach(line=>{
-  const cut=line.indexOf("|"), it=flat(line.slice(0,cut)), en=line.slice(cut+1).trim();
+const EN=new Map(), EN_RULES=[];   // il dizionario della lingua scelta (in origine solo inglese)
+const otherText=window.LANG_TEXT?.[lang()]?.trim().split("\n");
+EN_TEXT.trim().split("\n").forEach((line,index)=>{
+  const cut=line.indexOf("|"), it=flat(line.slice(0,cut)), en=(otherText?otherText[index]:line.slice(cut+1)).trim();
   if(!/[§¤]/.test(it)) { if(!EN.has(it)) EN.set(it,en); return; }
   const kinds=it.match(/[§¤]/g);
   const re=new RegExp("^"+it.split(/[§¤]/).map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("((?:(?! · ).)+?)")+"$");   // una parte non scavalca mai il " · "
-  EN_RULES.push({re,kinds,en,weight:it.replace(/[§¤]/g,"").length});
+  EN_RULES.push({re,kinds,en,counter:it==="¤ di ¤",weight:it.replace(/[§¤]/g,"").length});
 });
 EN_RULES.sort((a,b)=>b.weight-a.weight);   // prima le frasi più precise
 function frequencyEN(s) {
   const m=s.match(/^(\d+) (volta|volte) ogni (?:(\d+) )?(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)$/);
   if(!m) return null;
-  const unit={gio:"day",set:"week",mes:"month",ann:"year"}[m[4].slice(0,3)];
-  return `${m[1]==="1"?"once":m[1]==="2"?"twice":m[1]+" times"} every ${m[3]?`${m[3]} ${unit}s`:unit}`;
+  const unit={gio:0,set:1,mes:2,ann:3}[m[4].slice(0,3)], times=m[1], every=m[3], pick=list=>list[unit];
+  switch(lang()) {
+    case "fr": return `${times} fois ${every?`${unit===1?"toutes les":"tous les"} ${every} ${pick(["jours","semaines","mois","ans"])}`:`par ${pick(["jour","semaine","mois","an"])}`}`;
+    case "es": return `${times} ${times==="1"?"vez":"veces"} ${every?`cada ${every} ${pick(["días","semanas","meses","años"])}`:`por ${pick(["día","semana","mes","año"])}`}`;
+    case "de": return `${times}-mal ${every?`alle ${every} ${pick(["Tage","Wochen","Monate","Jahre"])}`:`pro ${pick(["Tag","Woche","Monat","Jahr"])}`}`;
+    case "zh": return `每${every?every+pick(["天","周","个月","年"]):pick(["天","周","月","年"])}${times}次`;
+  }
+  const word=pick(["day","week","month","year"]);
+  return `${times==="1"?"once":times==="2"?"twice":times+" times"} every ${every?`${every} ${word}s`:word}`;
 }
+// la frase "Oggi ci sono: ..." si compone a pezzi
+const TODAY_WORDS={
+  en:{parts:["fixed commitments","activities to grow","extra activities","travel"],days:["a full day","a balanced day","a relaxing day"],has:(l,d)=>`Today: ${l}. It's ${d}.`,none:d=>`There's nothing today yet. It's ${d}.`},
+  fr:{parts:["obligations","activités à cultiver","activités en plus","trajets"],days:["une journée chargée","une journée équilibrée","une journée détente"],has:(l,d)=>`Aujourd'hui : ${l}. C'est ${d}.`,none:d=>`Il n'y a encore rien aujourd'hui. C'est ${d}.`},
+  es:{parts:["compromisos","actividades por cultivar","actividades extra","viajes"],days:["un día lleno","un día equilibrado","un día de relax"],has:(l,d)=>`Hoy hay: ${l}. Es ${d}.`,none:d=>`Hoy todavía no hay nada. Es ${d}.`},
+  de:{parts:["feste Termine","Aktivitäten","Zusatzaktivitäten","Wege"],days:["ein voller Tag","ein ausgewogener Tag","ein entspannter Tag"],has:(l,d)=>`Heute: ${l}. Es ist ${d}.`,none:d=>`Heute steht noch nichts an. Es ist ${d}.`},
+  zh:{parts:["固定安排","培养中的活动","额外活动","路上时间"],days:["充实的一天","均衡的一天","放松的一天"],has:(l,d)=>`今天有：${l}。这是${d}。`,none:d=>`今天还什么都没有。这是${d}。`}
+};
 function toEnglish(text) {   // null = non so tradurlo
   const s=flat(text);
   if(!s) return null;
   if(EN.has(s)) return EN.get(s);
   const freq=frequencyEN(s);
   if(freq) return freq;
-  if(s.startsWith("Miao! ")) return "Meow! "+(toEnglish(s.slice(6))??s.slice(6));
+  const friendCall=Object.values(VOICES).find(v=>s.startsWith(v.call+" "));
+  if(friendCall) { const rest=s.slice(friendCall.call.length+1); return friendCall[lang()]+" "+(toEnglish(rest)??rest); }
+  const today=s.match(/^(Oggi ci sono: (.+?)\.|Oggi non c'è ancora niente\.) È (.+)\.$/);
+  if(today) {
+    const words=TODAY_WORDS[lang()];
+    const list=today[2]&&["impegni obbligatori","attività da coltivare","attività extra","viaggi"].reduce((t,name,i)=>t.replace(name,words.parts[i]),today[2]);
+    const level={"una giornata piena":0,"una giornata equilibrata":1,"una giornata di relax":2}[today[3]];
+    const day=words.days[level]??today[3];
+    return list?words.has(list,day):words.none(day);
+  }
   for(const rule of EN_RULES) {
     const m=s.match(rule.re);
     if(!m) continue;
+    if(rule.counter && !/^\d+$/.test(m[1])) continue;   // "3 di 18", non "una giornata di relax"
     let n=0;
     return rule.en.replace(/[§¤]/g,()=>{ const part=m[n+1], translate=rule.kinds[n++]==="§"; return translate?(toEnglish(part)??part):part; });
-  }
-  const today=s.match(/^(Oggi ci sono: (.+?)\.|Oggi non c'è ancora niente\.) È (.+)\.$/);
-  if(today) {
-    const list=today[2]?.replace("impegni obbligatori","fixed commitments").replace("attività da coltivare","activities to grow")
-      .replace("attività extra","extra activities").replace("viaggi","travel");
-    const day={"una giornata piena":"a full day","una giornata equilibrata":"a balanced day","una giornata di relax":"a relaxing day"}[today[3]]||today[3];
-    return `${list?`Today: ${list}.`:"There's nothing today yet."} It's ${day}.`;
   }
   const symbol=s.match(/^([＋✓✗↩↻✎×▶←📌🌱🌿☐]\s*)(.+)$/u);
   if(symbol) { const rest=toEnglish(symbol[2]); if(rest!==null) return symbol[1]+rest; }
@@ -3798,7 +5546,7 @@ function toEnglish(text) {   // null = non so tradurlo
 }
 const untranslated=new Set();   // serve nei controlli per scovare testi dimenticati
 function tr(text) {
-  if(data.lang!=="en" || !text) return text;
+  if(lang()==="it" || !text) return text;
   const whole=toEnglish(text);
   if(whole!==null) return text.match(/^\s*/)[0]+whole+text.match(/\s*$/)[0];
   if(text.includes("\n")) return text.split("\n").map(line=>flat(line)?tr(line):line).join("\n");
@@ -3833,8 +5581,8 @@ function translateTree(root) {
   for(let node=walker.nextNode();node;node=walker.nextNode()) node.nodeType===3?translateText(node):translateAttributes(node);
 }
 function startTranslation() {
-  document.documentElement.lang=data.lang==="en"?"en":"it";
-  if(data.lang!=="en") return;
+  document.documentElement.lang=lang()==="zh"?"zh-CN":lang();
+  if(lang()==="it") return;
   ["alert","confirm","prompt"].forEach(kind=>{ const native=window[kind].bind(window); window[kind]=(message,...rest)=>native(tr(String(message)),...rest); });
   translateTree(document.body);
   new MutationObserver(changes=>changes.forEach(c=>{
@@ -3848,7 +5596,58 @@ function setLanguage(language) {
   data.lang=language; saveData(); location.reload();   // si ricarica per applicare tutto in modo pulito
 }
 
+let swipeFixed=null;
+document.addEventListener("pointerdown",e=>{
+  swipeFixed=null;
+  const card=e.target.closest?.(".fixedItem[data-skip]");
+  if(!card || !e.isPrimary || e.button>0 || e.target.closest("button, a, input, select, .dragHandle")) return;
+  swipeFixed={card,x:e.clientX,y:e.clientY,dx:0,live:false};
+});
+document.addEventListener("pointermove",e=>{
+  if(!swipeFixed) return;
+  const dx=e.clientX-swipeFixed.x, dy=e.clientY-swipeFixed.y;
+  if(!swipeFixed.live && Math.abs(dy)>Math.abs(dx) && Math.abs(dy)>10) { swipeFixed.card.style.transform=""; swipeFixed=null; return; }
+  if(dx<-10) { swipeFixed.live=true; swipeFixed.dx=dx; swipeFixed.card.style.transform=`translateX(${Math.max(dx,-120)}px)`; swipeFixed.card.style.opacity=String(1+Math.max(dx,-120)/300); }
+});
+["pointerup","pointercancel"].forEach(type=>document.addEventListener(type,()=>{
+  if(!swipeFixed) return;
+  const {card,dx,live}=swipeFixed; swipeFixed=null;
+  card.style.transform=""; card.style.opacity="";
+  if(live) { swallowUntil=Date.now()+400; if(type==="pointerup" && dx<-80) { const [k,id]=card.dataset.skip.split(":").length>2?[card.dataset.skip.slice(0,10),card.dataset.skip.slice(11)]:card.dataset.skip.split(":"); if(!fixedSkipped(k,id)) skipFixed(k,id,true); } }
+}));
+
+/* --------------------------------------------------
+   PANNELLI A TENDINA: tocchi il titolo e si apre
+-------------------------------------------------- */
+function toggleCard(card,open) {
+  const closed=open===undefined?!card.classList.contains("collapsed"):!open;
+  card.classList.toggle("collapsed",closed);
+  card.querySelector(":scope > .cardHead")?.setAttribute("aria-expanded",String(!closed));
+}
+function setupCards() {
+  const never=["#todayGreeting","#todayTasks","#todayMoodPicker","#memoryList","#calendarGrid","#gardenMini","#plannerMessage","#loadTable",
+    "#activityFormCard","#fixedFormCard","#archiveCard"].map(q=>document.querySelector(q)?.closest(".card")).filter(Boolean);
+  never.push(document.querySelector("#todayView [onclick*=openSpontaneous]")?.closest(".card"));
+  const startOpen=["#noteList","#activityList","#fixedList","#todoToday","#statBeans","#diaryView .card"].map(q=>document.querySelector(q)?.closest(".card")).filter(Boolean);
+  document.querySelectorAll("section.view .card").forEach(card=>{
+    if(never.includes(card)) return;
+    const title=card.querySelector("h2, h3"); if(!title) return;
+    let head=title; while(head.parentElement!==card) head=head.parentElement;
+    head.classList.add("cardHead"); head.tabIndex=0; head.setAttribute("role","button");
+    card.classList.add("collapsible");
+    toggleCard(card,startOpen.includes(card));
+  });
+}
+document.addEventListener("click",e=>{
+  const head=e.target.closest?.(".card.collapsible > .cardHead");
+  if(head && !e.target.closest("button, a, input, select, textarea, label")) toggleCard(head.parentElement);
+});
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ") && e.target.matches?.(".card.collapsible > .cardHead")) { e.preventDefault(); toggleCard(e.target.parentElement); }
+});
+
 migrate();
+setupCards();
 startTranslation();
 
 // All'apertura (e quando torni sull'app) completa da solo i giorni che mancano
@@ -3861,7 +5660,9 @@ scheduleButterfly(4000);
 updateSoundButton();
 updateMusicButton();
 refresh();
-firstTutorial();
+emptyTrash();
+updateBack();
+firstQuestion();
 setInterval(checkReminders,30000);
 setTimeout(checkReminders,1500);
 document.getElementById("headerIcon").src=ICONS.app01;

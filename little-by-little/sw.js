@@ -1,6 +1,6 @@
 // Permette di usare Little by Little anche senza internet.
-const CACHE = "little-by-little-v10";
-const FILES = ["./","./index.html","./style.css","./icons.js","./app.js","./manifest.webmanifest","./icon-192-v10.png","./icon-512-v10.png","./icon-maskable-v10.png","./apple-touch-icon-v10.png"];
+const CACHE = "little-by-little-v17";
+const FILES = ["./","./index.html","./style.css","./icons.js","./lang.js","./app.js","./manifest.webmanifest","./icon-192-v15.png","./icon-512-v15.png","./icon-maskable-v15.png","./apple-touch-icon-v15.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

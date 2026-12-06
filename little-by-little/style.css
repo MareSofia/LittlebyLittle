@@ -1330,3 +1330,17 @@ body.touring #historyBar{display:none}
 .fixedItem.skippedFixed{opacity:.6}.fixedItem.skippedFixed .activityInfo b{text-decoration:line-through}
 .skipMark{position:absolute;top:4px;left:4px;width:9px;height:9px;border-radius:50%;background:#d9534f;box-shadow:0 0 0 2px #fff}
 #timeSkipBox[hidden]{display:none}
+.rangeToggle{margin:6px 0 10px}.rangeToggle button{font-size:13px;padding:8px 6px}#pieGlobalNote p{margin:6px 0}#insightSummary{margin:6px 0}
+.span.doneSpan{opacity:.55}
+
+.setSec > h3{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:12px 0;border-top:1px solid #e6efe1;user-select:none}
+.setSec > h3::after{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid var(--green);border-bottom:2.5px solid var(--green);transform:rotate(225deg);transition:transform .2s;margin-right:6px}
+.setSec.collapsed > h3::after{transform:rotate(45deg)}
+.setSec.collapsed > .setBody{display:none}
+.setBody{padding-bottom:8px}
+.aboutHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.aboutHead img{width:72px;height:72px;object-fit:contain;flex:none}.aboutHead h4{margin:0;font-size:19px;color:var(--green)}
+.aboutBox p{line-height:1.5}
+
+.overviewHead{display:flex;align-items:center;gap:12px;margin-bottom:8px}.overviewHead img{width:86px;height:86px;object-fit:contain;flex:none}.overviewHead h2{margin:0}
+.overviewStats{margin:10px 0}.overviewStats .ico{width:38px;height:38px}
+#overviewBody p{line-height:1.5}

@@ -920,6 +920,81 @@ Me voilà ! Un petit piou pour toi.
 Même sortir de sa coquille demande un peu de courage.
 Piou ! Aujourd'hui je me sens léger comme une plume.
 On commence toujours petit : on y arrive.
+Mois en cours
+Année en cours
+Tout
+Sur cette période
+Aucune activité extra faite sur cette période.
+Ta journée moyenne apparaîtra ici dès que tu marqueras quelque chose comme fait.
+Temps libre ou non noté
+Moyenne sur 1 jour avec quelque chose d'enregistré.
+Moyenne sur ¤ jours avec quelque chose d'enregistré.
+Le sommeil et les plages sans activité réglées dans « Ton rythme » sont exclus : le temps disponible est celui où tu es debout.
+Le gris est du temps libre ou du temps que tu n'as pas noté : les activités à cultiver et extra ne comptent que si elles sont faites, et les trajets que si tu as indiqué les minutes de trajet.
+Il semblerait que tes meilleures journées tournent autour de « ¤ ».
+Il semblerait que « ¤ » soit ce qui te pèse le plus en ce moment.
+Il semblerait que ton humeur remonte par rapport au début de la période.
+Il semblerait que ton humeur ait un peu baissé depuis le début de la période : offre-toi peut-être quelque chose de doux.
+Il semblerait que ton humeur soit restée stable sur la période.
+Il semblerait qu'avec « ¤ » tes journées et évaluations soient parmi les plus sereines.
+Il semblerait qu'avec « ¤ » les journées et évaluations soient un peu plus difficiles.
+Les jours où tu la fais, ton humeur est plus haute : ¤ contre ¤ sur 5.
+Les jours où tu la fais, ton humeur est plus basse : ¤ contre ¤ sur 5.
+Les jours où tu la fais, ton humeur est semblable aux autres : ¤ contre ¤ sur 5.
+Ce que disent les statistiques
+D'après les statistiques, pratiquer « ¤ » semble te faire du bien : le bien-être moyen est de ¤ sur 100.
+D'après les statistiques, « ¤ » semble te stresser un peu : le stress moyen est de ¤ sur 100.
+Il semblerait que « ¤ » demande beaucoup d'énergie et en rende peu.
+Il semblerait que les jours où tu fais « ¤ », ton humeur soit plus haute que d'habitude.
+Il semblerait que les jours où tu fais « ¤ », ton humeur soit plus basse que d'habitude.
+Tu es très régulier avec « ¤ » : tu en as fait ¤ sur ¤ ces dernières semaines.
+Tu sautes souvent « ¤ » : tu en as fait ¤ sur ¤. Peut-être vaut-il mieux la déplacer à un moment plus pratique ou l'alléger.
+Avec « ¤ », tu fais un peu en dents de scie : ¤ sur ¤. C'est très bien, chaque petit pas compte.
+Il me faut encore quelques évaluations et quelques journées pour te dire quelque chose sur « ¤ ».
+Ton prénom
+Si tu veux, ton ami t'appellera parfois par ton prénom.
+Comment vas-tu aujourd'hui, ¤ ?
+À propos de l'appli
+Comment est née Little by little ?
+Miaou ! Tu veux savoir comment est née cette appli ? Eh bien, c'est une histoire simple et un peu curieuse :
+Je suis Mare, une jeune femme qui essaie de cultiver mille choses différentes dans sa vie. Pendant mes études à l'université, j'ai remarqué que j'oubliais de prendre soin d'autres parties de moi que je considère importantes. Alors je me suis demandé : est-il vraiment possible que je ne trouve pas le temps de faire tout ce que je voudrais ? Car je remarquais qu'au fil d'une journée, beaucoup de temps se perdait entre une chose et la suivante...
+C'est ainsi qu'est née Little by little ! La réponse dont j'avais besoin. Une petite appli bienveillante qui t'aide à t'organiser efficacement, te tient compagnie et te rappelle de prendre soin de tous tes rêves ! Je l'ai trouvée très utile et c'est pour ça que j'ai voulu la partager.
+Elle a été créée de façon totalement amateur : si tu remarques un défaut, écris-moi et je le corrigerai !
+Un câlin et bonne chance pour toutes tes aventures !
+Ton bilan
+Tous les trois mois, et au Nouvel An pour toute l'année, ton ami te raconte comment ça s'est passé. Ici tu peux la relire quand tu veux.
+Trois derniers mois
+Cette année
+MERCI !
+Nouveau dossier
+Il n'y a pas encore de notes. Écris la première !
+Bilan de ¤
+Bilan des trois derniers mois
+Bilan jusqu'à aujourd'hui
+Regarde le chemin parcouru !
+¤, regarde le chemin parcouru !
+Humeur moyenne
+Sur cette période, je n'ai pas encore assez de données pour te dire quoi que ce soit : continue de noter ce que tu fais et le prochain bilan sera plus riche.
+Sur cette période, tu as terminé ¤ activités en ¤ jours sur ¤.
+Tu as aussi fait ¤ activités extra, pour ¤ au total.
+Tu as aussi fait ¤ activités extra.
+Celle que tu as le plus cultivée est « ¤ » (¤ fois).
+Ton humeur moyenne a été de ¤ sur 5.
+C'est plus haut que ta moyenne depuis que tu utilises l'appli (¤).
+C'est un peu plus bas que ta moyenne depuis que tu utilises l'appli (¤).
+C'est dans la ligne de ta moyenne depuis que tu utilises l'appli (¤).
+Tu es plus régulier que d'habitude : ¤ % des jours tu as fait quelque chose, contre ¤ % depuis que tu utilises l'appli.
+Ça a été une période plus calme que d'habitude : ¤ % des jours tu as fait quelque chose, contre ¤ % depuis que tu utilises l'appli.
+Dans les évaluations, ton bien-être moyen est de ¤ sur 100 et le stress de ¤ sur 100.
+Dans les évaluations, ton bien-être moyen est de ¤ sur 100.
+Il semblerait que « ¤ » te fasse du bien.
+Il semblerait que « ¤ » te pèse un peu : accorde-toi peut-être plus de répit autour.
+Tu sautes souvent « ¤ » : tu peux peut-être l'alléger ou la déplacer.
+Continue de choisir la petite bouille de chaque jour : ça m'aide à comprendre comment tu vas.
+Dans l'ensemble, cela semble une période sereine : continue ainsi, un petit pas à la fois.
+Dans l'ensemble, ça a été une période fatigante : souviens-toi d'être gentil avec toi et de demander un coup de main quand il le faut.
+Dans l'ensemble, ça a été une période avec des hauts et des bas, et c'est tout à fait normal. Tu es là, et c'est ce qui compte.
+Jours enregistrés sur la période : ¤
 `,
 es:`
 Volver
@@ -1841,6 +1916,81 @@ Te traigo un poco de fondo marino tranquilo.
 Incluso salir del cascarón requiere un poco de valentía.
 ¡Pío! Hoy me siento ligero como una pluma.
 Siempre se empieza de a poco: lo conseguimos.
+Mes en curso
+Año en curso
+Todo
+En este período
+No hay actividades extra hechas en este período.
+Tu día medio aparecerá aquí en cuanto marques algo como hecho.
+Tiempo libre o no anotado
+Media de 1 día con algo registrado.
+Media de ¤ días con algo registrado.
+Se excluyen el sueño y las franjas sin actividades que fijaste en «Tu ritmo»: el tiempo disponible es el que estás despierto.
+El gris es tiempo libre o tiempo que no has anotado: las actividades por cultivar y extra solo cuentan si las marcas como hechas, y los desplazamientos solo si escribiste los minutos de viaje.
+Parece que tus mejores días giran en torno a «¤».
+Parece que «¤» es lo que más te pesa en este período.
+Parece que tu ánimo está subiendo respecto al inicio del período.
+Parece que tu ánimo ha bajado un poco desde el inicio del período: quizá date un capricho dulce.
+Parece que tu ánimo se ha mantenido estable en el período.
+Parece que con «¤» tus días y valoraciones están entre los más serenos.
+Parece que con «¤» los días y las valoraciones son algo más duros.
+Los días que la haces tu ánimo es más alto: ¤ frente a ¤ sobre 5.
+Los días que la haces tu ánimo es más bajo: ¤ frente a ¤ sobre 5.
+Los días que la haces tu ánimo es similar al de los demás: ¤ frente a ¤ sobre 5.
+Qué dicen las estadísticas
+Según las estadísticas, practicar «¤» parece hacerte bien: el bienestar medio es ¤ sobre 100.
+Según las estadísticas, «¤» parece estresarte un poco: el estrés medio es ¤ sobre 100.
+Parece que «¤» te exige mucha energía y te devuelve poco.
+Parece que los días que haces «¤» tu ánimo es más alto de lo habitual.
+Parece que los días que haces «¤» tu ánimo es más bajo de lo habitual.
+Eres muy constante con «¤»: has hecho ¤ de ¤ en las últimas semanas.
+A menudo te saltas «¤»: has hecho ¤ de ¤. Quizá convenga moverla a un momento más cómodo o aligerarla.
+Con «¤» vas a rachas: has hecho ¤ de ¤. Está muy bien, cada pasito cuenta.
+Aún necesito algunas valoraciones y algunos días para decirte algo sobre «¤».
+Tu nombre
+Si quieres, tu amigo te llamará a veces por tu nombre.
+¿Cómo estás hoy, ¤?
+Acerca de la app
+¿Cómo nace Little by little?
+¡Miau! ¿Quieres saber cómo nace esta app? Bueno, es una historia sencilla y un poco curiosa:
+Yo soy Mare, una chica que intenta cultivar mil cosas distintas en su vida. Durante mis estudios en la universidad me di cuenta de que se me estaba olvidando cuidar otras partes de mí que considero importantes. Así que me pregunté: ¿es posible que de verdad no consiga encontrar el tiempo para hacer todo lo que me gustaría? Porque luego me daba cuenta de que a lo largo de un día se perdía mucho tiempo entre una cosa y otra...
+¡Así nace Little by little! La respuesta que necesitaba. Una pequeña app amable que te ayuda a organizarte de forma eficaz, te hace compañía y te recuerda cuidar todos tus sueños. Me ha resultado muy útil y por eso quise compartirla.
+Está hecha de forma totalmente amateur: si notas algún fallo, escríbeme y lo arreglaré.
+¡Un abrazo y mucha suerte en todas tus aventuras!
+Tu resumen
+Cada tres meses, y en Año Nuevo para todo el año, tu amigo te cuenta cómo ha ido. Aquí puedes releerlo cuando quieras.
+Últimos tres meses
+Este año
+¡GRACIAS!
+Nueva carpeta
+Aún no hay notas. ¡Escribe la primera!
+Resumen de ¤
+Resumen de los últimos tres meses
+Resumen hasta hoy
+¡Mira cuánto camino has recorrido!
+¡¤, mira cuánto camino has recorrido!
+Ánimo medio
+En este período aún no tengo datos suficientes para decirte algo: sigue anotando lo que haces y el próximo resumen será más completo.
+En este período has completado ¤ actividades en ¤ días de ¤.
+También hiciste ¤ actividades extra, ¤ en total.
+También hiciste ¤ actividades extra.
+La que más has cultivado es «¤» (¤ veces).
+Tu ánimo medio fue de ¤ sobre 5.
+Es más alto que tu media desde que usas la app (¤).
+Es un poco más bajo que tu media desde que usas la app (¤).
+Está en línea con tu media desde que usas la app (¤).
+Eres más constante de lo habitual: el ¤% de los días hiciste algo, frente al ¤% desde que usas la app.
+Fue un período más tranquilo de lo habitual: el ¤% de los días hiciste algo, frente al ¤% desde que usas la app.
+En las valoraciones, tu bienestar medio es ¤ sobre 100 y el estrés ¤ sobre 100.
+En las valoraciones, tu bienestar medio es ¤ sobre 100.
+Parece que «¤» te hace bien.
+Parece que «¤» te pesa un poco: quizá date más respiro a su alrededor.
+Te saltas a menudo «¤»: quizá puedas aligerarla o moverla.
+Sigue eligiendo la carita de cada día: me ayuda a entender cómo estás.
+En conjunto parece un período sereno: sigue así, un pasito cada vez.
+En conjunto fue un período agotador: recuerda ser amable contigo y pedir una mano cuando lo necesites.
+En conjunto fue un período con altibajos, y es totalmente normal. Aquí estás, y eso cuenta.
+Días registrados en el período: ¤
 `,
 de:`
 Zurück
@@ -2762,6 +2912,81 @@ Da bin ich! Ein kleines Piep für dich.
 Auch das Verlassen der Schale braucht ein wenig Mut.
 Piep! Heute fühle ich mich leicht wie eine Feder.
 Man fängt immer klein an: wir schaffen das.
+Aktueller Monat
+Aktuelles Jahr
+Alles
+In diesem Zeitraum
+In diesem Zeitraum gibt es keine erledigten Extra-Aktivitäten.
+Dein durchschnittlicher Tag erscheint hier, sobald du etwas als erledigt markierst.
+Freie oder nicht erfasste Zeit
+Durchschnitt über 1 Tag mit etwas Erfasstem.
+Durchschnitt über ¤ Tage mit etwas Erfasstem.
+Schlaf und die aktivitätsfreien Zeiten aus „Dein Rhythmus“ sind ausgenommen: Verfügbar ist die Zeit, in der du auf den Beinen bist.
+Grau ist freie Zeit oder Zeit, die du nicht erfasst hast: Zu pflegende und Extra-Aktivitäten zählen nur, wenn sie als erledigt markiert sind, und Wege nur, wenn du die Fahrminuten eingetragen hast.
+Es sieht so aus, als drehten sich deine besten Tage um „¤“.
+Es sieht so aus, als belaste dich „¤“ in diesem Zeitraum am meisten.
+Es sieht so aus, als steige deine Stimmung im Vergleich zum Anfang des Zeitraums.
+Es sieht so aus, als sei deine Stimmung seit Anfang des Zeitraums etwas gesunken: Gönn dir vielleicht etwas Süßes.
+Es sieht so aus, als sei deine Stimmung im Zeitraum stabil geblieben.
+Es sieht so aus, als gehörten deine Tage und Bewertungen mit „¤“ zu den ruhigsten.
+Es sieht so aus, als seien die Tage und Bewertungen mit „¤“ etwas anstrengender.
+An Tagen, an denen du sie machst, ist deine Stimmung höher: ¤ gegenüber ¤ von 5.
+An Tagen, an denen du sie machst, ist deine Stimmung niedriger: ¤ gegenüber ¤ von 5.
+An Tagen, an denen du sie machst, ist deine Stimmung ähnlich wie sonst: ¤ gegenüber ¤ von 5.
+Was die Statistiken sagen
+Laut Statistik scheint dir „¤“ gutzutun: Das durchschnittliche Wohlbefinden liegt bei ¤ von 100.
+Laut Statistik scheint „¤“ dich etwas zu stressen: Der durchschnittliche Stress liegt bei ¤ von 100.
+Es sieht so aus, als koste „¤“ viel Energie und gebe wenig zurück.
+Es sieht so aus, als sei deine Stimmung an Tagen mit „¤“ höher als sonst.
+Es sieht so aus, als sei deine Stimmung an Tagen mit „¤“ niedriger als sonst.
+Du bist bei „¤“ sehr beständig: ¤ von ¤ in den letzten Wochen geschafft.
+Du überspringst „¤“ oft: ¤ von ¤ geschafft. Vielleicht passt ein bequemerer Zeitpunkt oder eine leichtere Version besser.
+Bei „¤“ geht es mal rauf, mal runter: ¤ von ¤ geschafft. Das ist völlig in Ordnung, jeder kleine Schritt zählt.
+Ich brauche noch ein paar Bewertungen und Tage, um dir etwas über „¤“ zu sagen.
+Dein Name
+Wenn du magst, nennt dein Freund dich ab und zu beim Namen.
+Wie geht es dir heute, ¤?
+Über die App
+Wie ist Little by little entstanden?
+Miau! Möchtest du wissen, wie diese App entstanden ist? Nun, es ist eine einfache und ein bisschen kuriose Geschichte:
+Ich bin Mare, ein Mädchen, das versucht, tausend verschiedene Dinge in ihrem Leben zu pflegen. Während meines Studiums an der Uni merkte ich, dass ich vergaß, mich um andere Teile von mir zu kümmern, die mir wichtig sind. Also fragte ich mich: Ist es wirklich möglich, dass ich keine Zeit finde, alles zu tun, was ich möchte? Denn dann merkte ich, dass im Laufe eines Tages viel Zeit zwischen dem einen und dem anderen Tun verloren ging...
+So entstand Little by little! Die Antwort, die ich brauchte. Eine kleine, freundliche App, die dir hilft, dich wirkungsvoll zu organisieren, dir Gesellschaft leistet und dich daran erinnert, dich um alle deine Träume zu kümmern! Ich fand sie sehr nützlich und wollte sie deshalb teilen.
+Sie ist komplett als Hobby entstanden: Wenn dir ein Fehler auffällt, schreib mir und ich bringe es in Ordnung!
+Eine Umarmung und viel Glück bei all deinen Abenteuern!
+Dein Überblick
+Alle drei Monate, und an Neujahr für das ganze Jahr, erzählt dir dein Freund, wie es gelaufen ist. Hier kannst du es jederzeit nachlesen.
+Letzte drei Monate
+Dieses Jahr
+DANKE!
+Neuer Ordner
+Es gibt noch keine Notizen. Schreib die erste!
+Überblick über ¤
+Überblick über die letzten drei Monate
+Überblick bis heute
+Schau, wie weit du gekommen bist!
+¤, schau, wie weit du gekommen bist!
+Durchschnittsstimmung
+In diesem Zeitraum habe ich noch nicht genug Daten, um dir etwas zu sagen: Trag weiter ein, was du tust, dann wird der nächste Überblick reichhaltiger.
+In diesem Zeitraum hast du ¤ Aktivitäten an ¤ von ¤ Tagen erledigt.
+Außerdem hast du ¤ Extra-Aktivitäten gemacht, insgesamt ¤.
+Außerdem hast du ¤ Extra-Aktivitäten gemacht.
+Am meisten gepflegt hast du „¤“ (¤ Mal).
+Deine durchschnittliche Stimmung war ¤ von 5.
+Das ist höher als dein Durchschnitt seit Beginn der App-Nutzung (¤).
+Das ist etwas niedriger als dein Durchschnitt seit Beginn der App-Nutzung (¤).
+Das entspricht deinem Durchschnitt seit Beginn der App-Nutzung (¤).
+Du bist beständiger als sonst: An ¤ % der Tage hast du etwas getan, gegenüber ¤ % seit Beginn der App-Nutzung.
+Es war ein ruhigerer Zeitraum als sonst: An ¤ % der Tage hast du etwas getan, gegenüber ¤ % seit Beginn der App-Nutzung.
+In den Bewertungen liegt dein durchschnittliches Wohlbefinden bei ¤ von 100 und der Stress bei ¤ von 100.
+In den Bewertungen liegt dein durchschnittliches Wohlbefinden bei ¤ von 100.
+Es sieht so aus, als tue dir „¤“ gut.
+Es sieht so aus, als belaste dich „¤“ etwas: Gönn dir vielleicht mehr Luft drumherum.
+Du überspringst „¤“ oft: Vielleicht kannst du sie erleichtern oder verschieben.
+Wähle weiter jeden Tag ein Gesicht aus: Das hilft mir zu verstehen, wie es dir geht.
+Insgesamt wirkt es wie eine ruhige Zeit: Mach weiter so, einen kleinen Schritt nach dem anderen.
+Insgesamt war es eine anstrengende Zeit: Denk daran, freundlich zu dir zu sein und dir Hilfe zu holen, wenn du sie brauchst.
+Insgesamt war es eine Zeit mit Höhen und Tiefen, und das ist völlig normal. Du bist da, und das zählt.
+Erfasste Tage im Zeitraum: ¤
 `,
 zh:`
 返回
@@ -3683,6 +3908,81 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 就连走出蛋壳也需要一点勇气。
 啾！今天我感觉像羽毛一样轻盈。
 总是从小处开始：我们能做到。
+本月
+今年
+全部
+这段时间
+这段时间没有完成的额外活动。
+只要你把某件事标记为已完成，这里就会显示你的平均一天。
+空闲或未记录的时间
+平均每天（共1天有记录）。
+平均每天（共¤天有记录）。
+不包括睡眠和你在“你的节奏”中设置的无活动时段：可用时间就是你清醒的时间。
+灰色是空闲时间或你没有记录的时间：要培养的活动和额外活动只有标记为已完成才会计入，路程只有填写了路上的分钟数才会计入。
+看起来你最美好的日子都围绕着“¤”。
+看起来这段时间“¤”最让你感到压力。
+看起来你的心情比这段时间之初更好了。
+看起来你的心情比这段时间之初低了一点：也许可以给自己一点甜蜜。
+看起来你的心情在这段时间里很稳定。
+看起来有“¤”的日子和评分是最平静的。
+看起来有“¤”的日子和评分会更辛苦一些。
+做这件事的日子心情更高：¤ 对比 ¤（满分5）。
+做这件事的日子心情更低：¤ 对比 ¤（满分5）。
+做这件事的日子心情和其他日子差不多：¤ 对比 ¤（满分5）。
+统计数据怎么说
+根据统计，做“¤”似乎对你有好处：平均幸福感为 ¤（满分100）。
+根据统计，“¤”似乎让你有点压力：平均压力为 ¤（满分100）。
+看起来“¤”耗费你很多精力，回报却很少。
+看起来在你做“¤”的日子里，心情比平时更好。
+看起来在你做“¤”的日子里，心情比平时更低。
+你坚持“¤”很稳定：最近几周完成了 ¤ 次，共 ¤ 次。
+你经常跳过“¤”：完成了 ¤ 次，共 ¤ 次。也许可以换到更方便的时间，或者减轻一些。
+对于“¤”，你时断时续：完成了 ¤ 次，共 ¤ 次。没关系，每一小步都算数。
+我还需要一些评分和几天的记录，才能告诉你关于“¤”的一些看法。
+你的名字
+如果你愿意，你的朋友有时会叫你的名字。
+¤，你今天好吗？
+关于应用
+Little by little 是怎么诞生的？
+喵！想知道这个应用是怎么诞生的吗？嗯，这是一个简单又有点有趣的故事：
+我是 Mare，一个想在生活中培养各种不同爱好的女孩。在大学学习期间，我发现自己忘了照顾自己其他同样重要的部分。于是我问自己：难道我真的找不到时间做想做的所有事吗？后来我发现，一天里有很多时间都浪费在了一件事和另一件事之间……
+就这样，Little by little 诞生了！这正是我需要的答案。一个温柔的小应用，帮你高效地安排时间，陪伴你，并提醒你照顾好所有的梦想！我觉得它非常有用，所以想把它分享出来。
+这完全是业余之作：如果你发现任何问题，请写信告诉我，我会修好它！
+送你一个拥抱，祝你所有的冒险一切顺利！
+你的回顾
+每三个月，以及每年元旦（回顾全年），你的朋友会告诉你过得怎么样。你可以随时在这里重新阅读。
+最近三个月
+今年
+谢谢！
+新建文件夹
+还没有笔记。写下第一条吧！
+¤ 年回顾
+最近三个月回顾
+截至今天的回顾
+看看你走了多远！
+¤，看看你走了多远！
+平均心情
+这段时间我的数据还不够，没法告诉你什么：继续记录你做的事，下一次回顾会更丰富。
+这段时间你在 ¤ 天（共 ¤ 天）中完成了 ¤ 项活动。
+你还完成了 ¤ 项额外活动，共计 ¤。
+你还完成了 ¤ 项额外活动。
+你培养得最多的是“¤”（¤ 次）。
+你的平均心情是 ¤（满分5）。
+比你自使用应用以来的平均水平更高（¤）。
+比你自使用应用以来的平均水平略低（¤）。
+和你自使用应用以来的平均水平相当（¤）。
+你比平时更坚持：¤% 的日子里你做了点什么，而自使用应用以来是 ¤%。
+这段时间比平时平静：¤% 的日子里你做了点什么，而自使用应用以来是 ¤%。
+在评分中，你的平均幸福感为 ¤（满分100），压力为 ¤（满分100）。
+在评分中，你的平均幸福感为 ¤（满分100）。
+看起来“¤”对你有好处。
+看起来“¤”让你有点吃力：也许可以在它前后多留些喘息的空间。
+你经常跳过“¤”：也许可以减轻它或换个时间。
+请继续每天选择表情：这能帮我了解你过得怎么样。
+总体看来这是一段平静的时期：继续保持，一小步一小步来。
+总体来说这是一段辛苦的时期：记得对自己温柔，需要时请向别人求助。
+总体来说这是一段起起落落的时期，这完全正常。你一直在，这就很重要。
+该时段已记录的天数：¤
 `,
 };
 window.LANG_PLANTS={"fr":[{"family":"Astéracées","facts":["Ce qui ressemble à une seule fleur est un capitule : plein de petites fleurs serrées.","Les « pétales » blancs sont des fleurs en languette ; le cœur jaune est fait de minuscules fleurs en tube.","La pâquerette s'ouvre à la lumière et tend à se refermer le soir."],"wow":"Son nom anglais, daisy, vient d'une ancienne expression signifiant « œil du jour »."},{"family":"Liliacées","facts":["Les tulipes naissent d'un bulbe, une réserve d'énergie cachée sous terre.","Beaucoup d'espèces sauvages viennent d'Asie centrale ; elles étaient très aimées dans l'Empire ottoman.","Même coupées, leurs tiges continuent de s'allonger."],"wow":"Dans la Hollande du XVIIe siècle, certains bulbes rares ont atteint des prix énormes : c'est la célèbre « tulipomanie »."},{"family":"Astéracées","facts":["Jeune, il suit le soleil d'est en ouest, puis la nuit se retourne vers l'est.","Adulte, il cesse de le suivre et reste en général tourné vers l'est.","Chaque graine naît d'une des nombreuses petites fleurs au centre du capitule."],"wow":"Les graines sont disposées en spirales, souvent selon des nombres liés à la suite de Fibonacci."},{"family":"Lamiacées","facts":["Elle est parente de la menthe, du basilic, de la sauge et du romarin.","Son parfum vient d'huiles aromatiques, produites surtout par de minuscules glandes sur les fleurs et les feuilles.","Elle aime le soleil et les sols qui ne retiennent pas trop d'eau."],"wow":"Ses fleurs sont très visitées par les abeilles et d'autres pollinisateurs."},{"family":"Rosacées","facts":["Pour la botanique, les « épines » du rosier sont des aiguillons : des pointes issues de l'extérieur de la tige.","Les roses sauvages n'ont souvent que cinq pétales.","Le cynorhodon, la « baie » rouge du rosier, renferme ses vrais fruits."],"wow":"Les pommes, les poires, les fraises et les cerises sont de la même famille que les roses."},{"family":"Campanulacées","facts":["Le nom Campanula signifie « petite cloche ».","Il en existe des centaines d'espèces, des petites plantes de rocaille aux grandes fleurs des prés.","La forme de la fleur accueille les abeilles et d'autres petits pollinisateurs."],"wow":"La raiponce (Campanula rapunculus) rappelle le nom de l'héroïne du conte Raiponce."},{"family":"Cactacées","facts":["Leurs épines sont des feuilles transformées.","Chez beaucoup de cactus, c'est la tige verte qui fait la photosynthèse et garde l'eau.","Beaucoup ouvrent leurs pores la nuit, quand il fait plus frais, pour perdre moins d'eau."],"wow":"Presque tous les cactus sont originaires des Amériques."},{"family":"Rosacées","facts":["La partie rouge et sucrée est le réceptacle de la fleur, devenu charnu.","Les vrais fruits sont les petits points à la surface, appelés akènes.","Beaucoup de fraisiers font des stolons : de longues tiges qui créent de nouveaux plants."],"wow":"Ce qu'on appelle la fraise est, pour la botanique, un « faux fruit »."},{"family":"Rosacées","facts":["Cerisiers, amandiers et pêchers appartiennent au genre Prunus.","Beaucoup fleurissent avant d'avoir leurs feuilles : on voit très bien les fleurs.","Les cernes du tronc racontent la croissance d'un arbre, surtout là où les saisons sont bien marquées."],"wow":"Au Japon, admirer les cerisiers en fleur est une tradition appelée hanami."},{"family":"Astéracées","facts":["La « fleur » jaune est un capitule formé d'une foule de petites fleurs.","La boule duveteuse est l'ensemble des fruits, chacun avec une graine et un petit parachute.","On l'appelle aussi dent-de-lion, à cause du bord dentelé de ses feuilles."],"wow":"Chaque parachute crée au-dessus de lui un petit tourbillon d'air qui l'aide à rester en vol."},{"family":"Solanacées","facts":["Pour la botanique, la tomate est un fruit, plus précisément une baie.","Ses ancêtres sauvages viennent d'Amérique du Sud ; elle a longtemps été cultivée au Mexique.","Elle est parente de la pomme de terre, du poivron et de l'aubergine."],"wow":"Elle est arrivée en Europe au XVIe siècle. Son nom italien, « pomme d'or », évoque des fruits jaunes."},{"family":"Règne des champignons","facts":["Surprise : les champignons ne sont pas des plantes et ne font pas de photosynthèse.","Ce que l'on voit est le sporophore. Le reste vit caché en un réseau de filaments, le mycélium.","Beaucoup de champignons s'allient aux racines des plantes et échangent des nutriments."],"wow":"Par leur parenté, les champignons sont plus proches des animaux que des plantes."},{"family":"Apiacées","facts":["La partie orange que l'on connaît est surtout la racine, pleine de réserves.","Elle est en général bisannuelle : la première année elle stocke de l'énergie, la seconde elle fleurit.","Ses petites fleurs forment des ombrelles."],"wow":"Les premières carottes cultivées étaient surtout violettes ou jaunes ; les orange se sont imposées plus tard."},{"family":"Boraginacées","facts":["La Petite Étoile est une fleur imaginaire de ton jardin. Dans la nature, la bourrache a des fleurs en étoile.","La bourrache a cinq pétales pointus, généralement bleus.","Ses feuilles et ses tiges sont couvertes de poils rêches."],"wow":"Ses fleurs peuvent s'ouvrir rosées puis devenir bleues. Les abeilles les adorent."}],"es":[{"family":"Asteráceas","facts":["Lo que parece una sola flor es un capítulo: muchísimas florecitas muy juntas.","Los «pétalos» blancos son flores con forma de lengüeta; el centro amarillo son diminutas flores tubulares.","La margarita se abre con la luz y suele cerrarse al anochecer."],"wow":"Su nombre inglés, daisy, viene de una antigua expresión que significa «ojo del día»."},{"family":"Liliáceas","facts":["Los tulipanes nacen de un bulbo, una reserva de energía escondida bajo tierra.","Muchas especies silvestres vienen de Asia Central; en el Imperio otomano eran muy queridos.","Incluso cortados, sus tallos siguen alargándose."],"wow":"En la Holanda del siglo XVII algunos bulbos raros alcanzaron precios altísimos: la famosa «tulipomanía»."},{"family":"Asteráceas","facts":["De joven sigue al sol de este a oeste y por la noche vuelve a girarse hacia el este.","De adulto deja de seguirlo y normalmente se queda mirando al este.","Cada semilla nace de una de las muchas florecitas del centro del capítulo."],"wow":"Las semillas forman espirales, a menudo en números relacionados con la sucesión de Fibonacci."},{"family":"Lamiáceas","facts":["Es pariente de la menta, la albahaca, la salvia y el romero.","Su aroma viene de aceites aromáticos, producidos sobre todo por diminutas glándulas en flores y hojas.","Le encantan el sol y los suelos que no retienen demasiada agua."],"wow":"A las abejas y otros polinizadores les encanta visitar sus flores."},{"family":"Rosáceas","facts":["Para la botánica, las «espinas» de la rosa son aguijones: salientes de la parte externa del tallo.","Las rosas silvestres suelen tener solo cinco pétalos.","El escaramujo, la «baya» roja del rosal, guarda sus verdaderos frutos."],"wow":"Las manzanas, peras, fresas y cerezas son de la misma familia que las rosas."},{"family":"Campanuláceas","facts":["El nombre Campanula significa «campanita».","Hay cientos de especies, desde plantitas de roca hasta flores altas de los prados.","La forma de la flor acoge a abejas y otros pequeños polinizadores."],"wow":"El rapónchigo (Campanula rapunculus) recuerda el nombre del cuento de Rapunzel."},{"family":"Cactáceas","facts":["Sus espinas son hojas transformadas.","En muchos cactus es el tallo verde el que hace la fotosíntesis y guarda el agua.","Muchos abren sus poros de noche, cuando hace más fresco, para perder menos agua."],"wow":"Casi todos los cactus son originarios de América."},{"family":"Rosáceas","facts":["La parte roja y dulce es el receptáculo de la flor, que se ha vuelto carnoso.","Los verdaderos frutos son los puntitos de la superficie, llamados aquenios.","Muchas fresas echan estolones: tallos largos que crean nuevas plantitas."],"wow":"Lo que llamamos fresa es, para la botánica, un «falso fruto»."},{"family":"Rosáceas","facts":["Cerezos, almendros y melocotoneros pertenecen al género Prunus.","Muchos florecen antes de echar las hojas: las flores se ven muy bien.","En los anillos del tronco se lee el crecimiento del árbol, sobre todo donde las estaciones son muy marcadas."],"wow":"En Japón, contemplar los cerezos en flor es una tradición llamada hanami."},{"family":"Asteráceas","facts":["La «flor» amarilla es un capítulo formado por muchísimas florecitas.","La bola de pelusa es el conjunto de frutos, cada uno con una semilla y un pequeño paracaídas.","Se llama diente de león por el borde dentado de sus hojas."],"wow":"Cada paracaídas crea sobre sí un pequeño remolino de aire que lo ayuda a seguir volando."},{"family":"Solanáceas","facts":["Para la botánica, el tomate es un fruto, en concreto una baya.","Sus antepasados silvestres vienen de Sudamérica; se cultivó durante mucho tiempo en México.","Es pariente de la patata, el pimiento y la berenjena."],"wow":"Llegó a Europa en el siglo XVI. Su nombre italiano, «manzana de oro», hace pensar en frutos amarillos."},{"family":"Reino de los hongos","facts":["Sorpresa: los hongos no son plantas y no hacen la fotosíntesis.","Lo que vemos es el cuerpo fructífero. El resto vive escondido en una red de filamentos, el micelio.","Muchos hongos se alían con las raíces de las plantas e intercambian nutrientes."],"wow":"Por parentesco, los hongos están más cerca de los animales que de las plantas."},{"family":"Apiáceas","facts":["La parte naranja que conocemos es sobre todo la raíz, llena de reservas.","Suele ser bienal: el primer año acumula energía y el segundo florece.","Sus florecitas forman sombrillas."],"wow":"Las primeras zanahorias cultivadas eran sobre todo moradas o amarillas; las naranjas se impusieron más tarde."},{"family":"Boragináceas","facts":["La Estrellita es una flor imaginaria de tu huerto. En la naturaleza, la borraja tiene flores en forma de estrella.","La borraja tiene cinco pétalos puntiagudos, normalmente azules.","Sus hojas y tallos están cubiertos de pelitos ásperos."],"wow":"Sus flores pueden abrirse rosadas y volverse azules. A las abejas les encantan."}],"de":[{"family":"Korbblütler","facts":["Was wie eine einzige Blüte aussieht, ist ein Köpfchen: viele winzige Blüten dicht beieinander.","Die weißen „Blütenblätter“ sind Zungenblüten, die gelbe Mitte besteht aus winzigen Röhrenblüten.","Das Gänseblümchen öffnet sich bei Licht und schließt sich abends meist wieder."],"wow":"Sein englischer Name daisy stammt von einem alten Ausdruck für „Auge des Tages“."},{"family":"Liliengewächse","facts":["Tulpen wachsen aus einer Zwiebel, einem unter der Erde versteckten Energiespeicher.","Viele Wildarten stammen aus Zentralasien; im Osmanischen Reich waren Tulpen sehr beliebt.","Selbst abgeschnitten wachsen ihre Stängel noch weiter."],"wow":"Im Holland des 17. Jahrhunderts erzielten seltene Zwiebeln enorme Preise: die berühmte „Tulpenmanie“."},{"family":"Korbblütler","facts":["Jung folgt sie der Sonne von Osten nach Westen und dreht sich nachts zurück nach Osten.","Ausgewachsen folgt sie ihr nicht mehr und bleibt meist nach Osten gerichtet.","Jeder Kern entsteht aus einer der vielen kleinen Blüten in der Mitte des Köpfchens."],"wow":"Die Kerne sind in Spiralen angeordnet, oft in Zahlen aus der Fibonacci-Folge."},{"family":"Lippenblütler","facts":["Er ist verwandt mit Minze, Basilikum, Salbei und Rosmarin.","Sein Duft stammt von ätherischen Ölen, vor allem aus winzigen Drüsen an Blüten und Blättern.","Er liebt Sonne und Böden, die nicht zu viel Wasser halten."],"wow":"Seine Blüten werden gern von Bienen und anderen Bestäubern besucht."},{"family":"Rosengewächse","facts":["Botanisch sind die „Dornen“ der Rose Stacheln: Auswüchse der äußeren Schicht des Stängels.","Wildrosen haben oft nur fünf Blütenblätter.","Die Hagebutte, die rote „Beere“ der Rose, enthält ihre eigentlichen Früchte."],"wow":"Äpfel, Birnen, Erdbeeren und Kirschen gehören zur selben Familie wie Rosen."},{"family":"Glockenblumengewächse","facts":["Der Name Campanula bedeutet „kleine Glocke“.","Es gibt Hunderte Arten, von winzigen Felspflanzen bis zu hohen Wiesenblumen.","Die Blütenform lädt Bienen und andere kleine Bestäuber ein."],"wow":"Die Rapunzel-Glockenblume (Campanula rapunculus) erinnert an das Märchen Rapunzel."},{"family":"Kakteengewächse","facts":["Ihre Dornen sind umgewandelte Blätter.","Bei vielen Kakteen betreibt der grüne Stamm Photosynthese und speichert Wasser.","Viele öffnen ihre Poren nachts, wenn es kühler ist, um weniger Wasser zu verlieren."],"wow":"Fast alle Kakteen stammen aus Amerika."},{"family":"Rosengewächse","facts":["Der rote, süße Teil ist der fleischig gewordene Blütenboden.","Die echten Früchte sind die Pünktchen auf der Oberfläche, Nüsschen genannt.","Viele Erdbeeren bilden Ausläufer: lange Triebe, aus denen neue Pflänzchen wachsen."],"wow":"Was wir Erdbeere nennen, ist botanisch eine „Scheinfrucht“."},{"family":"Rosengewächse","facts":["Kirsch-, Mandel- und Pfirsichbäume gehören zur Gattung Prunus.","Viele blühen, bevor die Blätter kommen: So sieht man die Blüten besonders gut.","Jahresringe erzählen vom Wachstum eines Baumes, besonders wo sich die Jahreszeiten deutlich unterscheiden."],"wow":"In Japan ist das Bewundern der Kirschblüte eine Tradition namens Hanami."},{"family":"Korbblütler","facts":["Die gelbe „Blüte“ ist ein Köpfchen aus sehr vielen kleinen Blüten.","Die Pusteblume ist die Gesamtheit der Früchte, jede mit einem Samen und einem kleinen Fallschirm.","Seinen Namen hat er von den gezähnten Blatträndern."],"wow":"Jeder Fallschirm erzeugt über sich einen kleinen Luftwirbel, der ihm hilft, in der Luft zu bleiben."},{"family":"Nachtschattengewächse","facts":["Botanisch ist die Tomate eine Frucht, genauer eine Beere.","Ihre wilden Vorfahren stammen aus Südamerika; in Mexiko wird sie seit Langem angebaut.","Sie ist mit Kartoffel, Paprika und Aubergine verwandt."],"wow":"Im 16. Jahrhundert kam sie nach Europa. Ihr italienischer Name „Goldapfel“ lässt an gelbe Früchte denken."},{"family":"Reich der Pilze","facts":["Überraschung: Pilze sind keine Pflanzen und betreiben keine Photosynthese.","Was wir sehen, ist der Fruchtkörper. Der Rest lebt verborgen als Fadengeflecht, das Myzel.","Viele Pilze verbünden sich mit Pflanzenwurzeln und tauschen Nährstoffe aus."],"wow":"Verwandtschaftlich stehen Pilze den Tieren näher als den Pflanzen."},{"family":"Doldenblütler","facts":["Der orange Teil, den wir kennen, ist vor allem die Wurzel voller Vorräte.","Sie ist meist zweijährig: Im ersten Jahr sammelt sie Energie, im zweiten blüht sie.","Ihre kleinen Blüten bilden Dolden."],"wow":"Die ersten angebauten Möhren waren meist violett oder gelb; orange setzten sich erst später durch."},{"family":"Raublattgewächse","facts":["Das Sternchen ist eine Fantasieblume deines Gartens. In der Natur hat Borretsch sternförmige Blüten.","Borretsch hat fünf spitze, meist blaue Blütenblätter.","Blätter und Stängel sind dicht mit rauen Härchen bedeckt."],"wow":"Seine Blüten können rosa aufgehen und dann blau werden. Bienen lieben sie."}],"zh":[{"family":"菊科","facts":["看起来像一朵花，其实是头状花序：许多小花紧紧挨在一起。","白色的“花瓣”是舌状花，黄色花心由细小的管状花组成。","雏菊见光张开，傍晚往往会合拢。"],"wow":"它的英文名 daisy 来自一个古老说法，意思是“白昼之眼”。"},{"family":"百合科","facts":["郁金香从鳞茎长出，那是藏在地下的能量仓库。","许多野生种来自中亚，在奥斯曼帝国深受喜爱。","即使被剪下来，花茎仍会继续伸长。"],"wow":"17世纪的荷兰，一些稀有鳞茎曾卖到天价，这就是著名的“郁金香热”。"},{"family":"菊科","facts":["幼嫩时它跟着太阳从东转向西，夜里又转回东方。","成熟后就不再追着太阳，通常一直朝向东方。","每一粒种子都来自花盘中央众多小花中的一朵。"],"wow":"种子排成螺旋形，螺旋数目常与斐波那契数列有关。"},{"family":"唇形科","facts":["它是薄荷、罗勒、鼠尾草和迷迭香的亲戚。","香气来自芳香精油，主要由花和叶上的微小腺体产生。","它喜欢阳光，喜欢不太积水的土壤。"],"wow":"它的花很受蜜蜂和其他传粉者欢迎。"},{"family":"蔷薇科","facts":["在植物学上，玫瑰的“刺”是皮刺，由茎的外层长出。","野生蔷薇常常只有五片花瓣。","蔷薇果这个红色“浆果”里面装着真正的果实。"],"wow":"苹果、梨、草莓和樱桃都和玫瑰同属一个科。"},{"family":"桔梗科","facts":["属名 Campanula 的意思是“小铃铛”。","它有几百个种类，从矮小的岩生植物到草地上的高个子花。","花的形状很适合蜜蜂和其他小型传粉者。"],"wow":"有一种匍匐风铃草（Campanula rapunculus），让人想起童话《长发公主》里 Rapunzel 的名字。"},{"family":"仙人掌科","facts":["它的刺是变态的叶子。","许多仙人掌靠绿色的茎进行光合作用并储水。","许多仙人掌在凉爽的夜里打开气孔，以减少水分流失。"],"wow":"几乎所有仙人掌都原产于美洲。"},{"family":"蔷薇科","facts":["红色香甜的部分是膨大多肉的花托。","真正的果实是表面的小点，叫作瘦果。","许多草莓会长出匍匐茎，繁殖出新的小苗。"],"wow":"我们说的草莓，在植物学上是一种“假果”。"},{"family":"蔷薇科","facts":["樱、扁桃和桃都属于李属（Prunus）。","很多种类先开花后长叶，花朵格外醒目。","树干的年轮记录着树的生长，在四季分明的地方尤其清楚。"],"wow":"在日本，赏樱是一项叫作“花见”的传统。"},{"family":"菊科","facts":["黄色的“花”是由许多小花组成的头状花序。","毛茸茸的小球是果实的集合，每个都带着一粒种子和一把小降落伞。","它的英文名意为“狮子的牙齿”，来自锯齿状的叶缘。"],"wow":"每把小伞上方会形成一个小气旋，帮助它停留在空中。"},{"family":"茄科","facts":["在植物学上，番茄是果实，确切地说是浆果。","它的野生祖先来自南美洲，在墨西哥有悠久的栽培历史。","它是马铃薯、甜椒和茄子的亲戚。"],"wow":"它在16世纪传到欧洲。意大利语名字意为“金苹果”，让人联想到黄色的果实。"},{"family":"真菌界","facts":["惊喜：蘑菇不是植物，也不进行光合作用。","我们看到的是子实体，其余部分是藏起来的菌丝网络，叫菌丝体。","许多真菌与植物根系结成伙伴，互相交换养分。"],"wow":"论亲缘关系，真菌离动物比离植物更近。"},{"family":"伞形科","facts":["我们熟悉的橙色部分主要是储满养分的根。","它通常是二年生植物：第一年积蓄能量，第二年开花。","它的小花组成伞状花序。"],"wow":"最早栽培的胡萝卜多为紫色或黄色，橙色品种后来才流行起来。"},{"family":"紫草科","facts":["小星花是你园子里想象出来的花。自然界中，琉璃苣开着星形的花。","琉璃苣有五片尖尖的花瓣，通常是蓝色的。","它的叶和茎长满粗毛。"],"wow":"它的花初开时可能偏粉，之后变蓝。蜜蜂非常喜欢。"}]};

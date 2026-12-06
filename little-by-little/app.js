@@ -257,10 +257,11 @@ function allItems() {
 // full=false: aggiunge solo ciò che manca. full=true: ridistribuisce da oggi in poi.
 // Il giorno in corso non si tocca: si ricalcola sempre da domani.
 // Eccezioni: un'attività appena creata (newId) e un giorno che non era mai stato programmato.
+let clearBusyManual=false;   // quando crei un impegno che occupa i giorni, via anche le attività messe a mano
 function buildPlan(full,newId=null) {
   const today=dateKey(new Date());
   if(full) {
-    Object.keys(data.plan).filter(k=>k>today).forEach(k=>{
+    Object.keys(data.plan).filter(k=>k>today || (k===today && busyDay(k))).forEach(k=>{
       // restano quelle spostate a mano, a meno che ora si sovrappongano a un impegno
       const date=parseDate(k);
       const clash=x=>{
@@ -269,7 +270,7 @@ function buildPlan(full,newId=null) {
         return busyIntervals(date,[]).concat(quietSlots().map(q=>[toMin(q.from),toMin(q.to)])).some(([c,d])=>a<d && b>c);
       };
       const removed=new Set(mergePlanAndLogs(k).filter(x=>x.status==="pending" && !isGrouped(k,"a:"+x.id) &&
-        (!x.moved || (!x.manual && (clash(x) || busyDay(k))))).map(x=>x.id));
+        (!x.moved || (!x.manual && (clash(x) || busyDay(k))) || (clearBusyManual && busyDay(k)))).map(x=>x.id));
       data.plan[k]=data.plan[k].filter(x=>!removed.has(x.id));
       if(data.logs[k]) data.logs[k]=data.logs[k].filter(x=>!removed.has(x.id));
     });
@@ -1290,17 +1291,41 @@ function anticipate(from,id,done,minutes=0) {
 /* --------------------------------------------------
    RACCOLTO DEL MESE
 -------------------------------------------------- */
-let pieAll=false;
-function setPiePeriod(all) { pieAll=all; renderExtraPie(); playSound("tap"); }
+let statRange="month";   // month · year · all
+function rangeBounds(range=statRange) {
+  if(typeof range==="object") return range;
+  const y=currentMonth.getFullYear(), m=currentMonth.getMonth();
+  if(range==="all") return {from:firstDay(),to:dateKey(new Date())};
+  return range==="year" ? {from:`${y}-01-01`,to:`${y}-12-31`} : {from:dateKey(new Date(y,m,1)),to:dateKey(new Date(y,m+1,0))};
+}
+const inRange=(key,range=statRange)=>{ const b=rangeBounds(range); return key>=b.from && key<=b.to; };
+function rangeKeys(range=statRange) {
+  const b=rangeBounds(range), out=[];
+  for(let d=parseDate(b.from); dateKey(d)<=b.to; d=addDays(d,1)) out.push(dateKey(d));
+  return out;
+}
+function rangeLabel(range=statRange) {
+  if(range==="all") return "Da quando usi l'app";
+  return range==="year" ? String(currentMonth.getFullYear()) : currentMonth.toLocaleDateString(locale(),{month:"long",year:"numeric"});
+}
+function setRange(range) { statRange=range; renderStats(); playSound("tap"); }
+function updateRangeButtons() { document.querySelectorAll("#rangeToggle button").forEach(b=>b.classList.toggle("active",b.dataset.range===statRange)); }
 function renderStats() {
   const y=currentMonth.getFullYear(), m=currentMonth.getMonth();
-  el("statsMonth").textContent=currentMonth.toLocaleDateString(locale(),{month:"long",year:"numeric"});
+  el("statsMonth").textContent=rangeLabel(); updateRangeButtons();
   const total=new Date(y,m+1,0).getDate();
   const perDay=[], extraDay=[], counts={}, extraCounts={}, moodCounts={};
+  let totalBeans=0, totalExtra=0;
 
   for(let d=1;d<=total;d++) {
     const key=dateKey(new Date(y,m,d)), beans=beansOf(key), extras=shownExtras(key).filter(isDone);
     perDay.push(beans.length); extraDay.push(extras.length);
+  }
+  let daysActive=0;
+  for(const key of rangeKeys()) {
+    const beans=beansOf(key), extras=shownExtras(key).filter(isDone);
+    if(beans.length || extras.length) daysActive++;
+    totalBeans+=beans.length; totalExtra+=extras.length;
     beans.forEach(b=>{
       const v=view(b), id=b.activityId||"a:"+nameKey(v.name);
       if(!isHidden(id)) (counts[id] ||= {...v,count:0,group:id}).count++;
@@ -1312,9 +1337,9 @@ function renderStats() {
     if(data.moods[key]) moodCounts[data.moods[key]]=(moodCounts[data.moods[key]]||0)+1;
   }
   const sum=list=>list.reduce((a,b)=>a+b,0);
-  el("statBeans").textContent=sum(perDay);
-  el("statExtra").textContent=sum(extraDay);
-  el("statDays").textContent=perDay.filter((n,i)=>n || extraDay[i]).length;
+  el("statBeans").textContent=totalBeans;
+  el("statExtra").textContent=totalExtra;
+  el("statDays").textContent=daysActive;
   el("statActivities").textContent=Object.keys(counts).length+Object.keys(extraCounts).length;
 
   const peak=Math.max(1,...perDay.map((n,i)=>n+extraDay[i]));
@@ -1336,7 +1361,7 @@ function renderStats() {
     || `<p class="small">Il tuo raccolto apparirà qui quando inizierai a completare le attività 🌱</p>`;
   el("statsExtraBars").innerHTML=bars(Object.values(extraCounts),x=>x.count,
       x=>`${x.count}${x.minutes?`<small>${hours(x.minutes)}</small>`:""}`,x=>catById(x.category).color)
-    || `<p class="small">In questo mese non ci sono attività extra fatte.</p>`;
+    || `<p class="small">In questo periodo non ci sono attività extra fatte.</p>`;
 
   const top=Math.max(1,...Object.values(moodCounts));
   el("statsMood").innerHTML = Object.keys(moodCounts).length ? moods.map(mo=>{
@@ -1370,17 +1395,15 @@ function donutHTML(slices,center,sub,text) {
       <b>${pct(s.value)}</b><small>${text(s.value)}</small></li>`).join("")}</ul></div>`;
 }
 function renderExtraPie() {
-  const month=dateKey(currentMonth).slice(0,7), minutes={};
-  let untimed=0;
-  Object.entries(data.spontaneous).filter(([k])=>pieAll || k.startsWith(month)).forEach(([,list])=>list.filter(isDone).forEach(s=>{
+  const minutes={}; let untimed=0;
+  Object.entries(data.spontaneous).filter(([k])=>inRange(k)).forEach(([,list])=>list.filter(isDone).forEach(s=>{
     const id=catById(s.category).id;
     if(s.duration) minutes[id]=(minutes[id]||0)+s.duration; else untimed++;
   }));
   const slices=Object.keys(minutes).map(id=>({name:catById(id).name,color:catById(id).color,value:minutes[id]}))
     .sort((a,b)=>b.value-a.value);
   const total=slices.reduce((a,s)=>a+s.value,0);
-  el("pieMonthButton").classList.toggle("active",!pieAll); el("pieAllButton").classList.toggle("active",pieAll);
-  el("pieExtraPeriod").textContent=pieAll?"Da quando usi l'app":currentMonth.toLocaleDateString(locale(),{month:"long",year:"numeric"});
+  el("pieExtraPeriod").textContent=rangeLabel();
   el("pieExtra").innerHTML=(donutHTML(slices,hours(total),"di tempo extra",hours)
     || `<p class="small">La torta apparirà quando segnerai un'attività extra con il suo tempo.</p>`)
     +(untimed?`<p class="small">${untimed===1?"1 attività non ha":untimed+" attività non hanno"} un tempo stimato e non compare nella torta. Puoi aggiungerlo con "Modifica".</p>`:"");
@@ -1390,10 +1413,13 @@ function firstDay() {
   return [data.since||today,...Object.keys(data.spontaneous),...Object.keys(data.logs),today]
     .filter(k=>k<=today).sort()[0];
 }
-function allTime() {   // somma di tutto il tempo registrato, dal primo giorno a oggi
+function allTime() {   // tempo registrato nel periodo scelto, solo nei giorni in cui hai segnato qualcosa
   const today=dateKey(new Date()), t={fixed:0,activities:0,extra:0,travel:0,days:0};
-  for(let d=parseDate(firstDay()); dateKey(d)<=today; d=addDays(d,1)) {
-    const key=dateKey(d), list=fixedFor(d), beans=mergePlanAndLogs(key).filter(x=>x.status==="done"), extras=extrasOn(key).filter(isDone);
+  for(const key of rangeKeys()) {
+    if(key>today) break;
+    const d=parseDate(key), beans=mergePlanAndLogs(key).filter(x=>x.status==="done"), extras=extrasOn(key).filter(isDone);
+    if(!beans.length && !extras.length && !(data.fixedDone[key]||[]).length && !data.moods[key]) continue;
+    const list=fixedFor(d);
     t.days++;
     const shared=sharedOn(key,dayItems(key,beans,extras));
     const add=(ref,kind,min,way)=>{ if(!shared.noTime.has(ref)) t[kind]+=min; if(!shared.noTravel.has(ref)) t.travel+=way; };
@@ -1404,16 +1430,19 @@ function allTime() {   // somma di tutto il tempo registrato, dal primo giorno a
   return t;
 }
 function renderGlobalPie() {
-  const t=allTime(), avg=v=>v/t.days;
-  const used=avg(t.fixed+t.activities+t.extra+t.travel);
+  const t=allTime(), note=el("pieGlobalNote");
+  if(!t.days) { el("pieGlobal").innerHTML=`<p class="small">Qui comparirà la tua giornata media appena segnerai qualcosa come fatto.</p>`; note.innerHTML=""; return; }
+  const avg=v=>v/t.days, used=avg(t.fixed+t.activities+t.extra+t.travel);
   const slices=[
     {name:"Impegni obbligatori",color:"#3f6f8f",value:avg(t.fixed)},
     {name:"Attività da coltivare",color:"#4f8a63",value:avg(t.activities)},
     {name:"Attività extra",color:"#e2a63d",value:avg(t.extra)},
     {name:"Spostamenti",color:"#c96f63",value:avg(t.travel)},
-    {name:"Tempo libero (non registrato)",color:"#d9d6c8",value:Math.max(0,availableOn(dateKey(new Date()))-used)}];
+    {name:"Tempo libero o non segnato",color:"#d9d6c8",value:Math.max(0,availableOn(dateKey(new Date()))-used)}];
   el("pieGlobal").innerHTML=donutHTML(slices,hours(Math.round(used)),"registrate al giorno",v=>hours(Math.round(v))+" al giorno");
-  el("pieGlobalNote").textContent=`Media di ${t.days===1?"1 giorno":t.days+" giorni"} (dal ${parseDate(firstDay()).toLocaleDateString(locale())} a oggi), senza contare il tempo per dormire e mangiare. Gli impegni obbligatori contano come svolti secondo il loro orario; attività da coltivare ed extra solo se segnate come fatte.`;
+  note.innerHTML=`<p><b>${escapeHTML(rangeLabel())}</b></p><p>${t.days===1?"Media di 1 giorno con qualcosa di registrato.":`Media di ${t.days} giorni con qualcosa di registrato.`}</p>
+    <p>Sono esclusi il sonno e le fasce senza attività che hai impostato in «Il tuo ritmo»: il tempo disponibile è quello in cui sei in piedi.</p>
+    <p>Il grigio è tempo libero oppure tempo che non hai segnato: attività da coltivare ed extra contano solo se segnate come fatte, e gli spostamenti solo se hai scritto i minuti di viaggio.</p>`;
 }
 
 /* ---- grafico dell'umore: tutti i gattini ---- */
@@ -1421,6 +1450,7 @@ const moodScore=emoji=>{ const i=moods.findIndex(m=>m.emoji===emoji); return i<0
 function renderMoodChart() {
   const days=Object.keys(data.moods).filter(k=>moodScore(data.moods[k])).sort();
   const box=el("moodChart");
+  const inPeriod=days.filter(k=>inRange(k));
   if(!days.length) { box.innerHTML=`<p class="small">Scegli la faccina di oggi e comincerà il tuo grafico.</p>`; el("moodTotals").innerHTML=""; return; }
   const STEP=54, ROW=48, W=days.length*STEP+12, H=ROW*5+30;
   const x=i=>6+i*STEP+STEP/2, y=s=>(5-s)*ROW+ROW/2;
@@ -1439,20 +1469,20 @@ function renderMoodChart() {
     <div class="moodScroll"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${grid}<path d="${line}" class="moodLine"/>${cats}</svg></div></div>`;
   const scroll=box.querySelector(".moodScroll");
   scroll.scrollLeft=keep ?? scroll.scrollWidth;
-  el("moodTotals").innerHTML=`<p class="small">Giornate registrate finora: ${days.length}</p><div class="moodTotals">${moods.map(m=>
-    `<div><img src="${ICONS[m.icon]}" alt="${m.label}"><b>${days.filter(k=>data.moods[k]===m.emoji).length}</b></div>`).join("")}</div>`;
+  el("moodTotals").innerHTML=`<p class="small">Giornate registrate nel periodo: ${inPeriod.length}</p><div class="moodTotals">${moods.map(m=>
+    `<div><img src="${ICONS[m.icon]}" alt="${m.label}"><b>${inPeriod.filter(k=>data.moods[k]===m.emoji).length}</b></div>`).join("")}</div>`;
 }
 function scrollMoodToEnd() { const s=document.querySelector(".moodScroll"); if(s) s.scrollLeft=s.scrollWidth; }
 
 /* ---- best & worst ---- */
 const mean=list=>list.reduce((a,b)=>a+b,0)/list.length;
 const MIN_SAMPLES=3;
-function groupStats() {
+function groupStats(range=statRange) {
   const groups={}, today=dateKey(new Date());
   const get=(id,name,icon)=>groups[id] ||= {id,name,icon,days:new Set(),values:{}};
   const days=new Set([...Object.keys(data.logs),...Object.keys(data.spontaneous),...Object.keys(data.fixedDone)]);
   days.forEach(key=>{
-    if(key>today) return;
+    if(key>today || !inRange(key,range)) return;
     beansOf(key).forEach(b=>{ const v=view(b); get(b.activityId||"a:"+nameKey(v.name),v.name,v).days.add(key); });
     shownExtras(key).filter(isDone).forEach(s=>get("e:"+nameKey(s.name),s.name,s).days.add(key));
     (data.fixedDone[key]||[]).forEach(id=>{
@@ -1460,16 +1490,17 @@ function groupStats() {
       if(f) get("f:"+nameKey(f.name),f.name,null).days.add(key);
     });
   });
-  Object.values(data.ratings).forEach(r=>{
+  Object.values(data.ratings).filter(r=>inRange(r.date,range)).forEach(r=>{
     const g=groups[r.group];
     if(g) Object.entries(r.values).forEach(([m,v])=>(g.values[m] ||= []).push(v));
   });
   return Object.values(groups);
 }
-function insights() {
-  const all=Object.values(data.moods).map(moodScore).filter(Boolean);
+function insights(range=statRange) {
+  const moodKeys=Object.keys(data.moods).filter(k=>inRange(k,range) && moodScore(data.moods[k]));
+  const all=moodKeys.map(k=>moodScore(data.moods[k]));
   const base=all.length?mean(all):3;
-  const results=groupStats().map(g=>{
+  const results=groupStats(range).map(g=>{
     const moodDays=[...g.days].sort().filter(k=>moodScore(data.moods[k]));
     const scores=moodDays.map(k=>moodScore(data.moods[k]));
     const avg=id=>(g.values[id]?.length>=MIN_SAMPLES ? mean(g.values[id]) : null);
@@ -1487,36 +1518,137 @@ function insights() {
     const notes=[];
     if(money!==null && money>=70) notes.push(`«${g.name}» è tra le cose in cui spendi di più.`);
     if(energy!==null && energy>=75 && wb!==null && wb>=70) notes.push(`«${g.name}» è faticosa ma ti fa bene: lasciale un po' di riposo intorno.`);
-    return {...g,score:parts.length?mean(parts):null,mood,wb,stress,samples:g.days.size,good,bad,notes};
+    const others=moodKeys.filter(k=>!g.days.has(k)).map(k=>moodScore(data.moods[k]));
+    const moodOut=others.length>=MIN_SAMPLES?mean(others):null;
+    return {...g,score:parts.length?mean(parts):null,mood,moodOut,wb,stress,samples:g.days.size,good,bad,notes};
   });
   const scored=results.filter(r=>r.score!==null);
   const best=scored.filter(r=>r.score>=60 && !r.bad.length).sort((a,b)=>b.score-a.score).slice(0,3);
   const worst=scored.filter(r=>r.score<=45 || r.bad.length).sort((a,b)=>a.score-b.score).slice(0,3);
-  return {best,worst,notes:results.flatMap(r=>r.notes),results};
+  // andamento dell'umore: seconda metà del periodo contro la prima
+  let trend=null;
+  if(moodKeys.length>=6) {
+    const sorted=[...moodKeys].sort(), half=Math.floor(sorted.length/2);
+    const diff=mean(sorted.slice(half).map(k=>moodScore(data.moods[k])))-mean(sorted.slice(0,half).map(k=>moodScore(data.moods[k])));
+    trend=diff>=.3?"up":diff<=-.3?"down":"flat";
+  }
+  return {best,worst,notes:results.flatMap(r=>r.notes),results,trend,moodDays:moodKeys.length};
 }
 function renderInsights() {
   const r=insights();
   const card=(x,kind)=>{
     const text=(kind==="best"?x.good:x.bad)[0] || (kind==="best"
-      ? `Con «${x.name}» le tue giornate e valutazioni sono tra le più serene.`
-      : `Con «${x.name}» le giornate e le valutazioni sono un po' più faticose.`);
+      ? `Sembrerebbe che con «${x.name}» le tue giornate e valutazioni siano tra le più serene.`
+      : `Sembrerebbe che con «${x.name}» le giornate e le valutazioni siano un po' più faticose.`);
     return `<div class="insight ${kind}"><div class="activityEmoji">${x.icon?iconHTML(x.icon):`<img class="ico" src="${friendIcon()}" alt="">`}</div>
       <div><b translate="no">${escapeHTML(x.name)}</b><p>${escapeHTML(text)}</p>
+      ${x.mood!==null&&x.moodOut!==null?`<p class="small">${x.mood>x.moodOut+.2?"Nei giorni in cui la fai l'umore è più alto":x.mood<x.moodOut-.2?"Nei giorni in cui la fai l'umore è più basso":"Nei giorni in cui la fai l'umore è simile agli altri"}: ${x.mood.toFixed(1)} contro ${x.moodOut.toFixed(1)} su 5.</p>`:""}
       <small>${[x.samples===1?"fatta in 1 giorno":`fatta in ${x.samples} giorni`,x.wb!==null?`benessere ${Math.round(x.wb)}`:"",x.stress!==null?`stress ${Math.round(x.stress)}`:""].filter(Boolean).join(" · ")}</small></div></div>`;
   };
+  const names=list=>list.map(x=>x.name).join(", ");
+  el("insightSummary").innerHTML=[
+    r.best.length?`Sembrerebbe che le tue giornate migliori ruotino attorno a «${escapeHTML(names(r.best))}».`:"",
+    r.worst.length?`Sembrerebbe che «${escapeHTML(names(r.worst))}» sia ciò che ti pesa di più in questo periodo.`:"",
+    r.trend==="up"?"Sembrerebbe che il tuo umore stia salendo rispetto all'inizio del periodo.":r.trend==="down"?"Sembrerebbe che il tuo umore sia un po' sceso rispetto all'inizio del periodo: magari concediti qualcosa di dolce.":r.trend==="flat"?"Sembrerebbe che il tuo umore si mantenga stabile nel periodo.":""
+  ].filter(Boolean).map(t=>`<p class="notice">${t}</p>`).join("");
   el("insightBest").innerHTML=r.best.map(x=>card(x,"best")).join("")||`<p class="small">Non ho ancora abbastanza indizi.</p>`;
   el("insightWorst").innerHTML=r.worst.map(x=>card(x,"worst")).join("")||`<p class="small">Niente che pesi, per quello che vedo finora.</p>`;
   el("insightNotes").innerHTML=r.notes.slice(0,3).map(t=>`<p class="notice">${escapeHTML(t)}</p>`).join("");
 }
 function catThought() {   // un pensiero al giorno, preso dalle statistiche
-  const r=insights();
+  const r=insights("all");
   const list=r.best.flatMap(x=>x.good.slice(0,1)).concat(r.worst.flatMap(x=>x.bad.slice(0,1)),r.notes);
   return list.length ? list[Math.floor(Date.now()/86400000)%list.length] : "";
 }
 
+/* ---- panoramica ogni tre mesi (e a capodanno) ---- */
+const periodStartKey=d=>`${d.getFullYear()}-${String(Math.floor(d.getMonth()/3)*3+1).padStart(2,"0")}-01`;
+function periodReport(from,to) {
+  const today=dateKey(new Date()), end=to>today?today:to, range={from,to:end};
+  const keys=[]; for(let d=parseDate(from); dateKey(d)<=end; d=addDays(d,1)) keys.push(dateKey(d));
+  const counts={}, extra={count:0,minutes:0}; let beans=0, active=0;
+  keys.forEach(key=>{
+    const b=beansOf(key), ex=shownExtras(key).filter(isDone);
+    if(b.length||ex.length) active++;
+    beans+=b.length; extra.count+=ex.length; extra.minutes+=ex.reduce((a,x)=>a+(x.duration||0),0);
+    b.forEach(x=>{ const v=view(x), id=x.activityId||"a:"+nameKey(v.name); if(!isHidden(id)) (counts[id] ||= {name:v.name,count:0}).count++; });
+  });
+  const moodKeys=Object.keys(data.moods).filter(k=>moodScore(data.moods[k])), inP=moodKeys.filter(k=>k>=from&&k<=end);
+  const mood=inP.length>=3?mean(inP.map(k=>moodScore(data.moods[k]))):null;
+  const moodAll=moodKeys.length>=6?mean(moodKeys.map(k=>moodScore(data.moods[k]))):null;
+  const first=firstDay(), totalKeys=Math.max(1,Math.round((parseDate(today)-parseDate(first))/864e5)+1);
+  let activeAll=0; for(let d=parseDate(first); dateKey(d)<=today; d=addDays(d,1)) { const k=dateKey(d); if(beansOf(k).length||shownExtras(k).some(isDone)) activeAll++; }
+  const ratings=Object.values(data.ratings).filter(r=>r.date>=from&&r.date<=end);
+  const avg=m=>{ const v=ratings.map(r=>r.values[m]).filter(v=>v!==undefined); return v.length>=3?mean(v):null; };
+  // l'attività saltata più spesso
+  const skipped={}; allItems().filter(x=>x.activityId && !x.replaced && x.date>=from && x.date<=end && (x.date<today||x.status!=="pending")).forEach(x=>{
+    const a=activityById(x.activityId); if(!a||isHidden(a.id)) return; const o=skipped[a.id] ||= {name:a.name,total:0,done:0}; o.total++; if(x.status==="done") o.done++; });
+  const often=Object.values(skipped).filter(o=>o.total>=4 && o.done/o.total<=.4).sort((a,b)=>a.done/a.total-b.done/b.total)[0];
+  const ins=insights(range);
+  return {days:keys.length,active,beans,extra,top:Object.values(counts).sort((a,b)=>b.count-a.count)[0],mood,moodAll,
+    rate:keys.length?active/keys.length:0,rateAll:activeAll/totalKeys,wb:avg("benessere"),stress:avg("stress"),often,best:ins.best[0],worst:ins.worst[0]};
+}
+function overviewLines(r) {
+  const out=[];
+  if(r.active<3) return ["In questo periodo non ho ancora abbastanza dati per dirti qualcosa: continua a segnare quello che fai e la prossima panoramica sarà più ricca."];
+  out.push(`In questo periodo hai completato ${r.beans} ${r.beans===1?"attività":"attività"} in ${r.active} giorni su ${r.days}.`);
+  if(r.extra.count) out.push(r.extra.minutes?`Hai anche fatto ${r.extra.count} attività extra, per ${hours(r.extra.minutes)} in tutto.`:`Hai anche fatto ${r.extra.count} attività extra.`);
+  if(r.top) out.push(`Quella che hai coltivato di più è «${r.top.name}» (${r.top.count} volte).`);
+  if(r.mood!==null) {
+    out.push(`Il tuo umore medio è stato ${r.mood.toFixed(1)} su 5.`);
+    if(r.moodAll!==null) out.push(r.mood>=r.moodAll+.25?`È più alto della tua media da quando usi l'app (${r.moodAll.toFixed(1)}).`:r.mood<=r.moodAll-.25?`È un po' più basso della tua media da quando usi l'app (${r.moodAll.toFixed(1)}).`:`È in linea con la tua media da quando usi l'app (${r.moodAll.toFixed(1)}).`);
+  }
+  const p=v=>Math.round(v*100);
+  out.push(r.rate>=r.rateAll+.08?`Sei più costante del solito: nel ${p(r.rate)}% dei giorni hai fatto qualcosa, contro il ${p(r.rateAll)}% da quando usi l'app.`
+    :r.rate<=r.rateAll-.08?`È stato un periodo più calmo del solito: nel ${p(r.rate)}% dei giorni hai fatto qualcosa, contro il ${p(r.rateAll)}% da quando usi l'app.`:"");
+  if(r.wb!==null) out.push(r.stress!==null?`Nelle valutazioni, il tuo benessere medio è ${Math.round(r.wb)} su 100 e lo stress ${Math.round(r.stress)} su 100.`:`Nelle valutazioni, il tuo benessere medio è ${Math.round(r.wb)} su 100.`);
+  if(r.best) out.push(`Sembrerebbe che «${r.best.name}» ti faccia bene.`);
+  if(r.worst) out.push(`Sembrerebbe che «${r.worst.name}» ti pesi un po': magari concediti più respiro intorno.`);
+  if(r.often) out.push(`Ti capita di saltare spesso «${r.often.name}»: forse puoi alleggerirla o spostarla.`);
+  out.push(r.mood===null?"Continua a scegliere la faccina di ogni giorno: mi aiuta a capire come stai.":r.mood>=4?"Nel complesso sembra un periodo sereno: continua così, un passetto alla volta.":r.mood<=2.5?"Nel complesso è stato un periodo faticoso: ricordati di essere gentile con te e di chiedere una mano quando serve.":"Nel complesso è stato un periodo con alti e bassi, ed è del tutto normale. Ci sei, e questo conta.");
+  return out.filter(Boolean);
+}
+function openOverview(kind,from,to) {
+  const r=periodReport(from,to), month=d=>d.toLocaleDateString(locale(),{month:"long"});
+  const f=parseDate(from), t=parseDate(to>dateKey(new Date())?dateKey(new Date()):to);
+  const title=kind==="year"?`Panoramica del ${f.getFullYear()}`:kind==="quarter"?"Panoramica degli ultimi tre mesi":"Panoramica fino a oggi";
+  const period=kind==="year"?String(f.getFullYear()):`${month(f)} – ${month(t)} ${t.getFullYear()}`;
+  const face=r.mood===null?friendIcon():ICONS[moods[Math.max(0,Math.min(4,5-Math.round(r.mood)))].icon];
+  el("overviewBody").innerHTML=`<div class="overviewHead"><img src="${friendIcon()}" alt=""><div><h2>${title}</h2><small translate="no">${escapeHTML(period)}</small></div></div>
+    <p class="notice">${escapeHTML(say(data.userName?`${data.userName}, guarda quanta strada hai fatto!`:"Guarda quanta strada hai fatto!"))}</p>
+    ${r.active>=3?`<div class="statsGrid overviewStats">
+      <div class="statBox"><div class="statNumber">${r.beans}</div><div class="statLabel">Fagiolini raccolti</div></div>
+      <div class="statBox"><div class="statNumber">${r.active}</div><div class="statLabel">Giorni attivi</div></div>
+      <div class="statBox"><div class="statNumber">${r.extra.count}</div><div class="statLabel">Attività extra</div></div>
+      <div class="statBox"><div class="statNumber">${r.mood===null?"–":`<img class="ico" src="${face}" alt="">`}</div><div class="statLabel">Umore medio</div></div></div>`:""}
+    ${overviewLines(r).map(x=>`<p>${escapeHTML(x)}</p>`).join("")}`;
+  el("overviewDialog").showModal(); el("overviewDialog").scrollTop=0; playSound("done");
+}
+function lastQuarter() {
+  const now=new Date(), start=new Date(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);
+  const from=new Date(start.getFullYear(),start.getMonth()-3,1);
+  return {from:dateKey(from),to:dateKey(addDays(start,-1)),january:start.getMonth()===0};
+}
+function checkOverview() {
+  const key=periodStartKey(new Date());
+  if(data.overviewSeen===key || document.hidden || touring() || document.querySelector("dialog[open]")) return;
+  const q=lastQuarter();
+  data.overviewSeen=key; saveData();
+  if(q.january) {   // a capodanno: l'anno appena finito
+    const y=Number(q.to.slice(0,4)), from=`${y}-01-01`>firstDay()?`${y}-01-01`:firstDay();
+    if(periodReport(from,q.to).active>=3) openOverview("year",from,q.to);
+  } else if(q.to>=firstDay() && periodReport(q.from>firstDay()?q.from:firstDay(),q.to).active>=3) openOverview("quarter",q.from>firstDay()?q.from:firstDay(),q.to);
+}
+function showOverviewNow(kind) {
+  const today=dateKey(new Date());
+  if(kind==="year") openOverview("year",`${currentMonth.getFullYear()}-01-01`>firstDay()?`${currentMonth.getFullYear()}-01-01`:firstDay(),`${currentMonth.getFullYear()}-12-31`);
+  else { const q=lastQuarter(); openOverview("quarter",q.from>firstDay()?q.from:firstDay(),q.to<firstDay()?today:q.to); }
+}
+setTimeout(checkOverview,2500); document.addEventListener("visibilitychange",()=>setTimeout(checkOverview,1500));
+
 /* ---- le barrette nel tempo ---- */
 function renderTrends() {
-  const all=Object.values(data.ratings).filter(r=>Object.keys(r.values).length);
+  const all=Object.values(data.ratings).filter(r=>Object.keys(r.values).length && inRange(r.date));
   if(!all.length) {
     el("trends").innerHTML=`<p class="small">Quando completi un'attività puoi muovere le barrette "Com'è andata?". Qui vedrai come cambiano nel tempo.</p>`;
     return;
@@ -1847,7 +1979,26 @@ function chooseFriend(id) {
   data.friend=id; saveData(); renderAll(); renderFriends(); playSound("meow");
   showChatter(say(voiceOf().hello));
 }
+function setUserName(value) { data.userName=value.trim(); saveData(); }
+function setupSettings() {   // ogni voce delle impostazioni diventa una tendina
+  const dialog=el("settingsDialog"); if(dialog.dataset.ready) return; dialog.dataset.ready="1";
+  let body=null;
+  [...dialog.children].forEach(n=>{
+    if(n.matches(".closeX") || n.tagName==="H2") return;
+    if(n.tagName==="H3") {
+      const sec=document.createElement("section"); sec.className="setSec collapsed";
+      body=document.createElement("div"); body.className="setBody";
+      n.tabIndex=0; n.setAttribute("role","button"); n.setAttribute("aria-expanded","false");
+      dialog.insertBefore(sec,n); sec.append(n,body);
+    } else if(body) body.append(n);
+  });
+}
+function toggleSetting(sec) { sec.classList.toggle("collapsed"); sec.firstElementChild.setAttribute("aria-expanded",String(!sec.classList.contains("collapsed"))); }
+document.addEventListener("click",e=>{ const head=e.target.closest?.(".setSec > h3"); if(head) toggleSetting(head.parentElement); });
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ") && e.target.matches?.(".setSec > h3")) { e.preventDefault(); toggleSetting(e.target.parentElement); } });
 function openSettings() {
+  setupSettings();
+  el("settingsName").value=data.userName||""; el("aboutCat").src=ICONS.cat06;
   renderFriends();
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
@@ -1883,7 +2034,8 @@ const SWEET=[
   ()=>voiceOf().lines[0],
   ()=>voiceOf().lines[1],
   ()=>voiceOf().lines[2],
-  ()=>"Quando sorridi il tuo musino si illumina",
+  ()=>say("Quando sorridi il tuo musino si illumina"),
+  ()=>data.userName?say(`Come stai oggi, ${data.userName}?`):"",
   ()=>say("Che fortuna averti con me!"),
   ()=>"Ricordati che il benessere nasce da un equilibrio fra mente, corpo e spirito",
   ()=>"È il momento di qualche coccola e un abbraccio!"+(isCat()?" Prrrr":""),
@@ -2880,7 +3032,7 @@ function saveTodo() {
   const replan=!!(entry.busy || old?.busy);
   if(old) { ["end","busy","color","folder"].forEach(k=>delete old[k]); Object.assign(old,entry); } else data.todos.push(entry);
   el("todoDialog").close(); saveData();
-  if(replan) showPlanMessage(buildPlan(true));
+  if(replan) { clearBusyManual=!!entry.busy; try { showPlanMessage(buildPlan(true)); } finally { clearBusyManual=false; } }
   renderAll(); playSound("save");
   if(when && "Notification" in window && Notification.permission==="default") {
     try { Notification.requestPermission(); } catch(e) {}
@@ -3343,7 +3495,7 @@ function openEvent() {
 // le lineette continue del calendario: a ognuna la sua riga, così non si spezzano
 function eventLanes() {
   const ends=[];
-  return data.todos.filter(t=>isLong(t) && !t.done).sort((a,b)=>a.date.localeCompare(b.date)||b.end.localeCompare(a.end)).map(t=>{
+  return data.todos.filter(t=>isLong(t)).sort((a,b)=>a.date.localeCompare(b.date)||b.end.localeCompare(a.end)).map(t=>{
     let lane=ends.findIndex(end=>end<t.date);
     if(lane<0) lane=ends.length;
     ends[lane]=t.end;
@@ -3366,8 +3518,8 @@ function spansHTML(lanes,date) {
       while(weekIndex(date)+days<7 && date.getDate()+days<=last.getDate() && dateKey(addDays(date,days))<=t.end) days++;
       label=true;
     }
-    html+=`<i class="span ${key===t.date?"first":""} ${key===t.end?"lastDay":""}" style="background:${escapeHTML(t.color||EVENT_COLORS[0])}">
-      ${first?`<b style="--days:${days}" translate="no">${escapeHTML(t.title)}</b>`:""}</i>`;
+    html+=`<i class="span ${key===t.date?"first":""} ${key===t.end?"lastDay":""} ${t.done?"doneSpan":""}" style="background:${escapeHTML(t.color||EVENT_COLORS[0])}">
+      ${first?`<b style="--days:${days}" translate="no">${t.done?"✓ ":""}${escapeHTML(t.title)}</b>`:""}</i>`;
   }
   return {html:`<div class="spans">${html}</div>`,label};
 }
@@ -3650,16 +3802,33 @@ function renderActivityChart() {
     const value=Math.round(mean(list.map(r=>r.values[id]).filter(v=>v!==undefined)));
     return {value,color,label:SHORT_METRIC[id],title:`${label}: ${value}`};
   });
-  const [,label,color]=used.find(m=>m[0]===chartMetric);
-  const times=list.filter(r=>r.values[chartMetric]!==undefined).map(r=>{
-    const d=parseDate(r.date);
-    return {value:r.values[chartMetric],color,label:`${d.getDate()}/${d.getMonth()+1}`,title:`${shortDay(r.date)}: ${r.values[chartMetric]}`};
-  });
   box.innerHTML=`<h3>Le medie</h3><p class="small">Da 0, per niente, a 100, tantissimo.</p>${columnsHTML(averages,true)}
-    <h3>Volta per volta</h3>
-    <div class="metricChips">${used.map(([id,name,c])=>`<button class="${id===chartMetric?"on":""}" style="--c:${c}" aria-pressed="${id===chartMetric}" onclick="pickMetric('${id}')"><i></i>${name}</button>`).join("")}</div>
-    <p class="small">${label}</p>${columnsHTML(times,false)}`;
-  const scroller=box.querySelectorAll(".columns")[1]; if(scroller) scroller.scrollLeft=scroller.scrollWidth;
+    <h3>Cosa dicono le statistiche</h3>${activityComments(chartChoice).map(t=>`<p class="notice">${t}</p>`).join("")}`;
+}
+function activityComments(id) {
+  const g=chartGroups().get(id), name=escapeHTML(g.name), list=g.list, out=[];
+  const avg=m=>{ const v=list.map(r=>r.values[m]).filter(v=>v!==undefined); return v.length>=2?mean(v):null; };
+  const wb=avg("benessere"), stress=avg("stress"), energy=avg("energie");
+  if(wb!==null && wb>=65) out.push(`In base alle statistiche, praticare «${name}» sembrerebbe farti bene: il benessere medio è ${Math.round(wb)} su 100.`);
+  if(stress!==null && stress>=60) out.push(`In base alle statistiche, «${name}» sembrerebbe stressarti un po': lo stress medio è ${Math.round(stress)} su 100.`);
+  if(energy!==null && wb!==null && energy>=70 && wb<=45) out.push(`Sembrerebbe che «${name}» ti richieda molte energie e ti restituisca poco.`);
+  const st=insights("all").results.find(x=>x.id===id);
+  if(st && st.mood!==null && st.moodOut!==null) {
+    if(st.mood>=st.moodOut+.3) out.push(`Sembrerebbe che nei giorni in cui fai «${name}» il tuo umore sia più alto del solito.`);
+    else if(st.mood<=st.moodOut-.3) out.push(`Sembrerebbe che nei giorni in cui fai «${name}» il tuo umore sia più basso del solito.`);
+  }
+  if(!String(id).startsWith("e:")) {
+    const today=dateKey(new Date()), from=dateKey(addDays(new Date(),-56));
+    const items=allItems().filter(x=>x.activityId===id && !x.replaced && x.date>=from && x.date<=today && (x.date<today || x.status!=="pending"));
+    const done=items.filter(x=>x.status==="done").length;
+    if(items.length>=4) {
+      const rate=done/items.length;
+      out.push(rate>=.8?`Sei molto costante con «${name}»: ne hai fatte ${done} su ${items.length} nelle ultime settimane.`
+        :rate<=.4?`Ti capita spesso di saltare «${name}»: ne hai fatte ${done} su ${items.length}. Forse conviene spostarla in un momento più comodo o alleggerirla.`
+        :`Con «${name}» vai a corrente alternata: ne hai fatte ${done} su ${items.length}. Va benissimo, ogni passetto conta.`);
+    }
+  }
+  return out.length?out:[`Servono ancora qualche valutazione e qualche giornata per dirti qualcosa su «${name}».`];
 }
 el("rateSearch").addEventListener("focus",()=>{ renderRateNames(); showRateList(true); });
 el("rateSearch").addEventListener("input",()=>{ renderRateNames(); showRateList(true); });
@@ -3929,7 +4098,7 @@ function freeHTML(free) {
     const list=free.filter(t=>t.folder===f.id);
     return `<div class="todoFolder" data-drop="${escapeHTML(f.id)}"><details data-folder="${escapeHTML(f.id)}" ${openFolders.has(f.id)?"open":""}
         ontoggle="this.open?openFolders.add(this.dataset.folder):openFolders.delete(this.dataset.folder)">
-      <summary><span aria-hidden="true">📁</span> <b translate="no">${escapeHTML(f.name)}</b> <span class="small">${list.length}</span></summary>
+      <summary><b translate="no">${escapeHTML(f.name)}</b> <span class="small">${list.length}</span></summary>
       ${list.map(todoHTML).join("")||`<p class="small">La cartella è vuota.</p>`}
       <button class="secondary wide" onclick="addInFolder('${f.id}')">＋ Aggiungi qui</button></details>
       ${moreMenu("folder:"+f.id,`<button class="secondary" onclick="renameFolder('${f.id}')">Rinomina</button>
@@ -4274,7 +4443,7 @@ function renderNotes() {
     const mine=list.filter(n=>n.folder===f.id);
     return `<div class="todoFolder" data-drop="${escapeHTML(f.id)}"><details data-folder="${escapeHTML(f.id)}" ${openFolders.has(f.id)?"open":""}
         ontoggle="this.open?openFolders.add(this.dataset.folder):openFolders.delete(this.dataset.folder)">
-      <summary><span aria-hidden="true">📁</span> <b translate="no">${escapeHTML(f.name)}</b> <span class="small">${mine.length}</span></summary>
+      <summary><b translate="no">${escapeHTML(f.name)}</b> <span class="small">${mine.length}</span></summary>
       ${mine.map(noteCardHTML).join("")||`<p class="small">La cartella è vuota.</p>`}
       <button class="secondary wide" onclick="openNote(null,'${f.id}')">＋ Aggiungi qui</button></details>
       ${moreMenu("nf:"+f.id,`<button class="secondary" onclick="renameNoteFolder('${f.id}')">Rinomina</button>
@@ -4283,8 +4452,8 @@ function renderNotes() {
   const loose=list.filter(n=>!noteFolderOf(n.folder));
   el("noteList").innerHTML=(list.length||folders?`${folders}<div class="looseZone" data-drop="">${data.noteFolders.length?`<p class="small looseHint">Fuori dalle cartelle: trascina qui per toglierla.</p>`:""}${loose.map(noteCardHTML).join("")}</div>
     ${data.noteFolders.length&&list.length?`<p class="small">Tieni premuto ⠿ e trascina dentro o fuori da una cartella.</p>`:""}`
-    :`<p class="small">Non ci sono ancora note. Scrivi la prima! ✍️</p>`)
-    +`<button class="secondary wide" onclick="newNoteFolder()">📁 Nuova cartella</button>`;
+    :`<p class="small">Non ci sono ancora note. Scrivi la prima!</p>`)
+    +`<button class="secondary wide" onclick="newNoteFolder()">Nuova cartella</button>`;
 }
 function newNoteFolder() {
   const name=(prompt("Come si chiama la nuova cartella?")||"").trim(); if(!name) return;
@@ -4519,6 +4688,7 @@ function renderAll() {
 
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
 function migrate() {
+  if(!data.overviewSeen) data.overviewSeen=periodStartKey(new Date());   // la prima panoramica arriva al prossimo cambio di trimestre
   data.todoFolders ||= []; data.veil=!!data.veil;
   data.notes ||= []; data.noteFolders ||= []; data.fixedSkipped ||= {}; data.fixedTimes ||= {};
   // "non fatto" automatico solo da quando arriva questa novità: il passato resta com'era
@@ -5461,6 +5631,81 @@ Eccomi! Un piccolo pio per te.|Here I am! A little peep for you.
 Anche uscire dal guscio richiede un po' di coraggio.|Even leaving the shell takes a little courage.
 Pio! Oggi mi sento leggero come una piuma.|Peep! Today I feel light as a feather.
 Si comincia sempre da piccoli: ce la facciamo.|We always start small: we can do it.
+Mese in corso|Current month
+Anno in corso|Current year
+Tutto|All
+In questo periodo|In this period
+In questo periodo non ci sono attività extra fatte.|There are no extra activities done in this period.
+Qui comparirà la tua giornata media appena segnerai qualcosa come fatto.|Your average day will appear here as soon as you mark something as done.
+Tempo libero o non segnato|Free time or not logged
+Media di 1 giorno con qualcosa di registrato.|Average over 1 day with something logged.
+Media di ¤ giorni con qualcosa di registrato.|Average over ¤ days with something logged.
+Sono esclusi il sonno e le fasce senza attività che hai impostato in «Il tuo ritmo»: il tempo disponibile è quello in cui sei in piedi.|Sleep and the no-activity slots you set in "Your rhythm" are excluded: the available time is the time you are up and about.
+Il grigio è tempo libero oppure tempo che non hai segnato: attività da coltivare ed extra contano solo se segnate come fatte, e gli spostamenti solo se hai scritto i minuti di viaggio.|Grey is free time or time you haven't logged: activities to cultivate and extras only count if marked as done, and travel only if you wrote the travel minutes.
+Sembrerebbe che le tue giornate migliori ruotino attorno a «¤».|It seems your best days revolve around "¤".
+Sembrerebbe che «¤» sia ciò che ti pesa di più in questo periodo.|It seems "¤" is what weighs on you most in this period.
+Sembrerebbe che il tuo umore stia salendo rispetto all'inizio del periodo.|It seems your mood is rising compared to the start of the period.
+Sembrerebbe che il tuo umore sia un po' sceso rispetto all'inizio del periodo: magari concediti qualcosa di dolce.|It seems your mood has dipped a little since the start of the period: maybe treat yourself to something sweet.
+Sembrerebbe che il tuo umore si mantenga stabile nel periodo.|It seems your mood has stayed steady over the period.
+Sembrerebbe che con «¤» le tue giornate e valutazioni siano tra le più serene.|It seems that with "¤" your days and ratings are among the most serene.
+Sembrerebbe che con «¤» le giornate e le valutazioni siano un po' più faticose.|It seems that with "¤" days and ratings are a little harder.
+Nei giorni in cui la fai l'umore è più alto: ¤ contro ¤ su 5.|On the days you do it your mood is higher: ¤ versus ¤ out of 5.
+Nei giorni in cui la fai l'umore è più basso: ¤ contro ¤ su 5.|On the days you do it your mood is lower: ¤ versus ¤ out of 5.
+Nei giorni in cui la fai l'umore è simile agli altri: ¤ contro ¤ su 5.|On the days you do it your mood is similar to other days: ¤ versus ¤ out of 5.
+Cosa dicono le statistiche|What the statistics say
+In base alle statistiche, praticare «¤» sembrerebbe farti bene: il benessere medio è ¤ su 100.|Based on the statistics, practising "¤" seems to do you good: the average wellbeing is ¤ out of 100.
+In base alle statistiche, «¤» sembrerebbe stressarti un po': lo stress medio è ¤ su 100.|Based on the statistics, "¤" seems to stress you a little: the average stress is ¤ out of 100.
+Sembrerebbe che «¤» ti richieda molte energie e ti restituisca poco.|It seems "¤" takes a lot of energy and gives little back.
+Sembrerebbe che nei giorni in cui fai «¤» il tuo umore sia più alto del solito.|It seems that on the days you do "¤" your mood is higher than usual.
+Sembrerebbe che nei giorni in cui fai «¤» il tuo umore sia più basso del solito.|It seems that on the days you do "¤" your mood is lower than usual.
+Sei molto costante con «¤»: ne hai fatte ¤ su ¤ nelle ultime settimane.|You are very consistent with "¤": you did ¤ out of ¤ in the last few weeks.
+Ti capita spesso di saltare «¤»: ne hai fatte ¤ su ¤. Forse conviene spostarla in un momento più comodo o alleggerirla.|You often skip "¤": you did ¤ out of ¤. Maybe move it to a more convenient time or lighten it.
+Con «¤» vai a corrente alternata: ne hai fatte ¤ su ¤. Va benissimo, ogni passetto conta.|With "¤" you go on and off: you did ¤ out of ¤. That's perfectly fine, every little step counts.
+Servono ancora qualche valutazione e qualche giornata per dirti qualcosa su «¤».|I still need a few ratings and a few days to tell you something about "¤".
+Il tuo nome|Your name
+Se vuoi, ogni tanto il tuo amico ti chiamerà per nome.|If you like, your friend will sometimes call you by name.
+Come stai oggi, ¤?|How are you today, ¤?
+Informazioni sull'app|About the app
+Come nasce Little by little?|How was Little by little born?
+Miao! Vuoi sapere come nasce questa app? Beh, è una storia semplice e un po' curiosa:|Meow! Do you want to know how this app was born? Well, it's a simple and slightly curious story:
+Io sono Mare, una ragazza che cerca di coltivare nella sua vita mille cose diverse. Durante i miei studi in università mi sono accorta che mi stavo dimenticando di prendermi cura di altre parti di me che reputo importanti. Così mi sono chiesta: ma è possibile che non riesca davvero a trovare il tempo per fare tutto quello che vorrei? Perché poi mi accorgevo che nell'arco di una giornata tanto tempo si sprecava tra un fare e l'altro...|I am Mare, a girl who tries to cultivate a thousand different things in her life. During my university studies I realised I was forgetting to take care of other parts of me that I consider important. So I asked myself: is it really possible that I can't find the time to do everything I would like? Because I then noticed that over the course of a day a lot of time was wasted between one thing and the next...
+Ecco così che nasce Little by little! La risposta di cui avevo bisogno. Una piccola app gentile che ti aiuta a organizzarti in maniera efficace, ti tiene compagnia e ti ricorda di prenderti cura di tutti i tuoi sogni! L'ho trovata molto utile e per questo ho desiderato condividerla.|And so Little by little was born! The answer I needed. A small, kind app that helps you organise yourself effectively, keeps you company and reminds you to take care of all your dreams! I found it very useful and that's why I wanted to share it.
+La creazione è totalmente amatoriale: se noti qualche difetto scrivimi e provvederò a sistemarla!|It was made entirely as a hobby: if you notice any flaw, write to me and I'll fix it!
+Un abbraccio e in bocca al lupo per tutte le tue avventure!|A hug and good luck with all your adventures!
+La tua panoramica|Your overview
+Ogni tre mesi, e a capodanno per tutto l'anno, il tuo amico ti racconta com'è andata. Qui puoi rileggerla quando vuoi.|Every three months, and on New Year's Day for the whole year, your friend tells you how it went. Here you can read it again whenever you like.
+Ultimi tre mesi|Last three months
+Quest'anno|This year
+GRAZIE!|THANKS!
+Nuova cartella|New folder
+Non ci sono ancora note. Scrivi la prima!|There are no notes yet. Write the first one!
+Panoramica del ¤|Overview of ¤
+Panoramica degli ultimi tre mesi|Overview of the last three months
+Panoramica fino a oggi|Overview up to today
+Guarda quanta strada hai fatto!|Look how far you've come!
+¤, guarda quanta strada hai fatto!|¤, look how far you've come!
+Umore medio|Average mood
+In questo periodo non ho ancora abbastanza dati per dirti qualcosa: continua a segnare quello che fai e la prossima panoramica sarà più ricca.|In this period I don't have enough data yet to tell you anything: keep logging what you do and the next overview will be richer.
+In questo periodo hai completato ¤ attività in ¤ giorni su ¤.|In this period you completed ¤ activities in ¤ days out of ¤.
+Hai anche fatto ¤ attività extra, per ¤ in tutto.|You also did ¤ extra activities, ¤ in total.
+Hai anche fatto ¤ attività extra.|You also did ¤ extra activities.
+Quella che hai coltivato di più è «¤» (¤ volte).|The one you cultivated most is "¤" (¤ times).
+Il tuo umore medio è stato ¤ su 5.|Your average mood was ¤ out of 5.
+È più alto della tua media da quando usi l'app (¤).|It's higher than your average since you started using the app (¤).
+È un po' più basso della tua media da quando usi l'app (¤).|It's a little lower than your average since you started using the app (¤).
+È in linea con la tua media da quando usi l'app (¤).|It's in line with your average since you started using the app (¤).
+Sei più costante del solito: nel ¤% dei giorni hai fatto qualcosa, contro il ¤% da quando usi l'app.|You are more consistent than usual: on ¤% of days you did something, versus ¤% since you started using the app.
+È stato un periodo più calmo del solito: nel ¤% dei giorni hai fatto qualcosa, contro il ¤% da quando usi l'app.|It was a calmer period than usual: on ¤% of days you did something, versus ¤% since you started using the app.
+Nelle valutazioni, il tuo benessere medio è ¤ su 100 e lo stress ¤ su 100.|In the ratings, your average wellbeing is ¤ out of 100 and stress ¤ out of 100.
+Nelle valutazioni, il tuo benessere medio è ¤ su 100.|In the ratings, your average wellbeing is ¤ out of 100.
+Sembrerebbe che «¤» ti faccia bene.|It seems "¤" does you good.
+Sembrerebbe che «¤» ti pesi un po': magari concediti più respiro intorno.|It seems "¤" weighs on you a bit: maybe give yourself more breathing room around it.
+Ti capita di saltare spesso «¤»: forse puoi alleggerirla o spostarla.|You often skip "¤": maybe you can lighten it or move it.
+Continua a scegliere la faccina di ogni giorno: mi aiuta a capire come stai.|Keep choosing the face of each day: it helps me understand how you are.
+Nel complesso sembra un periodo sereno: continua così, un passetto alla volta.|Overall it seems a serene period: keep going, one little step at a time.
+Nel complesso è stato un periodo faticoso: ricordati di essere gentile con te e di chiedere una mano quando serve.|Overall it was a tiring period: remember to be kind to yourself and to ask for a hand when you need it.
+Nel complesso è stato un periodo con alti e bassi, ed è del tutto normale. Ci sei, e questo conta.|Overall it was a period with ups and downs, which is perfectly normal. You're here, and that counts.
+Giornate registrate nel periodo: ¤|Days logged in the period: ¤
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

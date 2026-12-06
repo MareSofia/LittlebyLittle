@@ -384,6 +384,7 @@
 <section class="view" id="statsView">
   <div class="card">
     <h2>Il tuo raccolto</h2>
+    <div class="toggle rangeToggle" id="rangeToggle"><button data-range="month" onclick="setRange('month')">Mese in corso</button><button data-range="year" onclick="setRange('year')">Anno in corso</button><button data-range="all" onclick="setRange('all')">Tutto</button></div>
     <p class="small" id="statsMonth"></p>
     <div class="statsGrid">
       <div class="statBox">
@@ -438,14 +439,13 @@
   </div>
 
   <div class="card">
-    <h2>Le attività extra del mese</h2>
+    <h2>Attività extra</h2>
     
     <div id="statsExtraBars"></div>
   </div>
 
   <div class="card">
     <h2>Tempo extra per categoria</h2>
-    <div class="toggle"><button id="pieMonthButton" onclick="setPiePeriod(false)">Mese scelto</button><button id="pieAllButton" onclick="setPiePeriod(true)">Da sempre</button></div>
     <p class="small pieTitle" id="pieExtraPeriod"></p>
     <div id="pieExtra"></div>
     <button class="secondary wide" onclick="openCategories()">Modifica categorie</button>
@@ -455,7 +455,7 @@
     <h2>Tutto il tuo tempo</h2>
     <p class="small">Com'è fatta, in media, una tua giornata.</p>
     <div id="pieGlobal"></div>
-    <p class="small" id="pieGlobalNote"></p>
+    <div class="small" id="pieGlobalNote"></div>
   </div>
 
   <div class="card">
@@ -463,13 +463,14 @@
     <p class="small">Scorri per rivedere le faccine del passato.</p>
     <div id="moodChart"></div>
     <div id="moodTotals"></div>
-    <h3 style="margin-top:16px">Nel mese scelto</h3>
+    <h3 style="margin-top:16px">In questo periodo</h3>
     <div id="statsMood"></div>
   </div>
 
   <div class="card">
     <h2>Best e worst</h2>
     <p class="small">Il tuo amico confronta le faccine del giorno e le barrette (servono almeno 3 indizi). Sono coincidenze nei tuoi dati: non vuol dire per forza che la causa sia l'attività.</p>
+    <div id="insightSummary"></div>
     <h3 class="bestTitle">Best: ti fanno stare bene</h3>
     <div id="insightBest"></div>
     <h3 class="worstTitle">Worst: da tenere d'occhio</h3>
@@ -483,6 +484,12 @@
   </div>
 
 
+
+  <div class="card">
+    <h2>La tua panoramica</h2>
+    <p class="small">Ogni tre mesi, e a capodanno per tutto l'anno, il tuo amico ti racconta com'è andata. Qui puoi rileggerla quando vuoi.</p>
+    <div class="groupButtons"><button class="secondary" onclick="showOverviewNow('quarter')">Ultimi tre mesi</button><button class="secondary" onclick="showOverviewNow('year')">Quest'anno</button></div>
+  </div>
 
   <div class="card">
     <h2>I tuoi dati</h2>
@@ -620,6 +627,12 @@
 <dialog id="photoDialog" onclick="this.close()"><img id="photoLarge" alt="Foto ingrandita"><p class="small">Tocca per chiudere</p></dialog>
 <div id="watering" role="status" hidden onclick="this.hidden=true"></div>
 
+<dialog id="overviewDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('overviewDialog').close()">×</button>
+  <div id="overviewBody"></div>
+  <button class="primary wide" onclick="document.getElementById('overviewDialog').close()">GRAZIE!</button>
+</dialog>
+
 <dialog id="settingsDialog">
   <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('settingsDialog').close()">×</button>
   <h2>Impostazioni</h2>
@@ -631,6 +644,9 @@
     <button class="secondary" lang="es" data-lang="es" onclick="setLanguage('es')">Español</button>
     <button class="secondary" lang="de" data-lang="de" onclick="setLanguage('de')">Deutsch</button>
     <button class="secondary" lang="zh-CN" data-lang="zh" onclick="setLanguage('zh')">中文（普通话）</button></div>
+  <h3>Il tuo nome</h3>
+  <p class="small">Se vuoi, ogni tanto il tuo amico ti chiamerà per nome.</p>
+  <input id="settingsName" maxlength="30" autocomplete="off" placeholder="Il tuo nome" aria-label="Il tuo nome" oninput="setUserName(this.value)">
   <h3>Musica e suoni</h3>
   <div class="soundRow"><button class="secondary" id="musicButton" onclick="toggleMusic()">Musica</button>
     <button class="secondary" id="soundButton" onclick="toggleSound()">Suoni</button></div>
@@ -674,14 +690,23 @@
   <button class="primary wide" onclick="exportBackup()">SALVA BACKUP</button>
   <button class="secondary wide" onclick="document.getElementById('backupFile2').click()">Ripristina da un backup</button>
   <input type="file" id="backupFile2" accept=".json,application/json" hidden onchange="importBackup(this)">
+  <h3>Feedback</h3>
   <div id="feedbackBox">
-    <h3>Feedback</h3>
     <p class="small">Cosa ti piace? Cosa cambieresti? Mi piacerebbe tanto saperlo.</p>
     <textarea id="feedbackText" rows="4" maxlength="1500" aria-label="Il tuo feedback" placeholder="Scrivi qui..." oninput="feedbackStatus('')"></textarea>
     <button class="primary wide" onclick="sendFeedback()">Invia con la tua email</button>
     <button class="secondary wide" onclick="copyFeedback()">Copia il messaggio</button>
     <p class="small" id="feedbackStatus" role="status"></p>
     <p class="small">Puoi anche scrivere a <b class="selectable">sofi.mare.miao@gmail.com</b></p>
+  </div>
+  <h3>Informazioni sull'app</h3>
+  <div class="aboutBox">
+    <div class="aboutHead"><img id="aboutCat" alt=""><h4>Come nasce Little by little?</h4></div>
+    <p>Miao! Vuoi sapere come nasce questa app? Beh, è una storia semplice e un po' curiosa:</p>
+    <p>Io sono Mare, una ragazza che cerca di coltivare nella sua vita mille cose diverse. Durante i miei studi in università mi sono accorta che mi stavo dimenticando di prendermi cura di altre parti di me che reputo importanti. Così mi sono chiesta: ma è possibile che non riesca davvero a trovare il tempo per fare tutto quello che vorrei? Perché poi mi accorgevo che nell'arco di una giornata tanto tempo si sprecava tra un fare e l'altro...</p>
+    <p>Ecco così che nasce Little by little! La risposta di cui avevo bisogno. Una piccola app gentile che ti aiuta a organizzarti in maniera efficace, ti tiene compagnia e ti ricorda di prenderti cura di tutti i tuoi sogni! L'ho trovata molto utile e per questo ho desiderato condividerla.</p>
+    <p>La creazione è totalmente amatoriale: se noti qualche difetto scrivimi e provvederò a sistemarla!</p>
+    <p>Un abbraccio e in bocca al lupo per tutte le tue avventure!</p>
   </div>
 </dialog>
 

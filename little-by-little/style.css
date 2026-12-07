@@ -1344,3 +1344,7 @@ body.touring #historyBar{display:none}
 .overviewHead{display:flex;align-items:center;gap:12px;margin-bottom:8px}.overviewHead img{width:86px;height:86px;object-fit:contain;flex:none}.overviewHead h2{margin:0}
 .overviewStats{margin:10px 0}.overviewStats .ico{width:38px;height:38px}
 #overviewBody p{line-height:1.5}
+
+.miniFit{position:relative;display:inline-block;overflow:hidden}
+.miniFit img{position:absolute;max-width:none;height:auto}
+.exitToast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2f4a36;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)}

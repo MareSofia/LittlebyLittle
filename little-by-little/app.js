@@ -124,6 +124,13 @@ function iconHTML(item,cls="ico") {
   return ICONS[id] ? `<img class="${cls}" src="${ICONS[id]}" alt="">`
                    : `<span class="${cls} emo">${escapeHTML(item?.emoji||"🌱")}</span>`;
 }
+/* creaturina del calendario: tutte stesse dimensioni, appoggiate sulla stessa linea */
+function miniFit(item) {
+  const id=item?.icon, b=typeof ICON_BOX!=="undefined"&&ICON_BOX[id];
+  if(!ICONS[id]||!b) return iconHTML(item,"mini");
+  const k=1/Math.max(b[2]-b[0],b[3]-b[1]), cx=(b[0]+b[2])/2;
+  return `<span class="mini miniFit"><img src="${ICONS[id]}" alt="" style="width:${(k*100).toFixed(1)}%;left:${((0.5-k*cx)*100).toFixed(1)}%;top:${((1-k*b[3])*100).toFixed(1)}%"></span>`;
+}
 function view(item) {   // nome e icona aggiornati dell'attività
   const a=activityById(item.activityId);
   return {name:a?.name||item.name||"Attività", icon:a?.icon||item.icon, emoji:a?.emoji||item.emoji};
@@ -583,7 +590,7 @@ function renderCalendar() {
       cell.setAttribute("aria-expanded",key===openDay);
       const bottom = mood
         ? `<div class="beanCount">${beans.length?`${beans.length} ${iconHTML({icon:"base01"},"countIco")}`:""}</div>`
-        : `<div class="beanDots">${beans.slice(0,4).map(b=>`<span class="miniWrap" data-name="${escapeHTML(view(b).name)}">${iconHTML(view(b),"mini")}</span>`).join("")}${beans.length>4?`<span>+${beans.length-4}</span>`:""}</div>`;
+        : `<div class="beanDots">${beans.slice(0,4).map(b=>`<span class="miniWrap" data-name="${escapeHTML(view(b).name)}">${miniFit(view(b))}</span>`).join("")}${beans.length>4?`<span>+${beans.length-4}</span>`:""}</div>`;
       const notes=todosOn(key).filter(t=>!t.done && !isLong(t)), spans=spansHTML(lanes,date);
       if(spans.label) cell.classList.add("hasLabel");
       cell.innerHTML=`<span class="dayNumber">${n}</span>${notes.length?`<span class="todoMark" title="Cose da fare">${notes.length}</span>`:""}${data.fixedSkipped[key]?.length?`<span class="skipMark" title="Impegno saltato"></span>`:""}${spans.html}
@@ -5706,6 +5713,7 @@ Nel complesso sembra un periodo sereno: continua così, un passetto alla volta.|
 Nel complesso è stato un periodo faticoso: ricordati di essere gentile con te e di chiedere una mano quando serve.|Overall it was a tiring period: remember to be kind to yourself and to ask for a hand when you need it.
 Nel complesso è stato un periodo con alti e bassi, ed è del tutto normale. Ci sei, e questo conta.|Overall it was a period with ups and downs, which is perfectly normal. You're here, and that counts.
 Giornate registrate nel periodo: ¤|Days logged in the period: ¤
+Premi ancora indietro per uscire|Press back again to exit
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};
@@ -5911,3 +5919,27 @@ firstQuestion();
 setInterval(checkReminders,30000);
 setTimeout(checkReminders,1500);
 document.getElementById("headerIcon").src=ICONS.app01;
+
+/* --------------------------------------------------
+   TASTO INDIETRO DEL TELEFONO
+   chiude la finestra aperta, poi torna alla schermata precedente;
+   dalla prima schermata serve un secondo "indietro" per uscire
+-------------------------------------------------- */
+(function setupPhoneBack(){
+  let armed=false, timer=null;
+  try{ history.replaceState({lbl:"base"},""); history.pushState({lbl:"app"},""); }catch(e){ return; }
+  window.addEventListener("popstate",()=>{
+    const open=[...document.querySelectorAll("dialog[open]")].pop();
+    if(open){ open.close(); history.pushState({lbl:"app"},""); return; }
+    if(viewTrail.length){ goBack(); history.pushState({lbl:"app"},""); return; }
+    if(currentView()!=="today"){ goView("today"); history.pushState({lbl:"app"},""); return; }
+    if(!armed){
+      armed=true; clearTimeout(timer); timer=setTimeout(()=>{armed=false;},2500);
+      history.pushState({lbl:"app"},"");
+      const t=document.createElement("div"); t.className="exitToast"; t.textContent="Premi ancora indietro per uscire"; t.setAttribute("translate","yes");
+      document.body.appendChild(t); setTimeout(()=>t.remove(),2200);
+      return;
+    }
+    history.back();
+  });
+})();

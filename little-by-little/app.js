@@ -505,7 +505,7 @@ function renderMoodPicker(containerId,key) {
 function setMood(key,emoji) {
   if(data.moods[key]===emoji) delete data.moods[key]; else data.moods[key]=emoji;
   playSound("mood");
-  saveData(); renderAll();
+  saveData(); renderAll(); if(data.moods[key]) tourDid("mood");
 }
 
 // ogni creaturina del giorno, toccata, dice in quale attività ti ha accompagnato
@@ -596,6 +596,7 @@ function renderCalendar() {
       cell.innerHTML=`<span class="dayNumber">${n}</span>${notes.length?`<span class="todoMark" title="Cose da fare">${notes.length}</span>`:""}${data.fixedSkipped[key]?.length?`<span class="skipMark" title="Impegno saltato"></span>`:""}${spans.html}
         <div class="fixedLines">${fixedFor(date).slice(0,3).map(f=>
           `<i style="background:${escapeHTML(f.color||"#e9e5d8")}" title="${escapeHTML(f.name)}"></i>`).join("")}</div>
+        ${marksOn(key).length?`<div class="markDots">${marksOn(key).slice(0,5).map(m=>m.kind==="birthday"?`<b class="bday" title="${escapeHTML(markName(m))}">🎂</b>`:`<i style="background:${escapeHTML(m.color)}" title="${escapeHTML(markName(m))}"></i>`).join("")}</div>`:""}
         ${moodHTML(mood,"bigMood")}${bottom}
         ${shownExtras(key).length?`<div class="extraDots" title="${shownExtras(key).length} attività extra">${shownExtras(key).slice(0,5).map(x=>
           `<i style="background:${escapeHTML(catById(x.category).color)}"></i>`).join("")}</div>`:""}`;
@@ -613,6 +614,103 @@ function renderCalendar() {
     }
   }
   if(document.getElementById("dayDrawer")) renderDayDrawer(openDay);
+}
+/* --------------------------------------------------
+   BOLLINI COLORATI E COMPLEANNI SUL CALENDARIO
+-------------------------------------------------- */
+const MARK_COLORS=["#e8828f","#f2a65a","#f1d36b","#8fcf8f","#6fc3c9","#7fa6e0","#b79be0","#d9a0c7"];
+const markHits=(m,key)=>m.date===key || (m.yearly && m.date.slice(5)===key.slice(5) && key>m.date);
+function marksOn(key) {
+  const list=(data.marks||[]).filter(m=>markHits(m,key));
+  if(data.birthday && data.birthday.slice(5)===key.slice(5) && key>=data.birthday) list.push({id:"me",kind:"birthday",label:"Il tuo compleanno",color:"#f2a0b8",virtual:true});
+  return list;
+}
+const markName=m=>m.kind==="birthday" ? (m.virtual?m.label:`Compleanno${m.label?" di "+m.label:""}`) : (m.label||"Bollino");
+function marksHTML(key) {
+  const list=marksOn(key);
+  return `<h3 style="margin-top:18px">Sul calendario</h3>${list.length?list.map(m=>`<div class="markRow"><i style="background:${escapeHTML(m.color)}"></i>
+    <span translate="no">${m.kind==="birthday"?"🎂 ":""}${escapeHTML(markName(m))}</span>
+    ${m.virtual?"":`<button class="secondary" onclick="openMark('${m.id}')">✎</button>`}</div>`).join(""):`<p class="small">Nessun bollino in questo giorno.</p>`}
+    <button class="secondary" style="margin-top:8px" onclick="openMark(null,'${key}')">＋ Bollino o compleanno</button>`;
+}
+let editingMark=null, markColor=MARK_COLORS[0];
+function renderMarkColors() {
+  el("markColors").innerHTML=MARK_COLORS.map(col=>`<button type="button" class="${col===markColor?"on":""}" style="background:${col}" aria-label="${col}" onclick="markColor='${col}';renderMarkColors()"></button>`).join("");
+}
+function markKindChanged() {
+  const b=el("markKind").value==="birthday";
+  el("markLabelText").textContent=b?"Di chi è?":"Per cosa? (facoltativo)";
+  if(!editingMark) { el("markYearly").checked=b; if(b && !MARK_COLORS.includes(markColor)) markColor=MARK_COLORS[7]; }
+}
+function openMark(id=null,key=openDay||dateKey(new Date())) {
+  editingMark=id?data.marks.find(m=>m.id===id):null;
+  const m=editingMark;
+  el("markTitle").textContent=m?"Cambia il segno":"Sul calendario";
+  el("markKind").value=m?.kind||"dot"; el("markKind").disabled=!!m;
+  el("markLabel").value=m?.label||""; markColor=m?.color||MARK_COLORS[0];
+  el("markDate").value=m?.date||key; el("markYearly").checked=m?!!m.yearly:false;
+  el("markRemind").value=m && m.remind!==null && m.remind!==undefined ? String(m.remind) : "";
+  el("markDelete").hidden=!m; markKindChanged(); renderMarkColors();
+  el("markDialog").showModal(); el("markDialog").scrollTop=0; playSound("tap");
+}
+function saveMark() {
+  const kind=el("markKind").value, label=el("markLabel").value.trim(), date=el("markDate").value;
+  if(!date) { alert("Scegli un giorno."); return; }
+  if(kind==="birthday" && !label) { alert("Scrivi di chi è il compleanno."); return; }
+  data.marks ||= [];
+  const entry={id:editingMark?.id||uid(),kind,label,color:markColor,date,yearly:el("markYearly").checked,
+    remind:el("markRemind").value===""?null:Number(el("markRemind").value),notified:""};
+  if(editingMark) Object.assign(editingMark,entry); else data.marks.push(entry);
+  if(entry.remind!==null && "Notification" in window && Notification.permission==="default") { try { Notification.requestPermission(); } catch(e) {} }
+  saveData(); el("markDialog").close(); renderAll(); playSound("save");
+}
+function deleteMark() {
+  if(!editingMark || !confirm("Tolgo questo segno dal calendario?")) return;
+  data.marks=data.marks.filter(m=>m.id!==editingMark.id); saveData(); el("markDialog").close(); renderAll(); playSound("pop");
+}
+// avvisi dei segni: alle 9 del giorno (o del giorno prima)
+function dueMarks() {
+  const now=new Date(), out=[];
+  (data.marks||[]).filter(m=>m.remind!==null && m.remind!==undefined).forEach(m=>{
+    [0,1,2].forEach(n=>{
+      const key=dateKey(addDays(now,n));
+      if(!markHits(m,key)) return;
+      const when=parseDate(key); when.setHours(9,0,0,0); when.setMinutes(when.getMinutes()-Number(m.remind));
+      const stamp=key+":"+m.remind;
+      if(when<=now && key>=dateKey(now) && m.notified!==stamp) out.push({m,stamp,key});
+    });
+  });
+  return out;
+}
+// il compleanno di chi usa l'app: auguri e coriandoli
+function setBirthday(value) { data.birthday=value||""; data.birthdaySeen=""; saveData(); renderCalendar(); }
+function confetti(host=document.body,ms=5200) {
+  const cv=document.createElement("canvas"); cv.className="confettiCanvas";
+  cv.width=innerWidth; cv.height=innerHeight; host.appendChild(cv);
+  const ctx=cv.getContext("2d"), cols=["#e8828f","#f2a65a","#f1d36b","#8fcf8f","#6fc3c9","#7fa6e0","#b79be0"];
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const bits=Array.from({length:reduce?30:140},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.6,w:6+Math.random()*7,h:4+Math.random()*6,
+    vy:2+Math.random()*3.2,vx:-1+Math.random()*2,r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function frame(now){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    bits.forEach(b=>{ b.x+=b.vx+Math.sin(b.y/40)*.6; b.y+=b.vy; b.r+=b.vr; ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.r); ctx.fillStyle=b.c; ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h); ctx.restore(); });
+    if(now-t0<ms) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
+}
+function showBirthday(test=false) {
+  const name=data.userName;
+  el("birthdayBody").innerHTML=`<div class="overviewHead"><img src="${friendIcon()}" alt=""><div><h2>${escapeHTML(name?`Tanti auguri, ${name}!`:"Tanti auguri!")}</h2></div></div>
+    <p class="notice">${escapeHTML(say("Oggi è un giorno speciale: ti auguro un compleanno pieno di cose belle!"))}</p>
+    <p>Grazie di essere qui, un passetto alla volta. 🎂</p>`;
+  if(test) el("settingsDialog").close();
+  el("birthdayDialog").showModal(); el("birthdayDialog").scrollTop=0; playSound("done");
+  confetti(el("birthdayDialog"));
+}
+function checkBirthday() {
+  const now=new Date(), year=String(now.getFullYear());
+  if(!data.birthday || data.birthday.slice(5)!==dateKey(now).slice(5) || data.birthdaySeen===year || document.hidden || touring() || document.querySelector("dialog[open]")) return;
+  data.birthdaySeen=year; saveData(); showBirthday();
 }
 function renderDayDrawer(key) {
   const date=parseDate(key), today=dateKey(new Date()), beans=beansOf(key);
@@ -633,6 +731,7 @@ function renderDayDrawer(key) {
   if(key<=today) html+=`<h3 style="margin-top:18px">Com'è andata?</h3><div class="moodPicker" id="dayMoodPicker"></div>
 `;
   html+=dayTodosHTML(key);
+  html+=marksHTML(key);
   html+=`<button class="primary" style="margin-top:14px" onclick="openExtra('${key}')">＋ Attività extra del giorno</button>`;
   document.getElementById("dayDrawer").innerHTML=html;
   if(key<=today) renderMoodPicker("dayMoodPicker",key);
@@ -675,6 +774,7 @@ function setForm(a) {
   pickers.activity.selected=id;
   syncTimeChips();
   el("activityFormTitle").textContent=a?"Modifica attività":"Nuova attività";
+  el("formMic").hidden=!!a;
   updateFrequencyHint();
 }
 function updateFrequencyHint() {
@@ -727,7 +827,7 @@ function saveActivity() {
   playSound("save");
   showPlanMessage(buildPlan(false,newId));
   if(replan || values.travelUse) showPlanMessage(buildPlan(true));
-  renderAll();
+  renderAll(); if(newId) tourDid("activity");
 }
 function dropFuturePending(activityId,withToday=true) {
   const today=dateKey(new Date());
@@ -886,7 +986,111 @@ function renderActivities() {
       <button class="skipButton" onclick="deleteActivity('${a.id}')">× Elimina</button>`)}</div>`).join("")
     : `<p class="small">Non hai ${data.activities.length?"attività in corso":"ancora piantato nessuna attività"}. 🌱</p>`;
 
-  renderFixedList(); renderArchive();
+  renderFixedList(); renderArchive(); renderExtraList();
+}
+function renderExtraList() {
+  const groups=new Map();
+  Object.keys(data.spontaneous).sort().forEach(k=>data.spontaneous[k].filter(x=>!secret(x)).forEach(x=>{
+    const g=groups.get(nameKey(x.name)) || {count:0,done:0};
+    Object.assign(g,{...x,count:g.count+1,done:g.done+(isDone(x)?1:0)}); groups.set(nameKey(x.name),g);
+  }));
+  const list=[...groups.entries()].sort((a,b)=>b[1].count-a[1].count);
+  el("extraList").innerHTML=list.length?list.map(([key,g])=>`
+    <div class="listItem"><div style="display:flex;align-items:center;gap:10px">
+      <div class="activityEmoji">${iconHTML(g)}</div>
+      <div><b translate="no">${escapeHTML(g.name)}</b>
+        <div class="small">${[g.count===1?"1 volta":`${g.count} volte`,g.duration?hours(g.duration):""].filter(Boolean).join(" · ")}</div>
+        <span class="tag" style="background:${escapeHTML(catById(g.category).color)}33" translate="no">${escapeHTML(catById(g.category).name)}</span></div></div>
+      <button class="secondary" aria-label="Modifica" data-group="${escapeHTML("e:"+key)}" onclick="openRename(this.dataset.group)">✎ Modifica</button></div>`).join("")
+    : `<p class="small">Non hai ancora aggiunto attività extra.</p>`;
+}
+
+
+/* --------------------------------------------------
+   DETTARE LE ATTIVITÀ CON LA VOCE
+-------------------------------------------------- */
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+const NUMW={un:1,uno:1,una:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10,quindici:15,venti:20,trenta:30,quaranta:40,cinquanta:50,sessanta:60,
+  one:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60};
+const PERIODS={giorno:"daily",giorni:"daily",day:"daily",settimana:"weekly",week:"weekly",mese:"monthly",month:"monthly",anno:"yearly",year:"yearly"};
+const numOf=w=>/^\d+$/.test(w)?Number(w):NUMW[w];
+let voiceItems=[], recog=null, listening=false;
+function parseChunk(raw) {
+  let t=" "+raw.toLowerCase().replace(/[.!?]/g," ").replace(/\s+/g," ")+" ";
+  let duration=0, count=0, frequency="";
+  t=t.replace(/\b(?:un'?\s?ora|un ora|an hour|one hour)\s+e\s+mezza\b|\bora e mezza\b/g," 90 minuti ")
+     .replace(/\bmezz'?\s?ora\b|\bhalf an hour\b|\bhalf hour\b/g," 30 minuti ")
+     .replace(/\bun quarto d'?ora\b|\ba quarter of an hour\b/g," 15 minuti ")
+     .replace(/\bun'?\s?ora\b|\ban hour\b|\bone hour\b/g," 60 minuti ");
+  t=t.replace(/(\d+|[a-zà]+)\s+(?:volt[ae]|times?)\s+(?:a|alla|al|ogni|in|per|each|a\s+per)\s+(settimana|mese|giorno|anno|week|month|day|year)\b/,(m,n,p)=>{
+    const k=numOf(n), f=PERIODS[p]; if(!k||!f) return m; count=k; frequency=f; return " "; });
+  if(!frequency) t=t.replace(/\b(?:ogni giorno|tutti i giorni|ogni mattina|ogni sera|quotidianamente|every day|daily)\b/,()=>{ count=1; frequency="daily"; return " "; })
+    .replace(/\b(?:ogni settimana|settimanalmente|once a week|every week|weekly)\b/,()=>{ count=1; frequency="weekly"; return " "; })
+    .replace(/\b(?:ogni mese|mensilmente|every month|monthly)\b/,()=>{ count=1; frequency="monthly"; return " "; });
+  t=t.replace(/(\d+|[a-zà]+)\s*(?:minut[oi]|min|minutes?)\b/,(m,n)=>{ const k=numOf(n); if(!k) return m; duration=k; return " "; });
+  if(!duration) t=t.replace(/(\d+|[a-zà]+)\s*(?:or[ae]|hours?)\b/,(m,n)=>{ const k=numOf(n); if(!k) return m; duration=k*60; return " "; });
+  let name=t.replace(/\s+/g," ").trim();
+  for(let i=0;i<3;i++) name=name.replace(/^(?:aggiungi|aggiungere|inserisci|voglio|vorrei|devo|mi piacerebbe|add|i want to|i'd like to|poi|then|l'attività|l'?\s?attività|attività|una nuova attività|nuova attività|fare|praticare|andare a|andare|per|di|da|a|il|lo|la|un|una|my|the|to)\s+/,"");
+  name=name.replace(/\s+(?:per|di|da|a|circa|ogni|for|of|about|in|alle|nel|al)$/,"").trim();
+  if(!name || name.length<2) return null;
+  return {name:name[0].toUpperCase()+name.slice(1),count:count||3,frequency:frequency||"weekly",duration:duration||30};
+}
+function parseVoice() {
+  const text=el("voiceText").value.replace(/\b(?:un'?\s?ora|un ora)\s+e\s+mezza\b/gi,"90 minuti").replace(/\bora e mezza\b/gi,"90 minuti");
+  voiceItems=text.split(/\s*(?:,|;|\.\s|\bpoi\b|\be poi\b|\banche\b|\band then\b|\band\b|\be\b|\bet\b|\by\b)\s*/i).map(parseChunk).filter(Boolean);
+  renderVoiceRows();
+}
+const PERIOD_NAMES=[["daily","giorno"],["weekly","settimana"],["monthly","mese"],["yearly","anno"]];
+function renderVoiceRows() {
+  el("voiceRows").innerHTML=voiceItems.map((x,i)=>`<div class="voiceRow">
+    <input class="voiceName" value="${escapeHTML(x.name)}" aria-label="Nome" oninput="voiceItems[${i}].name=this.value" translate="no">
+    <button class="secondary voiceX" aria-label="Togli" onclick="voiceItems.splice(${i},1);renderVoiceRows()">×</button>
+    <div class="voiceLine"><input type="number" min="1" value="${x.count}" aria-label="Quante volte" oninput="voiceItems[${i}].count=Math.max(1,Number(this.value)||1)">
+      <span>volte per</span>
+      <select aria-label="Periodo" onchange="voiceItems[${i}].frequency=this.value">${PERIOD_NAMES.map(([v,l])=>`<option value="${v}" ${x.frequency===v?"selected":""}>${l}</option>`).join("")}</select>
+      <input type="number" min="5" step="5" value="${x.duration}" aria-label="Minuti" oninput="voiceItems[${i}].duration=Math.max(5,Number(this.value)||30)"><span>min</span></div></div>`).join("");
+  el("voiceAdd").hidden=!voiceItems.length;
+}
+function voiceHint(text) { const n=el("voiceHint"); n.hidden=!text; n.textContent=text||""; }
+function updateMic() {
+  el("voiceMic").classList.toggle("listening",listening);
+  el("voiceMicText").textContent=listening?"Ti ascolto… tocca per fermare":"Parla";
+}
+function startVoice() {
+  voiceHint("");
+  if(!SpeechRec) { voiceHint("Qui il microfono non è disponibile: scrivi nel riquadro, oppure usa il microfono della tastiera del telefono."); el("voiceText").focus(); return; }
+  try {
+    recog=new SpeechRec(); recog.lang=voiceLang(); recog.interimResults=true; recog.continuous=true;
+    const base=el("voiceText").value.trim()?el("voiceText").value.trim()+", ":"";
+    recog.onresult=e=>{ let txt=""; for(let i=0;i<e.results.length;i++) txt+=e.results[i][0].transcript+" "; el("voiceText").value=base+txt.trim(); parseVoice(); };
+    recog.onerror=e=>{ listening=false; updateMic(); voiceHint(e.error==="not-allowed"||e.error==="service-not-allowed"?"Per usare la voce devo avere il permesso di usare il microfono.":"Non ho sentito bene: riprova, oppure scrivi nel riquadro."); };
+    recog.onend=()=>{ listening=false; updateMic(); };
+    recog.start(); listening=true; updateMic();
+  } catch(e) { listening=false; updateMic(); voiceHint("Qui il microfono non è disponibile: scrivi nel riquadro."); }
+}
+function stopVoice() { try { recog?.stop(); } catch(e) {} listening=false; if(el("voiceMic")) updateMic(); }
+function toggleVoice() { listening?stopVoice():startVoice(); }
+const voiceLang=()=>({it:"it-IT",en:"en-US",fr:"fr-FR",es:"es-ES",de:"de-DE",zh:"zh-CN"})[lang()]||"it-IT";
+function openVoice() {
+  el("voiceText").value=""; voiceItems=[]; renderVoiceRows(); voiceHint("");
+  el("voiceDialog").showModal(); playSound("tap");
+  startVoice();
+}
+function closeVoice() { stopVoice(); el("voiceDialog").close(); }
+const VOICE_ICONS=["att01","att02","att03","att04","att05","att06","att07"];
+function addVoiceActivities() {
+  const list=voiceItems.filter(x=>x.name.trim());
+  if(!list.length) return;
+  stopVoice();
+  let last=null;
+  list.forEach((x,i)=>{
+    last=uid();
+    data.activities.push({id:last,name:x.name.trim(),icon:VOICE_ICONS[(data.activities.length+i)%VOICE_ICONS.length],frequency:x.frequency,every:1,count:x.count,
+      start:dateKey(new Date()),duration:x.duration,unit:"min",time:"any",category:"Creatività",intensity:"medium",priority:"normal",travel:0,flex:false});
+  });
+  el("voiceDialog").close(); closeActivityForm(); playSound("save");
+  showPlanMessage(buildPlan(false,last));
+  renderAll(); tourDid("activity");
 }
 
 /* --------------------------------------------------
@@ -1455,31 +1659,38 @@ function renderGlobalPie() {
 /* ---- grafico dell'umore: tutti i gattini ---- */
 const moodScore=emoji=>{ const i=moods.findIndex(m=>m.emoji===emoji); return i<0?null:5-i; };
 function renderMoodChart() {
-  const days=Object.keys(data.moods).filter(k=>moodScore(data.moods[k])).sort();
-  const box=el("moodChart");
-  const inPeriod=days.filter(k=>inRange(k));
-  if(!days.length) { box.innerHTML=`<p class="small">Scegli la faccina di oggi e comincerà il tuo grafico.</p>`; el("moodTotals").innerHTML=""; return; }
-  const STEP=54, ROW=48, W=days.length*STEP+12, H=ROW*5+30;
-  const x=i=>6+i*STEP+STEP/2, y=s=>(5-s)*ROW+ROW/2;
-  const points=days.map((k,i)=>[x(i),y(moodScore(data.moods[k]))]);
-  const grid=[5,4,3,2,1].map(s=>`<line x1="0" x2="${W}" y1="${y(s)}" y2="${y(s)}" class="moodGrid"/>`).join("");
-  // la linea si interrompe quando passano giorni senza gattino
-  const line=points.map(([a,b],i)=>`${i && dateKey(addDays(parseDate(days[i-1]),1))===days[i]?"L":"M"}${a} ${b}`).join(" ");
-  const cats=days.map((k,i)=>{
-    const mood=moods[5-moodScore(data.moods[k])], d=parseDate(k);
-    return `<image href="${ICONS[mood.icon]}" x="${points[i][0]-21}" y="${points[i][1]-21}" width="42" height="42"><title>${formatDate(d)}: ${mood.label}</title></image>
-      <text x="${points[i][0]}" y="${H-14}" text-anchor="middle" class="moodDate">${d.getDate()}</text>
-      <text x="${points[i][0]}" y="${H-2}" text-anchor="middle" class="moodDate">${d.toLocaleDateString(locale(),{month:"short"})}</text>`;
+  const box=el("moodChart"), today=dateKey(new Date());
+  const recorded=Object.keys(data.moods).filter(k=>moodScore(data.moods[k])).sort();
+  const inPeriod=recorded.filter(k=>inRange(k));
+  if(!recorded.length) { box.innerHTML=`<p class="small">Scegli la faccina di oggi e comincerà il tuo grafico.</p>`; el("moodTotals").innerHTML=""; return; }
+  const days=rangeKeys(statRange), n=days.length, S=340, left=46, right=326, top=26, bottom=284;
+  const x=i=>n<2?(left+right)/2:left+i/(n-1)*(right-left), y=s=>top+(5-s)/4*(bottom-top);
+  const index=new Map(days.map((k,i)=>[k,i]));
+  const pts=inPeriod.map(k=>({k,i:index.get(k),sc:moodScore(data.moods[k])})).filter(p=>p.i!==undefined);
+  const grid=[5,4,3,2,1].map(sc=>`<line x1="${left-6}" x2="${right+4}" y1="${y(sc)}" y2="${y(sc)}" class="moodGrid"/>
+    <image href="${ICONS[moods[5-sc].icon]}" x="2" y="${y(sc)-16}" width="32" height="32"><title>${moods[5-sc].label}</title></image>`).join("");
+  let line="", prev=null;
+  pts.forEach(p=>{ line+=`${prev && p.i-prev.i<=3?"L":"M"}${x(p.i).toFixed(1)} ${y(p.sc).toFixed(1)} `; prev=p; });
+  const step=n<2?right-left:(right-left)/(n-1), size=Math.min(30,step*.95);
+  const marks=pts.map(p=>{
+    const mood=moods[5-p.sc], d=parseDate(p.k), tip=`<title>${formatDate(d)}: ${mood.label}</title>`;
+    return size>=13 ? `<image href="${ICONS[mood.icon]}" x="${x(p.i)-size/2}" y="${y(p.sc)-size/2}" width="${size}" height="${size}">${tip}</image>`
+      : `<circle cx="${x(p.i)}" cy="${y(p.sc)}" r="${n>120?2:3}" class="moodDot">${tip}</circle>`;
   }).join("");
-  const old=box.querySelector(".moodScroll"), keep=old && old.scrollLeft+old.clientWidth<old.scrollWidth-5 ? old.scrollLeft : null;
-  box.innerHTML=`<div class="moodWrap"><div class="moodAxis">${moods.map(m=>`<span>${m.label}</span>`).join("")}</div>
-    <div class="moodScroll"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${grid}<path d="${line}" class="moodLine"/>${cats}</svg></div></div>`;
-  const scroll=box.querySelector(".moodScroll");
-  scroll.scrollLeft=keep ?? scroll.scrollWidth;
+  // le date sotto: poche e leggibili
+  const ticks=[];
+  if(statRange==="month") days.forEach((k,i)=>{ const dn=Number(k.slice(8)); if(dn===1||dn%5===0) ticks.push([i,String(dn)]); });
+  else {
+    const monthStarts=days.map((k,i)=>[k,i]).filter(([k])=>k.endsWith("-01")), every=Math.max(1,Math.ceil(monthStarts.length/6));
+    monthStarts.forEach(([k,i],m)=>{ if(m%every===0) { const d=parseDate(k); ticks.push([i,d.toLocaleDateString(locale(),statRange==="year"?{month:"short"}:{month:"short",year:"2-digit"})]); } });
+  }
+  const axis=ticks.map(([i,t])=>`<line x1="${x(i)}" x2="${x(i)}" y1="${top-8}" y2="${bottom+8}" class="moodTick"/><text x="${x(i)}" y="${S-10}" text-anchor="middle" class="moodDate">${t}</text>`).join("");
+  box.innerHTML=`<div class="moodSquare"><svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Umore nel tempo">${grid}${axis}<path d="${line}" class="moodLine"/>${marks}</svg></div>
+    <p class="small moodRange" translate="no">${escapeHTML(rangeLabel())}</p>`;
   el("moodTotals").innerHTML=`<p class="small">Giornate registrate nel periodo: ${inPeriod.length}</p><div class="moodTotals">${moods.map(m=>
     `<div><img src="${ICONS[m.icon]}" alt="${m.label}"><b>${inPeriod.filter(k=>data.moods[k]===m.emoji).length}</b></div>`).join("")}</div>`;
 }
-function scrollMoodToEnd() { const s=document.querySelector(".moodScroll"); if(s) s.scrollLeft=s.scrollWidth; }
+function scrollMoodToEnd() {}
 
 /* ---- best & worst ---- */
 const mean=list=>list.reduce((a,b)=>a+b,0)/list.length;
@@ -1651,7 +1862,7 @@ function showOverviewNow(kind) {
   if(kind==="year") openOverview("year",`${currentMonth.getFullYear()}-01-01`>firstDay()?`${currentMonth.getFullYear()}-01-01`:firstDay(),`${currentMonth.getFullYear()}-12-31`);
   else { const q=lastQuarter(); openOverview("quarter",q.from>firstDay()?q.from:firstDay(),q.to<firstDay()?today:q.to); }
 }
-setTimeout(checkOverview,2500); document.addEventListener("visibilitychange",()=>setTimeout(checkOverview,1500));
+setTimeout(checkBirthday,1800); setTimeout(checkOverview,2500); document.addEventListener("visibilitychange",()=>{ setTimeout(checkBirthday,1200); setTimeout(checkOverview,1500); });
 
 /* ---- le barrette nel tempo ---- */
 function renderTrends() {
@@ -2005,7 +2216,7 @@ document.addEventListener("click",e=>{ const head=e.target.closest?.(".setSec > 
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ") && e.target.matches?.(".setSec > h3")) { e.preventDefault(); toggleSetting(e.target.parentElement); } });
 function openSettings() {
   setupSettings();
-  el("settingsName").value=data.userName||""; el("aboutCat").src=ICONS.cat06;
+  el("settingsName").value=data.userName||""; el("settingsBirthday").value=data.birthday||""; el("aboutCat").src=ICONS.cat06;
   renderFriends();
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
@@ -2077,44 +2288,32 @@ const TUTORIAL_KEY="little_by_little_tutorial";
 // ogni passo: sezione, elemento da illuminare, titolo, spiegazione
 const cardOf=selector=>()=>document.querySelector(selector)?.closest(".card");
 const TOUR=[
-  {view:"today",title:"Ciao!",text:()=>say("Sono con te in Little by Little. Facciamo un giretto: ti porto nei vari posti e illumino quello di cui ti parlo.")},
-  {view:"activities",target:'#activitiesView [onclick="openActivityForm()"]',title:"Cosa vuoi coltivare",
-    text:()=>"Si comincia da qui. Aggiungi un'attività, scegli quante volte e per quanto tempo: la distribuisco io nei giorni."},
-  {view:"activities",target:cardOf("#fixedList"),title:"Impegni obbligatori",
-    text:()=>"Gli orari che non si spostano, come il lavoro o le lezioni. Segna anche il tempo di percorrenza: il programma ci gira intorno."},
+  {view:"today",title:"Ciao!",text:()=>say("Ti mostro le cose essenziali e le proviamo insieme. Ci vuole un attimo.")},
+  {view:"activities",act:"activity",target:"#activityFormCard",title:"Aggiungiamo la prima attività",
+    text:()=>"Tocca “Detta con la voce” oppure scrivi il nome di qualcosa che ti fa bene (per esempio Yoga), scegli quante volte e tocca SALVA. Io ti aspetto qui."},
   {view:"today",target:cardOf("#todayTasks"),title:"La tua giornata",
-    text:()=>"Qui trovi le cose di oggi. Con Fatto raccogli un fagiolino; Ricalcola sposta un'attività da domani in poi."},
-  {view:"today",target:cardOf("#todayTasks"),title:"Fare due cose insieme",
-    text:()=>"Se fai due cose nello stesso momento, trascina la maniglia “insieme” di una sull'altra: il tempo si conta una volta sola."},
-  {view:"today",target:"#todayView .anticipateButton",title:"Anticipa attività",
-    text:()=>"Hai voglia di fare oggi qualcosa dei prossimi giorni? Tocca qui."},
-  {view:"today",target:"#todayLoad",title:"La linea della giornata",
-    text:()=>"Più si colora, più la giornata è piena. Verde scuro: impegni. Verde medio: attività. Verde chiaro: extra. Dorato: viaggi. Se diventa rossa, rallenta."},
+    text:()=>"Qui trovi le cose di oggi. Con Fatto raccogli un fagiolino; se un giorno non va, le sposto io nei giorni dopo."},
+  {view:"today",act:"mood",target:cardOf("#todayMoodPicker"),title:"Come ti senti?",
+    text:()=>"Provaci: tocca la faccina che somiglia alla tua giornata di oggi."},
   {view:"today",target:cardOf("#todayView [onclick*=openSpontaneous]"),title:"Attività extra",
-    text:()=>"La spesa, un giretto, lo studio: le aggiungi qui. Dopo averle salvate puoi ripeterle in un altro giorno."},
-  {view:"today",target:cardOf("#todayMoodPicker"),title:"Come ti senti",
-    text:()=>"Scegli la faccina che somiglia alla tua giornata."},
+    text:()=>"La spesa, un giretto, lo studio: le aggiungi qui, fuori dal programma. Le ritrovi in “Le tue attività”."},
+  {view:"activities",target:cardOf("#fixedList"),title:"Impegni obbligatori",
+    text:()=>"Lavoro, lezioni, appuntamenti: gli orari che non si spostano. Il programma ci gira intorno."},
   {view:"calendar",target:cardOf("#calendarGrid"),title:"Calendario",
-    text:()=>"Il mese intero. Tocca un giorno per vedere cosa c'è. Tocca una creaturina per sapere in quale attività ti ha accompagnato."},
-  {view:"activities",target:cardOf("#todoList"),title:"Cose da fare in futuro",
-    text:()=>"Appuntati quello che verrà, con o senza data. Se vuoi, puoi chiedere un avviso."},
-  {view:"planner",target:cardOf("#plannerView [onclick*=generatePlan]"),title:"Planner",
-    text:()=>"Qui puoi rimettere in ordine le attività da domani in poi. Sotto trovi quanto sono pieni i prossimi giorni."},
-  {view:"stats",target:cardOf("#gardenMini"),title:"Il tuo giardino",
-    text:()=>"Ogni attività è una pianta e ogni Fatto la annaffia. Scorri il prato per esplorarlo."},
-  {view:"stats",target:cardOf("#pieExtra"),title:"Torte e grafici",
-    text:()=>"Nel Raccolto vedi dove va il tuo tempo. Più in basso ci sono l'umore, best e worst e l'andamento."},
-  {view:"diary",target:"#diaryView .card",title:"Il tuo diario",
-    text:()=>"I tuoi ricordi e le tue foto, da sfogliare come un libro. Tocca la data per andare a un altro giorno."},
-  {view:"stats",target:cardOf("#statsView [onclick*=exportBackup]"),title:"I tuoi dati al sicuro",
-    text:()=>"Ogni tanto, e prima di ogni aggiornamento, tocca Salva backup."},
+    text:()=>"Tocca un giorno per vederlo. Da lì puoi mettere bollini colorati e compleanni."},
+  {view:"stats",target:cardOf("#statBeans"),title:"Il tuo raccolto",
+    text:()=>"Giardino, torte e grafici: vedi dove va il tuo tempo e come stai nei mesi."},
   {view:"today",target:"#settingsButton",title:"Impostazioni",
-    text:()=>"Dall'ingranaggio scegli il tuo amico e la musica, mandi un feedback e rivedi questo tutorial."},
+    text:()=>"Dall'ingranaggio scegli il tuo amico, scrivi nome e compleanno e salva il backup dei dati."},
   {view:"today",target:".catButton",title:"Sempre con te",
-    text:()=>"Toccami per aprire il fumetto. Tieni premuto 3 secondi su qualsiasi cosa e te la spiego. Buon raccolto!"}
+    text:()=>"Toccami per ascoltare cosa noto. Tieni premuto su qualsiasi cosa e te la spiego. Buon raccolto!"}
 ];
 let tourStep=0, tourTimers=[];
 const touring=()=>!el("tourLayer").hidden;
+const tourDoing=()=>touring() && el("tourLayer").classList.contains("doing");
+function tourDid(act) {   // un passo "fallo insieme a me" è riuscito: si va avanti
+  if(tourDoing() && TOUR[tourStep]?.act===act) { const at=tourStep; setTimeout(()=>{ if(touring() && tourStep===at) tourMove(1); },900); }
+}
 const tourTarget=step=>typeof step.target==="function"?step.target():step.target?document.querySelector(step.target):null;
 function placeTour() {   // porta la pagina sul punto spiegato e lo illumina, senza coprirlo
   if(!touring()) return;
@@ -2122,6 +2321,12 @@ function placeTour() {   // porta la pagina sul punto spiegato e lo illumina, se
   target?.closest?.(".card.collapsed") && toggleCard(target.closest(".card"),true);
   const layer=el("tourLayer"), spot=el("tourSpot"), card=el("tourCard");
   const H=layer.clientHeight, W=layer.clientWidth;
+  if(step.act) {   // passo da fare insieme: niente buio, il pannello sta in basso
+    Object.assign(spot.style,{width:"0px",height:"0px",borderWidth:"0px"});
+    card.style.top=""; card.style.bottom=""; layer.classList.remove("center");
+    if(target) { const safe=parseFloat(getComputedStyle(document.body).paddingTop)||0; window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-safe-8),behavior:"smooth"}); }
+    return;
+  }
   card.style.top=""; card.style.bottom="";
   layer.classList.toggle("center",!target);
   if(!target) { Object.assign(spot.style,{left:W/2+"px",top:H/2+"px",width:"0px",height:"0px",borderWidth:"0px"}); return; }
@@ -2139,14 +2344,18 @@ function placeTour() {   // porta la pagina sul punto spiegato e lo illumina, se
   Object.assign(spot.style,{left:left+"px",top:top+"px",width:(right-left)+"px",height:Math.max(0,bottom-top)+"px",borderWidth:""});
 }
 function renderTour() {
-  const step=TOUR[tourStep];
+  const step=TOUR[tourStep], app=document.querySelector(".app");
+  el("tourLayer").classList.toggle("doing",!!step.act);
+  app.inert=!step.act; app.style.paddingBottom=step.act?"":innerHeight+"px";
+  if(step.act!=="activity" && el("activityFormCard").style.display!=="none") closeActivityForm();
   goView(step.view);
+  if(step.act==="activity") openActivityForm();
   const tab=document.querySelector(".nav button.active")?.textContent.trim();
   el("tourImage").src=friendIcon(); el("tourTitle").textContent=step.title; el("tourText").textContent=step.text();
   el("tourWhere").textContent=`${tab} · ${tourStep+1} di ${TOUR.length}`;
   el("tourBar").style.width=((tourStep+1)/TOUR.length*100)+"%";
   el("tourBack").style.visibility=tourStep?"visible":"hidden";
-  el("tourNext").textContent=tourStep===TOUR.length-1?"Iniziamo!":"Avanti";
+  el("tourNext").textContent=step.act?"Salta questo passo":tourStep===TOUR.length-1?"Iniziamo!":"Avanti";
   placeTour();
   tourTimers.forEach(clearTimeout);            // immagini e grafici possono spostare la pagina
   tourTimers=[80,350,900].map(ms=>setTimeout(placeTour,ms));
@@ -2175,7 +2384,7 @@ function closeTutorial() {
 window.addEventListener("resize",()=>{ if(touring()) { document.querySelector(".app").style.paddingBottom=innerHeight+"px"; placeTour(); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && touring()) closeTutorial(); });
 ["wheel","touchmove"].forEach(type=>document.addEventListener(type,e=>{
-  if(touring() && !e.target.closest?.("#tourCard")) e.preventDefault();
+  if(touring() && !tourDoing() && !e.target.closest?.("#tourCard")) e.preventDefault();
 },{passive:false}));
 function rememberTutorial() { try { localStorage.setItem(TUTORIAL_KEY,"1"); } catch(e) {} }
 function firstTutorial() {
@@ -3086,10 +3295,12 @@ function dayTodosHTML(key) {
 function checkReminders() {
   if(touring() || document.hidden && !("Notification" in window)) return;
   const due=data.todos.filter(t=>{ const w=remindAt(t); return !t.done && w && w<=new Date() && t.notified!==String(w.getTime()); });
-  if(!due.length) return;
+  const marks=dueMarks();
+  if(!due.length && !marks.length) return;
   due.forEach(t=>{ t.notified=String(remindAt(t).getTime()); notifyPhone(t); });
+  const markTitles=marks.map(({m,stamp,key})=>{ m.notified=stamp; const title=(m.kind==="birthday"?"🎂 ":"")+markName(m)+(key!==dateKey(new Date())?" (domani)":""); notifyPhone({title,id:"m"+m.id}); return title; });
   saveData();
-  showChatter(`Promemoria: ${due.map(t=>t.title).join(", ")}`); playSound("meow");
+  showChatter(`Promemoria: ${due.map(t=>t.title).concat(markTitles).join(", ")}`); playSound("meow");
 }
 async function notifyPhone(t) {
   if(!("Notification" in window) || Notification.permission!=="granted") return;
@@ -3764,15 +3975,29 @@ function openRename(group) {
   const key=group.slice(2), list=Object.values(data.spontaneous).flat().filter(x=>nameKey(x.name)===key), last=list[list.length-1];
   el("renameName").value=last?.name||chartGroups().get(group)?.name||"";
   pickers.rename.selected=last?.icon||"ext03"; renderPicker("rename");
+  const more=group.startsWith("e:") && !!list.length;   // categoria e tempo: solo per le attività extra salvate
+  el("renameMore").hidden=!more; el("renameDelete").hidden=!more;
+  el("renameCat").innerHTML=data.extraCats.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("");
+  el("renameCat").value=catById(last?.category).id; el("renameMin").value=last?.duration||0;
   el("renameDialog").showModal(); el("renameDialog").scrollTop=0; playSound("tap");
 }
 function saveRename() {
   const name=el("renameName").value.trim();
   if(!name) { alert("Inserisci un nome."); return; }
   const key=renaming.slice(2), next="e:"+nameKey(name);
-  Object.values(data.spontaneous).flat().forEach(x=>{ if(nameKey(x.name)===key) { x.name=name; x.icon=pickers.rename.selected; } });
+  const more=!el("renameMore").hidden, today=dateKey(new Date()), minutes=Math.max(0,Math.round(Number(el("renameMin").value)||0));
+  Object.entries(data.spontaneous).forEach(([day,list])=>list.forEach(x=>{ if(nameKey(x.name)===key) {
+    x.name=name; x.icon=pickers.rename.selected;
+    if(more) { x.category=el("renameCat").value; if(day>=today && !isDone(x)) x.duration=minutes; }
+  } }));
   Object.values(data.ratings).forEach(r=>{ if(r.group===renaming) { r.group=next; r.name=name; } });
   saveData(); el("renameDialog").close(); renderAll(); playSound("save");
+}
+function deleteExtraGroup() {
+  const key=renaming.slice(2), today=dateKey(new Date());
+  if(!confirm("Tolgo questa attività extra dai giorni che devono ancora arrivare? Quelle già fatte restano nelle statistiche.")) return;
+  Object.keys(data.spontaneous).forEach(day=>{ if(day>=today) data.spontaneous[day]=data.spontaneous[day].filter(x=>nameKey(x.name)!==key || isDone(x)); });
+  saveData(); el("renameDialog").close(); renderAll(); playSound("pop");
 }
 const plain=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 function showRateList(on) {
@@ -4269,40 +4494,33 @@ function shade(hex,k) {
 function renderDayChart() {
   const key=dateKey(new Date()), blocks=dayBlocks(key), box=el("dayChart");
   if(!blocks.length) { box.innerHTML=`<p class="small">Oggi il grafico è tutto libero. 🌿</p>`; return; }
-  const top=Math.max(2,Math.ceil(Math.max(...blocks.map(b=>b.total))/60)), H=170, unit=H/(top*60);
-  const step=Math.max(40,Math.min(58,Math.floor(270/blocks.length))), W=Math.max(300,40+blocks.length*step+22);
-  const base=H+22, dx=12, dy=9, wide=step-20;
-  let svg="";
-  // il piano cartesiano: parete di fondo, pavimento e assi
-  const every=top>8?2:1;
-  for(let h=0;h<=top;h+=every) {
-    const y=base-h*60*unit;
-    svg+=`<path d="M34 ${y} l${dx} ${-dy} H${W-4}" class="gridLine"/><text x="28" y="${y+4}" text-anchor="end" class="axisText">${h}h</text>`;
-  }
-  svg+=`<path d="M34 ${base-H-4} V${base} H${W-4-dx} l${dx} ${-dy}" class="axisLine"/>`;
+  const avail=Math.max(60,availableOn(key)), parts=[];
   blocks.forEach((b,n)=>{
-    const x=42+n*step;
-    const parts=[[b.min,BLOCK_COLORS[b.type]],[b.way,BLOCK_COLORS.loadTravel]].filter(p=>p[0]>0);
-    let y=base, piece="";
-    parts.forEach(([min,color],i)=>{
-      const h=Math.max(3,min*unit-(i?2:0)); if(i) y-=2;   // un filo di spazio tra tempo e viaggio
-      piece+=`<rect x="${x}" y="${y-h}" width="${wide}" height="${h}" fill="${color}"/>
-        <path d="M${x+wide} ${y-h} l${dx} ${-dy} v${h} l${-dx} ${dy}Z" fill="${shade(color,.72)}"/>`;
-      y-=h;
-    });
-    const last=parts[parts.length-1][1];
-    piece+=`<path d="M${x} ${y} l${dx} ${-dy} h${wide} l${-dx} ${dy}Z" fill="${shade(last,1.2)}"/>`;
-    svg+=`<g class="bar3d ${dayPick===n?"picked":""}" onclick="pickBlock(${n})">${piece}
-      <rect x="${x-4}" y="0" width="${step}" height="${base+18}" fill="transparent"/>
-      <text x="${x+wide/2}" y="${base+15}" text-anchor="middle" class="axisText strong">${n+1}</text></g>`;
+    if(b.min>0) parts.push({n,min:b.min,color:shade(BLOCK_COLORS[b.type],n%2?.9:1.07)});
+    if(b.way>0) parts.push({n,min:b.way,color:BLOCK_COLORS.loadTravel});
   });
-  const share=v=>Math.round(v/availableOn(key)*100);
-  box.innerHTML=`<div class="chart3dScroll"><svg width="${W}" height="${base+22}" viewBox="0 0 ${W} ${base+22}" role="img" aria-label="Quanto è pieno il giorno">${svg}</svg></div>
+  const used=parts.reduce((t,p)=>t+p.min,0), whole=Math.max(avail,used), over=used>avail;
+  const cx=150, cy=146, R=128, r=76, pt=(rad,a)=>[cx+rad*Math.cos(a),cy-rad*Math.sin(a)];
+  const slice=(from,to,out,color,extra="")=>{
+    const [x1,y1]=pt(out,from), [x2,y2]=pt(out,to), [x3,y3]=pt(r,to), [x4,y4]=pt(r,from);
+    return `<path d="M${x1} ${y1} A${out} ${out} 0 0 1 ${x2} ${y2} L${x3} ${y3} A${r} ${r} 0 0 0 ${x4} ${y4}Z" fill="${color}" stroke="#fff" stroke-width="1.5" ${extra}/>`;
+  };
+  let angle=Math.PI, svg="";
+  parts.forEach(p=>{
+    const next=angle-p.min/whole*Math.PI, on=dayPick===p.n;
+    svg+=`<g class="slice ${on?"picked":""}" onclick="pickBlock(${p.n})">${slice(angle,next,on?R+7:R,p.color)}</g>`;
+    angle=next;
+  });
+  if(!over && angle>0.001) svg+=slice(angle,0,R,"#e9eee4");
+  const pct=Math.round(used/avail*100);
+  svg+=`<text x="${cx}" y="${cy-22}" text-anchor="middle" class="halfPct ${over?"over":""}">${pct}%</text><text x="${cx}" y="${cy-2}" text-anchor="middle" class="halfSub" translate="no">${hours(used)}</text>`;
+  const share=v=>Math.round(v/avail*100);
+  box.innerHTML=`<div class="halfPie"><svg viewBox="0 0 300 168" role="img" aria-label="Quanto è pieno il giorno">${svg}</svg></div>
     <ol class="chartList">${blocks.map((b,n)=>`<li class="${dayPick===n?"picked":""}" onclick="pickBlock(${n})"><i style="background:${BLOCK_COLORS[b.type]}">${n+1}</i>
       <span><span translate="no">${escapeHTML(b.name)}</span>${b.hard?` <small>· impegnativa</small>`:""}</span>
       <b>${hours(b.total)} · ${share(b.total)}%</b></li>`).join("")}</ol>
-    <div class="chartKey">${[["loadFixed","Impegni"],["loadActs","Attività"],["loadExtra","Extra"],["loadTravel","Viaggio"]].map(([c,t])=>`<span><i style="background:${BLOCK_COLORS[c]}"></i>${t}</span>`).join("")}</div>
-    <p class="small">L'altezza è il tempo occupato; la percentuale è la parte delle tue ore a disposizione.</p>`;
+    <div class="chartKey">${[["loadFixed","Impegni"],["loadActs","Attività"],["loadExtra","Extra"],["loadTravel","Viaggio"]].map(([c,t])=>`<span><i style="background:${BLOCK_COLORS[c]}"></i>${t}</span>`).join("")}<span><i style="background:#e9eee4"></i>Tempo libero</span></div>
+    <p class="small">${over?"Oggi hai segnato più cose del tempo che hai a disposizione: magari rallenta un po'.":"L'arco intero è il tempo che hai a disposizione oggi; la parte colorata è quella già occupata."}</p>`;
 }
 function pickBlock(n) { dayPick=dayPick===n?-1:n; renderDayChart(); }
 
@@ -4696,7 +4914,7 @@ function renderAll() {
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
 function migrate() {
   if(!data.overviewSeen) data.overviewSeen=periodStartKey(new Date());   // la prima panoramica arriva al prossimo cambio di trimestre
-  data.todoFolders ||= []; data.veil=!!data.veil;
+  data.todoFolders ||= []; data.veil=!!data.veil; data.marks ||= []; data.birthday ||= ""; data.birthdaySeen ||= "";
   data.notes ||= []; data.noteFolders ||= []; data.fixedSkipped ||= {}; data.fixedTimes ||= {};
   // "non fatto" automatico solo da quando arriva questa novità: il passato resta com'era
   data.missSince ||= dateKey(new Date());
@@ -5714,6 +5932,73 @@ Nel complesso è stato un periodo faticoso: ricordati di essere gentile con te e
 Nel complesso è stato un periodo con alti e bassi, ed è del tutto normale. Ci sei, e questo conta.|Overall it was a period with ups and downs, which is perfectly normal. You're here, and that counts.
 Giornate registrate nel periodo: ¤|Days logged in the period: ¤
 Premi ancora indietro per uscire|Press back again to exit
+Detta le attività con la voce|Dictate activities with your voice
+Detta con la voce|Dictate with your voice
+Le tue attività extra|Your extra activities
+Quelle che hai aggiunto nei vari giorni. Toccane una per cambiarla.|The ones you added on the various days. Tap one to change it.
+Non hai ancora aggiunto attività extra.|You haven't added any extra activities yet.
+1 volta · ¤|1 time · ¤
+¤ volte · ¤|¤ times · ¤
+1 volta|1 time
+¤ volte|¤ times
+Tempo stimato (minuti)|Estimated time (minutes)
+Il tempo cambia solo per le prossime volte, non per quelle già fatte.|The time changes only for the next times, not for those already done.
+× Elimina le prossime volte|× Delete the next times
+Tolgo questa attività extra dai giorni che devono ancora arrivare? Quelle già fatte restano nelle statistiche.|Remove this extra activity from the days still to come? Those already done stay in the statistics.
+Sul calendario|On the calendar
+Cambia il segno|Change the mark
+Cosa vuoi mettere?|What do you want to add?
+Un bollino colorato|A coloured dot
+Un compleanno|A birthday
+Per cosa? (facoltativo)|For what? (optional)
+Di chi è?|Whose is it?
+Si ripete ogni anno|Repeats every year
+Il giorno stesso, alle 9|On the day, at 9
+Il giorno prima, alle 9|The day before, at 9
+Nessun bollino in questo giorno.|No dots on this day.
+＋ Bollino o compleanno|＋ Dot or birthday
+Scegli un giorno.|Choose a day.
+Scrivi di chi è il compleanno.|Write whose birthday it is.
+Tolgo questo segno dal calendario?|Remove this mark from the calendar?
+Il tuo compleanno|Your birthday
+Il giorno del tuo compleanno il tuo amico ti fa gli auguri, con tanti coriandoli.|On your birthday your friend wishes you well, with lots of confetti.
+Prova i coriandoli|Try the confetti
+Tanti auguri!|Happy birthday!
+Tanti auguri, ¤!|Happy birthday, ¤!
+Oggi è un giorno speciale: ti auguro un compleanno pieno di cose belle!|Today is a special day: I wish you a birthday full of lovely things!
+Grazie di essere qui, un passetto alla volta. 🎂|Thank you for being here, one little step at a time. 🎂
+Dimmi le attività|Tell me the activities
+Per esempio: “yoga tre volte a settimana per mezz'ora, lettura ogni giorno venti minuti”.|For example: “yoga three times a week for half an hour, reading every day twenty minutes”.
+Parla|Speak
+Ti ascolto… tocca per fermare|I'm listening… tap to stop
+Qui compare quello che dici. Puoi anche scrivere.|What you say appears here. You can also type.
+AGGIUNGI|ADD
+Qui il microfono non è disponibile: scrivi nel riquadro, oppure usa il microfono della tastiera del telefono.|The microphone isn't available here: type in the box, or use the microphone on your phone keyboard.
+Qui il microfono non è disponibile: scrivi nel riquadro.|The microphone isn't available here: type in the box.
+Per usare la voce devo avere il permesso di usare il microfono.|To use your voice I need permission to use the microphone.
+Non ho sentito bene: riprova, oppure scrivi nel riquadro.|I didn't hear well: try again, or type in the box.
+volte per|times per
+giorno|day
+settimana|week
+mese|month
+anno|year
+min|min
+Tempo libero|Free time
+Oggi hai segnato più cose del tempo che hai a disposizione: magari rallenta un po'.|Today you've logged more things than the time you have: maybe slow down a little.
+L'arco intero è il tempo che hai a disposizione oggi; la parte colorata è quella già occupata.|The whole arc is the time you have available today; the coloured part is what's already taken.
+Ti mostro le cose essenziali e le proviamo insieme. Ci vuole un attimo.|I'll show you the essentials and we'll try them together. It only takes a moment.
+Aggiungiamo la prima attività|Let's add your first activity
+Tocca “Detta con la voce” oppure scrivi il nome di qualcosa che ti fa bene (per esempio Yoga), scegli quante volte e tocca SALVA. Io ti aspetto qui.|Tap “Dictate with your voice” or type the name of something that does you good (for example Yoga), choose how often and tap SAVE. I'll wait here.
+Qui trovi le cose di oggi. Con Fatto raccogli un fagiolino; se un giorno non va, le sposto io nei giorni dopo.|Here you find today's things. With Done you collect a little bean; if a day goes badly, I move them to the following days.
+Provaci: tocca la faccina che somiglia alla tua giornata di oggi.|Give it a try: tap the face that looks like your day today.
+La spesa, un giretto, lo studio: le aggiungi qui, fuori dal programma. Le ritrovi in “Le tue attività”.|Shopping, a stroll, studying: add them here, outside the schedule. You'll find them in “Your activities”.
+Lavoro, lezioni, appuntamenti: gli orari che non si spostano. Il programma ci gira intorno.|Work, lessons, appointments: the times that don't move. The schedule works around them.
+Tocca un giorno per vederlo. Da lì puoi mettere bollini colorati e compleanni.|Tap a day to see it. From there you can add coloured dots and birthdays.
+Giardino, torte e grafici: vedi dove va il tuo tempo e come stai nei mesi.|Garden, pies and charts: see where your time goes and how you are over the months.
+Dall'ingranaggio scegli il tuo amico, scrivi nome e compleanno e salva il backup dei dati.|From the gear choose your friend, write your name and birthday and save a backup of your data.
+Toccami per ascoltare cosa noto. Tieni premuto su qualsiasi cosa e te la spiego. Buon raccolto!|Tap me to hear what I notice. Press and hold anything and I'll explain it. Happy harvest!
+Salta questo passo|Skip this step
+Come ti senti?|How do you feel?
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

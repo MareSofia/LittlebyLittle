@@ -1348,3 +1348,53 @@ body.touring #historyBar{display:none}
 .miniFit{position:relative;display:inline-block;overflow:hidden}
 .miniFit img{position:absolute;max-width:none;height:auto}
 .exitToast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2f4a36;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* v19: extra, segni sul calendario, compleanno, voce */
+.markDots{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin:2px 0;min-height:8px}
+.markDots i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.markDots .bday{font-size:10px;line-height:1;font-weight:400}
+.markRow{display:flex;align-items:center;gap:8px;padding:6px 0}
+.markRow i{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.markRow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.markRow .secondary{padding:4px 10px;width:auto;margin:0}
+.markColors{display:flex;flex-wrap:wrap;gap:10px}
+.markColors button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #cfd6c8;padding:0;cursor:pointer}
+.markColors button.on{box-shadow:0 0 0 3px var(--green)}
+#renameDelete{margin-top:8px}
+#renameDelete[hidden],#renameMore[hidden]{display:none}
+.confettiCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+dialog.birthday{overflow:hidden}
+.micButton{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+.micButton.listening{background:#e8828f;color:#fff;animation:micPulse 1.1s infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 8px rgba(232,130,143,.25)}}
+@media (prefers-reduced-motion:reduce){.micButton.listening{animation:none}}
+#voiceText{width:100%;box-sizing:border-box;margin:10px 0;border:1px solid var(--border);border-radius:12px;padding:10px;font:inherit}
+.voiceRow{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px;border:1px solid var(--border);border-radius:14px;margin-bottom:8px;background:#fafcf8}
+.voiceRow input,.voiceRow select{min-width:0;margin:0}
+.voiceRow .voiceName{grid-column:1}
+.voiceRow .voiceLine{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+.voiceRow .voiceLine input[type=number]{width:60px}
+.voiceRow .voiceX{grid-column:2;grid-row:1;width:auto;margin:0;padding:6px 10px}
+
+.moodSquare{max-width:440px;margin:10px auto 0}
+.moodSquare svg{display:block;width:100%;height:auto}
+.moodTick{stroke:#eef0ea;stroke-width:1}
+.moodDot{fill:#6fa17a;stroke:#fff;stroke-width:1}
+.moodRange{text-align:center;margin:2px 0 0}
+.moodSquare .moodDate{font-size:10px}
+.halfPie{max-width:420px;margin:6px auto}
+.halfPie svg{display:block;width:100%;height:auto}
+.halfPie .slice{cursor:pointer}
+.halfPie .slice.picked{filter:drop-shadow(0 0 4px rgba(201,161,95,.95))}
+.halfPct{font-size:34px;font-weight:800;fill:#2f4a36}
+.halfPct.over{fill:#c0504d}
+.halfSub{font-size:13px;fill:#6c766b}
+
+#tourLayer.doing{pointer-events:none}
+#tourLayer.doing #tourSpot{display:none}
+#tourLayer.doing #tourCard{pointer-events:auto;top:auto!important;bottom:10px;max-height:38%}
+#tourLayer.doing #tourText{margin-bottom:8px}
+#tourLayer.doing #tourBack{display:none}
+.voiceRow .voiceLine input[type=number]{width:64px!important;flex:none}
+.voiceRow .voiceLine select{width:auto!important;flex:1;min-width:110px}
+.voiceRow .voiceName{width:100%}

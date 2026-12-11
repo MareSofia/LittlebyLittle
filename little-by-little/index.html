@@ -129,6 +129,14 @@
     <p class="small">Le cose che vuoi coltivare nella tua vita.</p>
     <div id="activityList"></div>
     <button class="primary" onclick="openActivityForm()">＋ AGGIUNGI ATTIVITÀ</button>
+    <button class="secondary wide micButton" onclick="openVoice()"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg> Detta le attività con la voce</button>
+  </div>
+
+  <div class="card" id="extraListCard">
+    <h2>Le tue attività extra</h2>
+    <p class="small">Quelle che hai aggiunto nei vari giorni. Toccane una per cambiarla.</p>
+    <div id="extraList"></div>
+    <button class="primary" onclick="openSpontaneous()">＋ Aggiungi attività extra</button>
   </div>
 
   <div class="card" id="todoCard">
@@ -140,6 +148,7 @@
 
   <div class="card" id="activityFormCard" style="display:none">
     <h2 id="activityFormTitle">Nuova attività</h2>
+    <button class="secondary wide micButton" id="formMic" onclick="openVoice()"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg> Detta con la voce</button>
     <div class="formGrid">
 
       <div class="formGroup full">
@@ -627,6 +636,38 @@
 <dialog id="photoDialog" onclick="this.close()"><img id="photoLarge" alt="Foto ingrandita"><p class="small">Tocca per chiudere</p></dialog>
 <div id="watering" role="status" hidden onclick="this.hidden=true"></div>
 
+<dialog id="markDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('markDialog').close()">×</button>
+  <h2 id="markTitle">Sul calendario</h2>
+  <div class="formGroup"><label for="markKind">Cosa vuoi mettere?</label>
+    <select id="markKind" onchange="markKindChanged()"><option value="dot">Un bollino colorato</option><option value="birthday">Un compleanno</option></select></div>
+  <div class="formGroup"><label for="markLabel" id="markLabelText">Per cosa? (facoltativo)</label><input id="markLabel" maxlength="40" autocomplete="off"></div>
+  <div class="formGroup"><label>Colore</label><div class="markColors" id="markColors"></div></div>
+  <div class="formGroup"><label for="markDate">Giorno</label><input type="date" id="markDate"></div>
+  <label class="checkLine"><input type="checkbox" id="markYearly"> Si ripete ogni anno</label>
+  <div class="formGroup"><label for="markRemind">Avviso</label>
+    <select id="markRemind"><option value="">Nessun avviso</option><option value="0">Il giorno stesso, alle 9</option><option value="1440">Il giorno prima, alle 9</option></select></div>
+  <div style="display:flex;gap:10px;margin-top:16px"><button class="primary" onclick="saveMark()">SALVA</button>
+    <button class="secondary" onclick="document.getElementById('markDialog').close()">Annulla</button></div>
+  <button class="skipButton wide" id="markDelete" onclick="deleteMark()">× Elimina</button>
+</dialog>
+
+<dialog id="birthdayDialog" class="birthday">
+  <div id="birthdayBody"></div>
+  <button class="primary wide" onclick="document.getElementById('birthdayDialog').close()">GRAZIE!</button>
+</dialog>
+
+<dialog id="voiceDialog" oncancel="stopVoice()">
+  <button class="closeX" aria-label="Chiudi" onclick="closeVoice()">×</button>
+  <h2>Dimmi le attività</h2>
+  <p class="small">Per esempio: “yoga tre volte a settimana per mezz'ora, lettura ogni giorno venti minuti”.</p>
+  <button class="primary wide micButton" id="voiceMic" onclick="toggleVoice()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg> <span id="voiceMicText">Parla</span></button>
+  <p class="notice" id="voiceHint" hidden></p>
+  <textarea id="voiceText" rows="3" aria-label="Quello che dici" oninput="parseVoice()" placeholder="Qui compare quello che dici. Puoi anche scrivere."></textarea>
+  <div id="voiceRows"></div>
+  <button class="primary wide" id="voiceAdd" onclick="addVoiceActivities()" hidden>AGGIUNGI</button>
+</dialog>
+
 <dialog id="overviewDialog">
   <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('overviewDialog').close()">×</button>
   <div id="overviewBody"></div>
@@ -647,6 +688,10 @@
   <h3>Il tuo nome</h3>
   <p class="small">Se vuoi, ogni tanto il tuo amico ti chiamerà per nome.</p>
   <input id="settingsName" maxlength="30" autocomplete="off" placeholder="Il tuo nome" aria-label="Il tuo nome" oninput="setUserName(this.value)">
+  <h3>Il tuo compleanno</h3>
+  <p class="small">Il giorno del tuo compleanno il tuo amico ti fa gli auguri, con tanti coriandoli.</p>
+  <input type="date" id="settingsBirthday" aria-label="La tua data di compleanno" onchange="setBirthday(this.value)">
+  <button class="secondary wide" onclick="showBirthday(true)">Prova i coriandoli</button>
   <h3>Musica e suoni</h3>
   <div class="soundRow"><button class="secondary" id="musicButton" onclick="toggleMusic()">Musica</button>
     <button class="secondary" id="soundButton" onclick="toggleSound()">Suoni</button></div>
@@ -821,7 +866,13 @@
   <h2>Cambia nome o icona</h2>
   <div class="formGroup"><label for="renameName">Nome</label><input id="renameName"></div>
   <div class="formGroup"><label>Le tue creaturine</label><div class="emojiPicker" id="renamePicker"></div></div>
+  <div id="renameMore">
+    <div class="formGroup"><label for="renameCat">Categoria</label><select id="renameCat"></select></div>
+    <div class="formGroup"><label for="renameMin">Tempo stimato (minuti)</label><input type="number" id="renameMin" min="0" step="5" inputmode="numeric"></div>
+    <p class="small">Il tempo cambia solo per le prossime volte, non per quelle già fatte.</p>
+  </div>
   <button class="primary wide" onclick="saveRename()">SALVA</button>
+  <button class="skipButton wide" id="renameDelete" onclick="deleteExtraGroup()">× Elimina le prossime volte</button>
 </dialog>
 <dialog id="memoryDialog">
   <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('memoryDialog').close()">×</button>

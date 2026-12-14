@@ -40,7 +40,10 @@ const bos=(a,b)=>range("bos").slice(a-1,b);
 const CREATURE_GROUPS=[
   ["Piccoli amici",[...bos(1,12),...bos(19,24),...range("pic"),...[...new Set(["att","nat","ext","ris","sta","dif","esp","base"].flatMap(range)
     .concat("mood06",range("ele"),range("tav"),range("ani"),range("mix")))].filter(id=>ICONS[id])]],
-  ["In coppia e in gruppo",[...bos(13,18),...range("gru")]]];
+  ["In coppia e in gruppo",[...bos(13,18),...range("gru")]],
+  ["Cibo e sport",[...range("fod"),...range("spr")]],
+  ["Piccoli amici da coccolare",[...range("stu"),...range("cos"),...range("sky")]],
+  ["Le balenottere",range("bal")]];
 
 const dayLong = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
 const dayShort = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
@@ -56,6 +59,7 @@ let folderOpen = false;
 let editingId = null;     // attività che stai modificando
 let currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let data = loadData();
+Object.assign(ICONS,data.customIcons||{});
 
 function defaultData() {   // veil e todoFolders sono arrivati con le ultime novità
   return {activities:[],fixed:[],plan:{},logs:{},moods:{},spontaneous:{},fixedNotes:{},memories:{},garden:{},
@@ -566,7 +570,35 @@ function goCurrentMonth() {
   currentMonth=new Date(now.getFullYear(),now.getMonth(),1);
   renderAll();
 }
+/* ricerca: i giorni in cui l'hai fatta restano a colori, gli altri diventano grigi */
+let calHits=null;
+function calSearchNames() {
+  const names=new Map();
+  data.activities.filter(a=>!isHidden(a.id)).forEach(a=>names.set(nameKey(a.name),{name:a.name,kind:"a",id:a.id}));
+  Object.values(data.spontaneous).flat().filter(x=>!secret(x)).forEach(x=>{ if(!names.has(nameKey(x.name))) names.set(nameKey(x.name),{name:x.name,kind:"e",id:nameKey(x.name)}); });
+  return names;
+}
+function runCalSearch() {
+  const q=nameKey(el("calSearch").value.trim()), names=calSearchNames();
+  el("calSearchX").hidden=!q;
+  let hit=names.get(q);
+  if(!hit && q.length>=2) { const part=[...names.entries()].filter(([k])=>k.includes(q)); if(part.length===1) hit=part[0][1]; }
+  if(!hit) { calHits=null; el("calHits").hidden=true; renderCalendar(); return; }
+  const dates=new Set();
+  if(hit.kind==="a") allItems().filter(x=>x.activityId===hit.id && x.status==="done").forEach(x=>dates.add(x.date));
+  Object.entries(data.spontaneous).forEach(([day,list])=>list.forEach(x=>{ if(nameKey(x.name)===nameKey(hit.name) && isDone(x)) dates.add(day); }));
+  allItems().filter(x=>hit.kind==="e" && nameKey(x.name)===hit.id && x.status==="done").forEach(x=>dates.add(x.date));
+  calHits={name:hit.name,dates};
+  const list=[...dates].sort().reverse();
+  el("calHitsSummary").textContent=list.length?`Giorni in cui l'hai fatta: ${list.length}`:"Non l'hai ancora fatta";
+  el("calHitsList").innerHTML=list.map(k=>`<button class="secondary hitDay" onclick="goToDay('${k}')">${escapeHTML(formatDate(parseDate(k)))}</button>`).join("");
+  el("calHits").hidden=false; el("calHits").open=false;
+  renderCalendar();
+}
+function clearCalSearch() { el("calSearch").value=""; runCalSearch(); }
+function goToDay(key) { const d=parseDate(key); currentMonth=new Date(d.getFullYear(),d.getMonth(),1); openDay=key; renderCalendar(); el("calendarGrid").scrollIntoView({behavior:"smooth"}); }
 function renderCalendar() {
+  el("calSearchList").innerHTML=[...calSearchNames().values()].map(x=>`<option value="${escapeHTML(x.name)}"></option>`).join("");
   const grid=document.getElementById("calendarGrid");
   grid.innerHTML=dayShort.map(d=>`<div class="weekday">${d}</div>`).join("");
   document.getElementById("monthTitle").textContent=
@@ -585,7 +617,7 @@ function renderCalendar() {
       const date=new Date(y,m,n), key=dateKey(date), beans=beansOf(key), mood=data.moods[key];
       if(key===openDay) openRow=true;
       const cell=document.createElement("button");
-      cell.className="day"+(key===openDay?" selected":"")+(key===dateKey(new Date())?" today":"");
+      cell.className="day"+(key===openDay?" selected":"")+(key===dateKey(new Date())?" today":"")+(calHits?(calHits.dates.has(key)?" calHit":" calDim"):"");
       cell.setAttribute("aria-label",`${formatDate(date)}, ${beans.length} fagiolini, ${shownExtras(key).length} attività extra`);
       cell.setAttribute("aria-expanded",key===openDay);
       const bottom = mood
@@ -618,29 +650,46 @@ function renderCalendar() {
 /* --------------------------------------------------
    BOLLINI COLORATI E COMPLEANNI SUL CALENDARIO
 -------------------------------------------------- */
+const PENCIL=`<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`;
 const MARK_COLORS=["#e8828f","#f2a65a","#f1d36b","#8fcf8f","#6fc3c9","#7fa6e0","#b79be0","#d9a0c7"];
-const markHits=(m,key)=>m.date===key || (m.yearly && m.date.slice(5)===key.slice(5) && key>m.date);
+function markHits(m,key) {
+  if(key<m.date) return false; if(key===m.date) return true;
+  const r=m.repeat || (m.yearly?{n:1,unit:"y"}:null); if(!r) return false;
+  const a=parseDate(m.date), b=parseDate(key), n=Math.max(1,r.n||1), days=Math.round((b-a)/864e5);
+  if(r.unit==="d") return days%n===0;
+  if(r.unit==="w") return days%(7*n)===0;
+  const months=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
+  const dayOk=b.getDate()===Math.min(a.getDate(),new Date(b.getFullYear(),b.getMonth()+1,0).getDate());
+  if(r.unit==="mo") return dayOk && months%n===0;
+  return dayOk && b.getMonth()===a.getMonth() && (b.getFullYear()-a.getFullYear())%n===0;
+}
 function marksOn(key) {
   const list=(data.marks||[]).filter(m=>markHits(m,key));
   if(data.birthday && data.birthday.slice(5)===key.slice(5) && key>=data.birthday) list.push({id:"me",kind:"birthday",label:"Il tuo compleanno",color:"#f2a0b8",virtual:true});
   return list;
 }
-const markName=m=>m.kind==="birthday" ? (m.virtual?m.label:`Compleanno${m.label?" di "+m.label:""}`) : (m.label||"Bollino");
+const markName=m=>m.kind==="birthday" ? (m.virtual?m.label:`Compleanno${m.label?" di "+m.label:""}`) : (m.label||(m.kind==="event"?"Evento":"Bollino"));
+const UNIT_NAMES={d:["giorno","giorni"],w:["settimana","settimane"],mo:["mese","mesi"],y:["anno","anni"]};
+function markUnitLabels(keep) {
+  const n=Math.max(1,Math.round(Number(el("markEvery").value)||1)), cur=keep||el("markUnit").value||"w", i=n===1?0:1;
+  el("markUnit").innerHTML=Object.entries(UNIT_NAMES).map(([v,names])=>`<option value="${v}" ${v===cur?"selected":""}>${names[i]}</option>`).join("");
+}
+function markRepeatChanged() { el("markRepeatRow").hidden=!el("markRepeat").value; markUnitLabels(); }
 function marksHTML(key) {
   const list=marksOn(key);
   return `<h3 style="margin-top:18px">Sul calendario</h3>${list.length?list.map(m=>`<div class="markRow"><i style="background:${escapeHTML(m.color)}"></i>
     <span translate="no">${m.kind==="birthday"?"🎂 ":""}${escapeHTML(markName(m))}</span>
-    ${m.virtual?"":`<button class="secondary" onclick="openMark('${m.id}')">✎</button>`}</div>`).join(""):`<p class="small">Nessun bollino in questo giorno.</p>`}
-    <button class="secondary" style="margin-top:8px" onclick="openMark(null,'${key}')">＋ Bollino o compleanno</button>`;
+    ${m.virtual?"":`<button class="roundEdit" aria-label="Modifica" onclick="openMark('${m.id}')">${PENCIL}</button>`}</div>`).join(""):`<p class="small">Nessun bollino in questo giorno.</p>`}
+    <button class="secondary" style="margin-top:8px" onclick="openMark(null,'${key}')">＋ Bollini / compleanni / eventi</button>`;
 }
 let editingMark=null, markColor=MARK_COLORS[0];
 function renderMarkColors() {
   el("markColors").innerHTML=MARK_COLORS.map(col=>`<button type="button" class="${col===markColor?"on":""}" style="background:${col}" aria-label="${col}" onclick="markColor='${col}';renderMarkColors()"></button>`).join("");
 }
 function markKindChanged() {
-  const b=el("markKind").value==="birthday";
-  el("markLabelText").textContent=b?"Di chi è?":"Per cosa? (facoltativo)";
-  if(!editingMark) { el("markYearly").checked=b; if(b && !MARK_COLORS.includes(markColor)) markColor=MARK_COLORS[7]; }
+  const k=el("markKind").value;
+  el("markLabelText").textContent=k==="birthday"?"Di chi è?":k==="event"?"Come si chiama l'evento?":"Per cosa? (facoltativo)";
+  if(!editingMark && k==="birthday") { el("markRepeat").value="1"; el("markEvery").value=1; markRepeatChanged(); markUnitLabels("y"); }
 }
 function openMark(id=null,key=openDay||dateKey(new Date())) {
   editingMark=id?data.marks.find(m=>m.id===id):null;
@@ -648,7 +697,9 @@ function openMark(id=null,key=openDay||dateKey(new Date())) {
   el("markTitle").textContent=m?"Cambia il segno":"Sul calendario";
   el("markKind").value=m?.kind||"dot"; el("markKind").disabled=!!m;
   el("markLabel").value=m?.label||""; markColor=m?.color||MARK_COLORS[0];
-  el("markDate").value=m?.date||key; el("markYearly").checked=m?!!m.yearly:false;
+  el("markDate").value=m?.date||key;
+  const rp=m?.repeat||(m?.yearly?{n:1,unit:"y"}:null);
+  el("markRepeat").value=rp?"1":""; el("markEvery").value=rp?.n||1; markRepeatChanged(); markUnitLabels(rp?.unit||"w");
   el("markRemind").value=m && m.remind!==null && m.remind!==undefined ? String(m.remind) : "";
   el("markDelete").hidden=!m; markKindChanged(); renderMarkColors();
   el("markDialog").showModal(); el("markDialog").scrollTop=0; playSound("tap");
@@ -657,8 +708,9 @@ function saveMark() {
   const kind=el("markKind").value, label=el("markLabel").value.trim(), date=el("markDate").value;
   if(!date) { alert("Scegli un giorno."); return; }
   if(kind==="birthday" && !label) { alert("Scrivi di chi è il compleanno."); return; }
+  if(kind==="event" && !label) { alert("Scrivi come si chiama l'evento."); return; }
   data.marks ||= [];
-  const entry={id:editingMark?.id||uid(),kind,label,color:markColor,date,yearly:el("markYearly").checked,
+  const entry={id:editingMark?.id||uid(),kind,label,color:markColor,date,repeat:el("markRepeat").value?{n:Math.max(1,Math.round(Number(el("markEvery").value)||1)),unit:el("markUnit").value}:null,
     remind:el("markRemind").value===""?null:Number(el("markRemind").value),notified:""};
   if(editingMark) Object.assign(editingMark,entry); else data.marks.push(entry);
   if(entry.remind!==null && "Notification" in window && Notification.permission==="default") { try { Notification.requestPermission(); } catch(e) {} }
@@ -742,10 +794,37 @@ function renderDayDrawer(key) {
    SELETTORE ICONE
 -------------------------------------------------- */
 function renderPicker(name) {
-  const p=pickers[name];
-  document.getElementById(p.id).innerHTML=`<div class="iconGrid">${CREATURE_GROUPS.map(([title,ids])=>`<h4>${title}</h4>`+ids.map(id=>
+  const p=pickers[name], mine=Object.keys(data.customIcons||{});
+  const groups=[["Le mie immagini",mine],...CREATURE_GROUPS];
+  document.getElementById(p.id).innerHTML=`<button type="button" class="secondary wide" onclick="pickMyImage('${name}')">＋ Aggiungi una mia immagine dalla galleria</button>${mine.includes(p.selected)?`<button type="button" class="skipButton wide" onclick="removeMyImage('${name}')">× Togli questa immagine</button>`:""}
+    <div class="iconGrid">${groups.filter(([,ids])=>ids.length).map(([title,ids])=>`<h4>${title}</h4>`+ids.map(id=>
     `<button type="button" class="emojiOption ${id===p.selected?"selected":""}" aria-label="Creaturina ${id}"
       onclick="chooseIcon('${name}','${id}',this)"><img src="${ICONS[id]}" alt="" loading="lazy"></button>`).join("")).join("")}</div>`;
+}
+let myImageFor=null;
+function pickMyImage(name) { myImageFor=name; let i=el("myImageInput"); if(!i) { i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.id="myImageInput"; i.hidden=true; i.onchange=()=>addMyImage(i.files[0]); document.body.appendChild(i); } i.value=""; i.click(); }
+function addMyImage(file) {
+  if(!file) return;
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const S=220, side=Math.min(img.width,img.height), cv=document.createElement("canvas"); cv.width=cv.height=S;
+    const ctx=cv.getContext("2d"); ctx.beginPath(); ctx.arc(S/2,S/2,S/2-3,0,Math.PI*2); ctx.clip();
+    ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,S,S);
+    ctx.setTransform(1,0,0,1,0,0); ctx.beginPath(); ctx.arc(S/2,S/2,S/2-3,0,Math.PI*2); ctx.lineWidth=5; ctx.strokeStyle="#7a5a3c"; ctx.stroke();
+    URL.revokeObjectURL(url);
+    const id="mine"+uid().slice(0,6); data.customIcons ||= {}; data.customIcons[id]=cv.toDataURL("image/webp",.85);
+    ICONS[id]=data.customIcons[id]; saveData(); pickers[myImageFor].selected=id; renderPicker(myImageFor);
+  };
+  img.onerror=()=>{ URL.revokeObjectURL(url); alert("Non riesco ad aprire questa immagine."); };
+  img.src=url;
+}
+function removeMyImage(name) {
+  const id=pickers[name].selected; if(!data.customIcons?.[id]) return;
+  if(!confirm("Tolgo questa immagine? Le attività che la usano torneranno a una creaturina.")) return;
+  delete data.customIcons[id]; delete ICONS[id];
+  data.activities.forEach(a=>{ if(a.icon===id) a.icon="att01"; });
+  Object.values(data.spontaneous).flat().forEach(x=>{ if(x.icon===id) x.icon="ext03"; });
+  pickers[name].selected=name==="activity"?"att01":"ext03"; saveData(); renderPicker(name); renderAll();
 }
 function chooseIcon(name,id,button) {
   pickers[name].selected=id;
@@ -770,6 +849,7 @@ function setForm(a) {
     activityDuration:"duration",activityDurationUnit:"unit",activityTime:"time",activityCategory:"category",
     activityIntensity:"intensity",activityPriority:"priority",activityStart:"start"};
   Object.entries(fields).forEach(([id,p])=>el(id).value=v[p]);
+  el("activityEnergyMode").value=a?.energyMode||""; el("activityEnergy").value=a?.energy||20; syncEnergy();
   const id=v.icon||"att01";
   pickers.activity.selected=id;
   syncTimeChips();
@@ -777,6 +857,7 @@ function setForm(a) {
   el("formMic").hidden=!!a;
   updateFrequencyHint();
 }
+function syncEnergy() { el("energyAmountBox").hidden=!el("activityEnergyMode").value; }
 function updateFrequencyHint() {
   const a={frequency:el("activityFrequency").value,every:Math.max(1,Math.round(Number(el("activityEvery").value)||1)),
            count:Math.max(1,Math.round(Number(el("activityCount").value)||1))};
@@ -805,7 +886,8 @@ function saveActivity() {
     category:el("activityCategory").value,
     intensity:el("activityIntensity").value,
     priority:el("activityPriority").value,
-    travel:getTravel("activity"), travelUse:getTravelUse("activity"), flex:el("activityFlex").value==="1"
+    travel:getTravel("activity"), travelUse:getTravelUse("activity"), flex:el("activityFlex").value==="1",
+    energyMode:el("activityEnergyMode").value, energy:el("activityEnergyMode").value?Math.max(1,Math.min(100,Math.round(Number(el("activityEnergy").value)||20))):0
   };
   let replan=false;
   let newId=null;
@@ -1001,11 +1083,31 @@ function renderExtraList() {
       <div><b translate="no">${escapeHTML(g.name)}</b>
         <div class="small">${[g.count===1?"1 volta":`${g.count} volte`,g.duration?hours(g.duration):""].filter(Boolean).join(" · ")}</div>
         <span class="tag" style="background:${escapeHTML(catById(g.category).color)}33" translate="no">${escapeHTML(catById(g.category).name)}</span></div></div>
-      <button class="secondary" aria-label="Modifica" data-group="${escapeHTML("e:"+key)}" onclick="openRename(this.dataset.group)">✎ Modifica</button></div>`).join("")
+      <button class="roundEdit" aria-label="Modifica" data-group="${escapeHTML("e:"+key)}" onclick="openRename(this.dataset.group)">${PENCIL}</button></div>`).join("")
     : `<p class="small">Non hai ancora aggiunto attività extra.</p>`;
 }
 
 
+/* --------------------------------------------------
+   LA BATTERIA DELL'ENERGIA: si ricarica ogni mattina
+-------------------------------------------------- */
+function energyLevel() {
+  const moves=mergePlanAndLogs(dateKey(new Date())).filter(x=>x.status==="done" && x.activityId).map(x=>{
+    const a=activityById(x.activityId); return {d:a?.energyMode&&a.energy?(a.energyMode==="give"?1:-1)*a.energy:0,at:x.at||0};
+  }).filter(x=>x.d).sort((p,q)=>p.at-q.at);
+  let level=100; moves.forEach(m=>{ level=Math.max(0,Math.min(100,level+m.d)); });
+  return level;
+}
+function renderEnergy() {
+  const b=el("energyBar"), level=energyLevel(), on=level>0?Math.max(1,Math.round(level/100*6)):0;
+  b.className="energy "+(on>=4?"high":on>=2?"mid":"low");
+  b.setAttribute("aria-label",`Energia ${level}%`);
+  b.innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")+`<b></b>`;
+}
+function energyTap() {
+  const level=energyLevel();
+  showChatter(say(level>=67?`La tua energia di oggi è al ${level}%: sei in forma!`:level>=34?`La tua energia di oggi è al ${level}%: vai con calma.`:`La tua energia di oggi è al ${level}%: concediti una pausa.`)); playSound("tap");
+}
 /* --------------------------------------------------
    DETTARE LE ATTIVITÀ CON LA VOCE
 -------------------------------------------------- */
@@ -1295,7 +1397,7 @@ function closeCategories() {
 /* --------------------------------------------------
    COM'È ANDATA? barrette da 0 a 100, sempre facoltative
 -------------------------------------------------- */
-const METRICS=[["benessere","Benessere ricavato","#5e9f6e"],["energie","Energie consumate","#d98a4b"],
+const METRICS=[["benessere","Benessere percepito","#5e9f6e"],["energie","Energie consumate","#d98a4b"],
   ["tempo","Tempo investito","#5c86c4"],["soldi","Soldi spesi","#b08a2e"],
   ["stress","Stress","#c4615c"],["soddisfazione","Soddisfazione","#9573bd"]];
 let ratingInfo=null, ratingValues={}, ratingTimer=null, ratingNext=null;
@@ -2544,8 +2646,14 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
    IL GIARDINO
 -------------------------------------------------- */
 const WILT_AT=3;    // rinvii di fila: la pianta appassisce
-const DIE_AT=10;    // rinvii di fila: la pianta muore
-const STAGES=[[0,"Seme"],[1,"Germoglio"],[3,"Piantina"],[6,"Bocciolo"],[10,"Fiore"],[20,"Fiore rigoglioso"]];
+const DIE_AT=5;     // rinvii di fila: la pianta muore e compare una croce
+// annaffiature totali per ogni fase: 3, poi altre 5, 6, 7 e 9 a partire dall'ultima crescita
+const STAGES=[[0,"Seme"],[3,"Germoglio"],[8,"Piantina"],[14,"Bocciolo"],[21,"Fiore"],[30,"Fiore rigoglioso"]];
+function graveSVG(x,y,k=1) {
+  return `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="20" rx="13" ry="4" fill="#8a6a48" opacity=".55"/>
+    <path d="M-3.5 -24 h7 v11 h11 v7 h-11 v26 h-7 v-26 h-11 v-7 h11z" fill="#d8c9a6" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/></g>`;
+}
+const graveCount=(a,p)=>Math.min(3,(data.graves?.[a.id]||0)+(p.dead?1:0));
 
 // La pianta si calcola dalla storia: così "Annulla" corregge anche il giardino
 function plantOf(a) {
@@ -2716,6 +2824,7 @@ function plotSVG({a,place,twin}) {
     <rect x="${x-72}" y="${y+149}" width="144" height="31" rx="7" fill="#f7e6bd" stroke="${INK}" stroke-width="2.5"/>
     <text x="${x}" y="${y+170}" text-anchor="middle" font-size="17" font-weight="800" fill="#6b4b30" translate="no">${escapeHTML(shorten(a.name))}</text></g>
     ${spotOf(a)%2?stone(x-87,y+155,9)+tuft(x+90,y+160):tuft(x-90,y+160)+daisy(x+88,y+158,"#fff8e8")}
+    ${Array.from({length:graveCount(a,p)},(_,i)=>graveSVG(x-83+i*21,y+118+i*3,.8-i*.08)).join("")}
     ${p.wilting||p.dead?`<circle cx="${x+78}" cy="${y+52}" r="15" fill="#fff6dc" stroke="${INK}" stroke-width="2.5"/><text x="${x+78}" y="${y+59}" text-anchor="middle" font-size="20" font-weight="800" fill="#b5684f">!</text>`:""}
   </g></g>`;
 }
@@ -2908,6 +3017,7 @@ function renderPlotInfo() {
   box.innerHTML=`<div class="plotCard"><div class="plotArt">${plantSVG(p,a)}</div><div><b translate="no">${escapeHTML(a.name)}</b>
     <div>${p.stage||p.dead?SPECIES[speciesOf(a)]:"Piantina misteriosa"} · ${p.label}${p.wilting?" · sta appassendo":""}</div>
     <div class="small">Annaffiature: ${p.done}${!p.dead && p.toNext?` · Prossima crescita tra ${p.toNext}`:""}</div>
+    ${(data.graves?.[a.id]||0)?`<div class="small">${data.graves[a.id]===1?"Qui riposa 1 piantina: ogni seme è un nuovo inizio.":`Qui riposano ${data.graves[a.id]} piantine: ogni seme è un nuovo inizio.`}</div>`:""}
     <button class="primary plantLink" onclick="openPlant(gardenPlot)">Scopri la pianta</button>
     ${p.dead?`<button class="secondary" onclick="replant(gardenPlot)">Pianta un nuovo seme</button>`:""}</div></div>`;
 }
@@ -2928,6 +3038,7 @@ function openGarden(plotId=null) {
   focusPlots(); scheduleButterfly(2500);
 }
 function replant(id) {
+  const a=activityById(id); if(a && plantOf(a).dead) { data.graves ||= {}; data.graves[id]=(data.graves[id]||0)+1; }
   data.garden[id]=Date.now(); saveData(); playSound("save"); renderAll();
 }
 let wateringTimer;
@@ -4479,7 +4590,7 @@ let dayPick=-1;
 function dayBlocks(key) {
   const tasks=shownTasks(key).filter(x=>x.status!=="skipped"), extras=activeExtras(key).filter(x=>!secret(x));
   const all=dayItems(key), shared=sharedOn(key,all), visible=new Set(tasks.map(t=>"a:"+t.id).concat(extras.map(x=>"e:"+x.id)));
-  return all.filter(i=>i.ref[0]==="f" || visible.has(i.ref)).map(i=>{
+  return all.filter(i=>i.ref[0]==="f" ? !fixedSkipped(key,i.ref.slice(2)) : visible.has(i.ref)).map(i=>{
     const type=i.ref[0]==="f"?"loadFixed":i.ref[0]==="a"?"loadActs":"loadExtra";
     const min=shared.noTime.has(i.ref)?0:i.min, way=shared.noTravel.has(i.ref)?0:i.travel;
     const hard=activityById(i.activityId)?.intensity==="high";
@@ -4908,13 +5019,13 @@ async function importBackup(input) {
 }
 
 function renderAll() {
-  assignSpots(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderRateNames(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
+  assignSpots(); renderEnergy(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderRateNames(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
 }
 
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
 function migrate() {
   if(!data.overviewSeen) data.overviewSeen=periodStartKey(new Date());   // la prima panoramica arriva al prossimo cambio di trimestre
-  data.todoFolders ||= []; data.veil=!!data.veil; data.marks ||= []; data.birthday ||= ""; data.birthdaySeen ||= "";
+  data.todoFolders ||= []; data.veil=!!data.veil; data.marks ||= []; data.customIcons ||= {}; data.graves ||= {}; data.birthday ||= ""; data.birthdaySeen ||= "";
   data.notes ||= []; data.noteFolders ||= []; data.fixedSkipped ||= {}; data.fixedTimes ||= {};
   // "non fatto" automatico solo da quando arriva questa novità: il passato resta com'era
   data.missSince ||= dateKey(new Date());
@@ -5999,6 +6110,36 @@ Dall'ingranaggio scegli il tuo amico, scrivi nome e compleanno e salva il backup
 Toccami per ascoltare cosa noto. Tieni premuto su qualsiasi cosa e te la spiego. Buon raccolto!|Tap me to hear what I notice. Press and hold anything and I'll explain it. Happy harvest!
 Salta questo passo|Skip this step
 Come ti senti?|How do you feel?
+Benessere percepito|Perceived wellbeing
+Un evento|An event
+Come si chiama l'evento?|What is the event called?
+Scrivi come si chiama l'evento.|Write what the event is called.
+Ripetizione|Repeat
+Non si ripete|Doesn't repeat
+Si ripete|Repeats
+ogni|every
+＋ Bollini / compleanni / eventi|＋ Dots / birthdays / events
+Cerca un'attività sul calendario…|Search for an activity on the calendar…
+Giorni in cui l'hai fatta: ¤|Days you did it: ¤
+Non l'hai ancora fatta|You haven't done it yet
+Le mie immagini|My images
+＋ Aggiungi una mia immagine dalla galleria|＋ Add my own image from the gallery
+× Togli questa immagine|× Remove this image
+Tolgo questa immagine? Le attività che la usano torneranno a una creaturina.|Remove this image? Activities using it will go back to a little friend.
+Non riesco ad aprire questa immagine.|I can't open this image.
+Cibo e sport|Food and sport
+Piccoli amici da coccolare|Little friends to cuddle
+Le balenottere|The little whales
+Qui riposa 1 piantina: ogni seme è un nuovo inizio.|1 little plant rests here: every seed is a new beginning.
+Qui riposano ¤ piantine: ogni seme è un nuovo inizio.|¤ little plants rest here: every seed is a new beginning.
+Energia (facoltativo)|Energy (optional)
+Non indicata|Not specified
+Consuma energia|Uses energy
+Dà energia|Gives energy
+Quanta energia? (da 1 a 100)|How much energy? (from 1 to 100)
+La tua energia di oggi è al ¤%: sei in forma!|Your energy today is at ¤%: you're in good shape!
+La tua energia di oggi è al ¤%: vai con calma.|Your energy today is at ¤%: take it easy.
+La tua energia di oggi è al ¤%: concediti una pausa.|Your energy today is at ¤%: give yourself a break.
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

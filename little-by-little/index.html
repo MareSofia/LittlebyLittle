@@ -25,7 +25,7 @@
     <div class="logo">Little by Little <span>🌱</span></div>
     <div class="subtitle">A little structure for a life in bloom.</div>
   </div>
-  <div class="headerRight"><div class="headerBean"><img id="headerIcon" alt=""></div><button id="settingsButton" aria-label="Impostazioni" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.5 1.6.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.6 2.5.5v3.4l-2.5.5-.7 1.6 1.4 2.1-2.4 2.4-2.1-1.4-1.6.7-.5 2.5h-3.4l-.5-2.5-1.6-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.6-2.5-.5v-3.4l2.5-.5.7-1.6-1.4-2.1 2.4-2.4 2.1 1.4 1.6-.7z"/><circle cx="12" cy="12.9" r="3.3"/></svg></button></div>
+  <div class="headerRight"><button class="energy" id="energyBar" onclick="energyTap()" aria-label="Energia"></button><div class="headerBean"><img id="headerIcon" alt=""></div><button id="settingsButton" aria-label="Impostazioni" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.5 1.6.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.6 2.5.5v3.4l-2.5.5-.7 1.6 1.4 2.1-2.4 2.4-2.1-1.4-1.6.7-.5 2.5h-3.4l-.5-2.5-1.6-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.6-2.5-.5v-3.4l2.5-.5.7-1.6-1.4-2.1 2.4-2.4 2.1 1.4 1.6-.7z"/><circle cx="12" cy="12.9" r="3.3"/></svg></button></div>
 </header>
 
 <nav class="nav">
@@ -113,6 +113,9 @@
         <button onclick="changeMonth(1)" aria-label="Mese successivo">→</button>
       </div>
     </div>
+    <div class="calSearch"><input id="calSearch" list="calSearchList" placeholder="Cerca un'attività sul calendario…" autocomplete="off" oninput="runCalSearch()" aria-label="Cerca un'attività"><datalist id="calSearchList"></datalist>
+      <button class="roundEdit" id="calSearchX" hidden aria-label="Chiudi la ricerca" onclick="clearCalSearch()">×</button></div>
+    <details id="calHits" hidden><summary id="calHitsSummary"></summary><div id="calHitsList"></div></details>
     <p class="small">Tocca un giorno per aprire l'elenco.</p>
     <div class="calendarGrid" id="calendarGrid"></div>
   </div>
@@ -234,6 +237,14 @@
         </select>
       </div>
 
+      <div class="formGroup">
+        <label for="activityEnergyMode">Energia (facoltativo)</label>
+        <select id="activityEnergyMode" onchange="syncEnergy()"><option value="">Non indicata</option><option value="use">Consuma energia</option><option value="give">Dà energia</option></select>
+      </div>
+      <div class="formGroup" id="energyAmountBox" hidden>
+        <label for="activityEnergy">Quanta energia? (da 1 a 100)</label>
+        <input type="number" id="activityEnergy" min="1" max="100" value="20" inputmode="numeric">
+      </div>
       <div class="formGroup">
         <label>Intensità</label>
         <select id="activityIntensity">
@@ -640,11 +651,13 @@
   <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('markDialog').close()">×</button>
   <h2 id="markTitle">Sul calendario</h2>
   <div class="formGroup"><label for="markKind">Cosa vuoi mettere?</label>
-    <select id="markKind" onchange="markKindChanged()"><option value="dot">Un bollino colorato</option><option value="birthday">Un compleanno</option></select></div>
+    <select id="markKind" onchange="markKindChanged()"><option value="dot">Un bollino colorato</option><option value="birthday">Un compleanno</option><option value="event">Un evento</option></select></div>
   <div class="formGroup"><label for="markLabel" id="markLabelText">Per cosa? (facoltativo)</label><input id="markLabel" maxlength="40" autocomplete="off"></div>
   <div class="formGroup"><label>Colore</label><div class="markColors" id="markColors"></div></div>
   <div class="formGroup"><label for="markDate">Giorno</label><input type="date" id="markDate"></div>
-  <label class="checkLine"><input type="checkbox" id="markYearly"> Si ripete ogni anno</label>
+  <div class="formGroup"><label for="markRepeat">Ripetizione</label>
+    <select id="markRepeat" onchange="markRepeatChanged()"><option value="">Non si ripete</option><option value="1">Si ripete</option></select></div>
+  <div class="repeatRow" id="markRepeatRow" hidden><span>ogni</span><input type="number" id="markEvery" min="1" max="99" value="1" inputmode="numeric" oninput="markUnitLabels()" aria-label="Ogni quanto"><select id="markUnit" aria-label="Unità"></select></div>
   <div class="formGroup"><label for="markRemind">Avviso</label>
     <select id="markRemind"><option value="">Nessun avviso</option><option value="0">Il giorno stesso, alle 9</option><option value="1440">Il giorno prima, alle 9</option></select></div>
   <div style="display:flex;gap:10px;margin-top:16px"><button class="primary" onclick="saveMark()">SALVA</button>

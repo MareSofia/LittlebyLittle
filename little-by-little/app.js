@@ -2647,30 +2647,43 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
 -------------------------------------------------- */
 const WILT_AT=3;    // rinvii di fila: la pianta appassisce
 const DIE_AT=5;     // rinvii di fila: la pianta muore e compare una croce
-// annaffiature totali per ogni fase: 3, poi altre 5, 6, 7 e 9 a partire dall'ultima crescita
-const STAGES=[[0,"Seme"],[3,"Germoglio"],[8,"Piantina"],[14,"Bocciolo"],[21,"Fiore"],[30,"Fiore rigoglioso"]];
+// annaffiature totali per ogni fase: 3, poi altre 5, 6, 7, 9, 10, 12 e 13 a partire dall'ultima crescita
+const STAGES=[[0,"Seme"],[3,"Germoglio"],[8,"Piantina"],[14,"Bocciolo"],[21,"Fiore"],[30,"Fiore rigoglioso"],[40,"Pianta alta"],[52,"Pianta imponente"],[65,"Pianta maestosa"]];
+const CYCLE=65, MAX_KIDS=12;   // a 65 annaffiature la pianta è adulta e nasce un figlio accanto
+const stageAt=n=>{ let st=0; STAGES.forEach(([need],i)=>{ if(n>=need) st=i; }); return st; };
 function graveSVG(x,y,k=1) {
   return `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="20" rx="13" ry="4" fill="#8a6a48" opacity=".55"/>
     <path d="M-3.5 -24 h7 v11 h11 v7 h-11 v26 h-7 v-26 h-11 v-7 h11z" fill="#d8c9a6" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/></g>`;
 }
 const graveCount=(a,p)=>Math.min(3,(data.graves?.[a.id]||0)+(p.dead?1:0));
 
-// La pianta si calcola dalla storia: così "Annulla" corregge anche il giardino
+// La pianta si calcola dalla storia: così "Annulla" corregge anche il giardino.
+// Ogni CYCLE annaffiature nasce un figlio; se smetti di annaffiare muore prima il più recente.
 function plantOf(a) {
   const since=data.garden[a.id]||0;
   const events=allItems().filter(x=>x.activityId===a.id && !x.givenUp && (x.status==="done"||x.status==="skipped"||isOverdue(x.date,x)))
     .map(x=>({status:x.status,at:x.status==="done"||x.status==="skipped" ? x.at||parseDate(x.date).getTime() : parseDate(x.date).getTime()+86399000}))
     .filter(x=>x.at>since).sort((x,y)=>x.at-y.at);
-  let done=0, delays=0, dead=false;
+  let done=0, streak=0, dead=false; const gone=new Set();
   for(const e of events) {
-    if(e.status==="done") { done++; delays=0; }   // un "fatto" la fa riprendere
-    else if(++delays>=DIE_AT) { dead=true; break; }
+    if(e.status==="done") { done++; streak=0; }   // un "fatto" la fa riprendere
+    else if(++streak>=DIE_AT) {
+      streak=0;
+      let v=Math.min(MAX_KIDS,Math.floor(done/CYCLE)); while(v>0 && gone.has(v)) v--;
+      gone.add(v); if(v===0) { dead=true; break; }
+    }
   }
-  let stage=0;
-  STAGES.forEach(([need],i)=>{ if(done>=need) stage=i; });
-  const next=STAGES[stage+1];
-  return {done,delays,dead,stage,wilting:!dead && delays>=WILT_AT,
-    label:dead?"Secca":STAGES[stage][1], toNext:next?next[0]-done:0};
+  const top=Math.min(MAX_KIDS,Math.floor(done/CYCLE));
+  let newest=top; while(newest>0 && gone.has(newest)) newest--;
+  const local=Math.max(0,Math.min(CYCLE,done-newest*CYCLE)), stage=stageAt(Math.min(done,CYCLE));
+  const next=STAGES[stageAt(local)+1];
+  return {done,delays:streak,dead,stage,wilting:!dead && streak>=WILT_AT,gone,top,newest,
+    label:dead?"Secca":STAGES[stage][1], toNext:!dead && next && newest===top?next[0]-local:0};
+}
+// come sta il membro g della famiglia (0 = la prima pianta)
+function plantView(p,g) {
+  const dead=p.gone.has(g), local=Math.max(0,Math.min(CYCLE,p.done-g*CYCLE)), st=stageAt(local);
+  return {dead,wilting:!dead && p.newest===g && p.delays>=WILT_AT,stage:st,done:local};
 }
 // ogni attività riceve un posto fisso nel mondo: da lì dipendono posizione e specie
 function assignSpots() {
@@ -2697,7 +2710,7 @@ function plantSVG(p,a) {
   const greens=["#8cc665","#79bb76","#9fcb5a","#8fb7a0","#6fae57","#a4cf7c"];
   const leaf=dry?"#b3946c":p.wilting?"#d2bd58":greens[spot%greens.length];
   const stem=dry?"#94775a":p.wilting?"#aa9a48":"#5f9448";
-  const stage=dry?Math.max(2,p.stage):p.stage;
+  const rawStage=dry?Math.max(2,p.stage):p.stage, stage=Math.min(5,rawStage), grow=[1,1.2,1.4,1.62][Math.max(0,rawStage-5)];
   const line=`stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"`;
   const dot=(x,y,r,fill,extra=line)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
   const stroke=(d,w=3.6)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w+2.9}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="${w}" stroke-linecap="round"/>`;
@@ -2767,7 +2780,8 @@ function plantSVG(p,a) {
       if(stage===5) svg+=bloom(kind===3?23:18,kind===3?top+4:57,.64)+bloom(kind===3?59:63,kind===3?top+2:63,.64);
     }
   }
-  return `<svg viewBox="0 0 80 96" aria-hidden="true">${svg}</svg>`;
+  const spark=rawStage>=8 && !droop ? [[12,30],[68,24],[58,8]].map(([x,y])=>`<path d="M${x} ${y-4} l1.4 2.6 2.6 1.4 -2.6 1.4 -1.4 2.6 -1.4 -2.6 -2.6 -1.4 2.6 -1.4z" fill="#ffd95a"/>`).join("") : "";
+  return `<svg viewBox="0 0 80 96" aria-hidden="true"><g transform="translate(40 88) scale(${grow}) translate(-40 -88)">${svg}</g>${spark}</svg>`;
 }
 
 /* decorazioni del prato */
@@ -2799,16 +2813,13 @@ function lightNow(hour=new Date().getHours()) {
   return {id:"notte",label:"È notte",sky:["#141d45","#38447a"],hill:"#6f9a72",veil:"#16225a",alpha:.46,sun:null};
 }
 const noise=n=>{ const v=Math.sin(n*127.1+311.7)*43758.5453; return v-Math.floor(v); };   // casuale ma sempre uguale
-function offshoots() {   // una pianta in più ogni 6 mesi in cui l'attività è stata nutrita
+function offshoots() {   // i figli crescono accanto: una foresta che si allarga
   let place=Math.max(-1,...data.activities.map(spotOf))+1;
-  const done=allItems().filter(x=>x.status==="done");
-  return data.activities.filter(a=>!isHidden(a.id)).flatMap(a=>{
-    const months=new Set(done.filter(x=>x.activityId===a.id).map(x=>x.date.slice(0,7))).size;
-    return Array.from({length:Math.min(8,Math.floor(months/6))},()=>({a,place:place++,twin:true}));
-  });
+  return data.activities.filter(a=>!isHidden(a.id)).flatMap(a=>
+    Array.from({length:plantOf(a).top},(_,i)=>({a,place:place++,twin:true,gen:i+1})));
 }
-function plotSVG({a,place,twin}) {
-  const p=plantOf(a), {x,y:ground}=spotXY(place), y=ground-133;
+function plotSVG({a,place,twin,gen}) {
+  const p=plantView(plantOf(a),twin?gen:0), {x,y:ground}=spotXY(place), y=ground-133;
   const art=plantSVG(p,a).replace("<svg ",`<svg x="${x-76}" y="${y+8}" width="112" height="134" overflow="visible" `);
   const creature=twin ? "" : ICONS[a.icon]
     ? `<g class="pet"><g class="breathe" style="animation-delay:-${(noise(spotOf(a)+5)*4).toFixed(2)}s"><image href="${ICONS[a.icon]}" x="${x+12}" y="${y+60}" width="86" height="86" ${p.dead?'opacity=".6"':""}/></g></g>`
@@ -2824,7 +2835,7 @@ function plotSVG({a,place,twin}) {
     <rect x="${x-72}" y="${y+149}" width="144" height="31" rx="7" fill="#f7e6bd" stroke="${INK}" stroke-width="2.5"/>
     <text x="${x}" y="${y+170}" text-anchor="middle" font-size="17" font-weight="800" fill="#6b4b30" translate="no">${escapeHTML(shorten(a.name))}</text></g>
     ${spotOf(a)%2?stone(x-87,y+155,9)+tuft(x+90,y+160):tuft(x-90,y+160)+daisy(x+88,y+158,"#fff8e8")}
-    ${Array.from({length:graveCount(a,p)},(_,i)=>graveSVG(x-83+i*21,y+118+i*3,.8-i*.08)).join("")}
+    ${Array.from({length:twin?(p.dead?1:0):graveCount(a,p)},(_,i)=>graveSVG(x-83+i*21,y+118+i*3,.8-i*.08)).join("")}
     ${p.wilting||p.dead?`<circle cx="${x+78}" cy="${y+52}" r="15" fill="#fff6dc" stroke="${INK}" stroke-width="2.5"/><text x="${x+78}" y="${y+59}" text-anchor="middle" font-size="20" font-weight="800" fill="#b5684f">!</text>`:""}
   </g></g>`;
 }
@@ -3014,9 +3025,10 @@ function renderPlotInfo() {
   const a=activityById(gardenPlot), box=el("plotInfo");
   if(!a || isHidden(a.id)) { box.innerHTML=`<p class="small">Scorri il prato e tocca una pianta per vedere come sta.</p>`; return; }
   const p=plantOf(a);
-  box.innerHTML=`<div class="plotCard"><div class="plotArt">${plantSVG(p,a)}</div><div><b translate="no">${escapeHTML(a.name)}</b>
+  box.innerHTML=`<div class="plotCard"><div class="plotArt">${plantSVG(plantView(p,0),a)}</div><div><b translate="no">${escapeHTML(a.name)}</b>
     <div>${p.stage||p.dead?SPECIES[speciesOf(a)]:"Piantina misteriosa"} · ${p.label}${p.wilting?" · sta appassendo":""}</div>
     <div class="small">Annaffiature: ${p.done}${!p.dead && p.toNext?` · Prossima crescita tra ${p.toNext}`:""}</div>
+    ${p.top&&!p.dead?`<div class="small">Famiglia di ${1+p.top-[...p.gone].filter(g=>g>0).length} piante</div>`:""}
     ${(data.graves?.[a.id]||0)?`<div class="small">${data.graves[a.id]===1?"Qui riposa 1 piantina: ogni seme è un nuovo inizio.":`Qui riposano ${data.graves[a.id]} piantine: ogni seme è un nuovo inizio.`}</div>`:""}
     <button class="primary plantLink" onclick="openPlant(gardenPlot)">Scopri la pianta</button>
     ${p.dead?`<button class="secondary" onclick="replant(gardenPlot)">Pianta un nuovo seme</button>`:""}</div></div>`;
@@ -3038,7 +3050,7 @@ function openGarden(plotId=null) {
   focusPlots(); scheduleButterfly(2500);
 }
 function replant(id) {
-  const a=activityById(id); if(a && plantOf(a).dead) { data.graves ||= {}; data.graves[id]=(data.graves[id]||0)+1; }
+  const a=activityById(id), pl=a&&plantOf(a); if(pl?.dead) { data.graves ||= {}; data.graves[id]=(data.graves[id]||0)+Math.max(1,pl.gone.size); }
   data.garden[id]=Date.now(); saveData(); playSound("save"); renderAll();
 }
 let wateringTimer;
@@ -3049,7 +3061,7 @@ function showWatering(a) {
       <div class="waterer">${iconHTML(a)}</div>
       <svg class="can" viewBox="0 0 70 50" aria-hidden="true"><path d="M8 18h30v24H8z M38 24l24-12 4 6-28 18z" fill="#8fb3c4"/><path d="M12 18c0-14 22-14 22 0" fill="none" stroke="#6b93a6" stroke-width="4"/></svg>
       <span class="drop"></span><span class="drop"></span><span class="drop"></span>
-      <div class="wateredPlant">${plantSVG(p,a)}</div></div>
+      <div class="wateredPlant">${plantSVG(plantView(p,0),a)}</div></div>
     <b>${escapeHTML(a.name)}: un po' d'acqua per la tua pianta!</b>
     <div class="small">${p.label}</div>`;
   box.hidden=false;
@@ -3510,7 +3522,7 @@ function renderPlant() {
   const a=activityById(plantShown), kind=speciesOf(a), info=PLANTS[kind], t=info[lang()]||window.LANG_PLANTS?.[lang()]?.[kind]||info.it, p=plantOf(a);
   const back=`<button class="secondary wide" onclick="document.getElementById('plantDialog').close()">← Torna al giardino</button>`;
   if(p.stage<3 && !p.dead || p.stage===0) {   // prima di prendere forma resta un piccolo segreto
-    el("plantSheet").innerHTML=`<div class="plantHero">${plantSVG(p,a)}</div>
+    el("plantSheet").innerHTML=`<div class="plantHero">${plantSVG(plantView(p,0),a)}</div>
       <p class="plantSecret">${p.stage===0?"Mi sa che bisogna aspettare per conoscerla...":`Sembrerebbe proprio il germoglio di ${SPECIES[kind]}!`}</p>${back}`;
     return;
   }
@@ -6140,6 +6152,10 @@ Quanta energia? (da 1 a 100)|How much energy? (from 1 to 100)
 La tua energia di oggi è al ¤%: sei in forma!|Your energy today is at ¤%: you're in good shape!
 La tua energia di oggi è al ¤%: vai con calma.|Your energy today is at ¤%: take it easy.
 La tua energia di oggi è al ¤%: concediti una pausa.|Your energy today is at ¤%: give yourself a break.
+Pianta alta|Tall plant
+Pianta imponente|Imposing plant
+Pianta maestosa|Majestic plant
+Famiglia di ¤ piante|Family of ¤ plants
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

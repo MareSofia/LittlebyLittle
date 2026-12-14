@@ -2710,7 +2710,7 @@ function plantSVG(p,a) {
   const greens=["#8cc665","#79bb76","#9fcb5a","#8fb7a0","#6fae57","#a4cf7c"];
   const leaf=dry?"#b3946c":p.wilting?"#d2bd58":greens[spot%greens.length];
   const stem=dry?"#94775a":p.wilting?"#aa9a48":"#5f9448";
-  const rawStage=dry?Math.max(2,p.stage):p.stage, stage=Math.min(5,rawStage), grow=[1,1.2,1.4,1.62][Math.max(0,rawStage-5)];
+  const rawStage=dry?Math.max(2,p.stage):p.stage, stage=Math.min(5,rawStage), grow=[1,1.05,1.1,1.16][Math.max(0,rawStage-5)], more=Math.max(0,rawStage-5);
   const line=`stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"`;
   const dot=(x,y,r,fill,extra=line)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
   const stroke=(d,w=3.6)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w+2.9}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="${w}" stroke-linecap="round"/>`;
@@ -2739,10 +2739,14 @@ function plantSVG(p,a) {
       +(stage>2?`<path d="M50 ${84-h*.55} h8 q6 0 6 -6 v-6" fill="none" stroke="${ink}" stroke-width="10" stroke-linecap="round"/><path d="M50 ${84-h*.55} h8 q6 0 6 -6 v-6" fill="none" stroke="${leaf}" stroke-width="7" stroke-linecap="round"/>`:"")
       +[.25,.55,.8].map((f,i)=>`<path d="M${35+i*4} ${84-h*f} l3 -3 M${44-i*2} ${88-h*f} l3 -3" stroke="#fffbe8" stroke-width="1.6" stroke-linecap="round"/>`).join("")
       +(stage===3?dot(40,84-h-3,5,color):"")+(stage>=4?petals(40,84-h-4,6,4.5,7,6,color)+dot(40,84-h-4,4,"#ffe27a"):"")
-      +(stage===5?petals(15,84-h*.35-18,5,3,5,4,color)+dot(15,84-h*.35-18,2.5,"#ffe27a"):"");
+      +(stage===5?petals(15,84-h*.35-18,5,3,5,4,color)+dot(15,84-h*.35-18,2.5,"#ffe27a"):"")
+      +(more?petals(64,84-h*.55-14,5,3,5,4,color)+dot(64,84-h*.55-14,2.5,"#ffe27a"):"")
+      +[[10,24,1],[70,19,2],[22,13,3],[58,11,3]].filter(([,,m])=>more>=m).map(([x,hh])=>`<rect x="${x-6}" y="${84-hh}" width="12" height="${hh}" rx="6" fill="${leaf}" ${line}/>`
+        +petals(x,84-hh-3,5,2.6,4.4,3.6,color)+dot(x,84-hh-3,2.2,"#ffe27a")).join("");
   } else if(kind===11) {   // famigliola di funghetti
     const shroom=(x,s)=>`<path d="M${x-4*s} ${84-17*s} v${17*s} q${4*s} 3 ${8*s} 0 v${-17*s}z" fill="#fff1d8" ${line}/><path d="M${x-14*s} ${84-15*s} q${2*s} ${-18*s} ${14*s} ${-18*s} q${12*s} 0 ${14*s} ${18*s} q${-14*s} ${6*s} ${-28*s} 0z" fill="${color}" ${line}/>${dot(x-5*s,84-24*s,2.4*s,"#fff1d8","")}${dot(x+6*s,84-20*s,1.8*s,"#fff1d8","")}`;
-    svg=shroom(40,[0,.6,.9,1.15,1.35,1.55][stage])+(stage>2?shroom(18,.75):"")+(stage>3?shroom(63,.9):"")+(stage===5?shroom(30,.45)+shroom(54,.4):"");
+    svg=shroom(40,[0,.6,.9,1.15,1.35,1.55][stage]*(1+more*.07))+(stage>2?shroom(18,.75):"")+(stage>3?shroom(63,.9):"")+(stage===5?shroom(30,.45)+shroom(54,.4):"")
+      +(more?shroom(30,.45)+shroom(54,.4)+shroom(7,.5):"")+(more>1?shroom(74,.55):"")+(more>2?shroom(24,.3)+shroom(60,.3)+shroom(46,.28):"");
   } else {
     const height=[0,18,32,44,50,56][stage]*([1,1,1.12,1,.9,.96,1,.62,.95,1.05,.9,1,.55,.9][kind]);
     const top=84-height, tx=droop?55:40, ty=droop?top+13:top;
@@ -2757,9 +2761,18 @@ function plantSVG(p,a) {
       const r=[0,0,10,13,16,18][stage];
       svg+=dot(tx-r,ty+4,r*.85,leaf)+dot(tx+r,ty+4,r*.85,leaf)+dot(tx,ty-r*.45,r,leaf);
       if(stage>2) [[-r,2],[r,0],[0,-r*.8],[-3,8],[9,-7],[-11,-9]].slice(0,stage===3?3:stage===4?5:6).forEach(([x,y])=>svg+=petals(tx+x,ty+y,5,2.4,3.4,3,color)+dot(tx+x,ty+y,1.8,"#ffe27a",""));
+      if(more) {   // la chioma si allarga: nuovi rami e tanti fiori
+        const lobes=[[-2.1,12],[2.1,10],[-1.15,-9],[1.2,-10],[0,-16],[-2.9,20],[2.9,18]].slice(0,more*2+1);
+        svg=lobes.map(([dx,dy])=>stroke(`M40 ${ty+34} Q${40+dx*r*.5} ${ty+22} ${tx+dx*r} ${ty+dy}`,2.4)).join("")+svg;
+        lobes.forEach(([dx,dy])=>svg+=dot(tx+dx*r,ty+dy,r*.62,leaf)+petals(tx+dx*r,ty+dy,5,2.2,3.2,2.8,color)+dot(tx+dx*r,ty+dy,1.6,"#ffe27a",""));
+      }
     } else if(kind===12 && stage>=2) {   // carotina: ciuffo in alto, radice che spunta
       svg+=[-24,-8,8,24].map(x=>stroke(`M40 78 Q${40+x*.4} ${ty+16} ${40+x} ${droop?ty+22:ty+(Math.abs(x)>10?8:0)}`,3)).join("")
         +`<path d="M${32-stage} 78 q${8+stage} -8 ${16+stage*2} 0 q-3 ${5+stage*2} -${8+stage} ${9+stage*2} q-${5+stage} -4 -${8+stage} -${9+stage*2}z" fill="${color}" ${line}/>`;
+      if(more) {   // più ciuffi e il fiorellino bianco della carota
+        svg+=[-36,36,-16,16].slice(0,more+1).map(x=>stroke(`M40 78 Q${40+x*.4} ${ty+14} ${40+x} ${ty+5+Math.abs(x)*.15}`,2.8)).join("");
+        if(more>1) svg+=stroke(`M40 76 Q40 ${ty-2} ${tx} ${ty-12}`,2.4)+[-9,0,9].map(dx=>dot(tx+dx,ty-14+Math.abs(dx)*.35,4.2,"#fff8ec")).join("")+(more>2?dot(tx,ty-19,3.6,"#fff8ec"):"");
+      }
     } else if(stage===3) {   // boccioli
       svg+=`<path d="M${tx} ${ty-14} q13 10 7 20 q-7 6 -14 0 q-6 -10 7 -20z" fill="${color}" ${line}/>`+leafAt(tx,ty+15,-1)+leafAt(tx,ty+15,1);
     } else if(stage>=4) {
@@ -2778,6 +2791,13 @@ function plantSVG(p,a) {
       };
       svg+=bloom(tx,ty,1);
       if(stage===5) svg+=bloom(kind===3?23:18,kind===3?top+4:57,.64)+bloom(kind===3?59:63,kind===3?top+2:63,.64);
+      if(more) {   // fasi 6-9: la pianta mette rami nuovi, con foglie e altri fiori
+        const limbs=[[-1,68,11,40],[1,62,69,36],[-1,54,19,21],[1,48,61,17],[-1,80,9,66],[1,77,71,64]].slice(0,more*2);
+        let back="", front="";
+        limbs.forEach(([dir,y0,xe,ye])=>{ back+=stroke(`M40 ${y0} Q${40+dir*13} ${y0-3} ${xe} ${ye+8}`,2.4)+leafAt(40+dir*12,y0-3,dir); front+=bloom(xe,ye,.56); });
+        if(more>2) front+=bloom(tx-13,ty+10,.5)+bloom(tx+13,ty+13,.5);
+        svg=back+svg+front;
+      }
     }
   }
   const spark=rawStage>=8 && !droop ? [[12,30],[68,24],[58,8]].map(([x,y])=>`<path d="M${x} ${y-4} l1.4 2.6 2.6 1.4 -2.6 1.4 -1.4 2.6 -1.4 -2.6 -2.6 -1.4 2.6 -1.4z" fill="#ffd95a"/>`).join("") : "";

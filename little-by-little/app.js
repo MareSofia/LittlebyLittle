@@ -663,12 +663,73 @@ function markHits(m,key) {
   if(r.unit==="mo") return dayOk && months%n===0;
   return dayOk && b.getMonth()===a.getMonth() && (b.getFullYear()-a.getFullYear())%n===0;
 }
+/* --------------------------------------------------
+   FESTE ISTITUZIONALI DEL PAESE (secondo la lingua, o a scelta)
+-------------------------------------------------- */
+const LANG_COUNTRY={it:"it",en:"uk",fr:"fr",es:"es",de:"de",zh:"cn"};
+const holidayCountry=()=>data.holidayCountry||LANG_COUNTRY[lang()]||"it";
+function easterOf(y) {
+  const a_=y%19,b=Math.floor(y/100),c_=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h_=(19*a_+b-d-g+15)%30,
+    i=Math.floor(c_/4),k=c_%4,l=(32+2*e+2*i-h_-k)%7,m=Math.floor((a_+11*h_+22*l)/451),mo=Math.floor((h_+l-7*m+114)/31),da=(h_+l-7*m+114)%31+1;
+  return new Date(y,mo-1,da);
+}
+const plusDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function nthDow(y,m,dow,n) {   // n-esimo giorno della settimana del mese (n=-1: l'ultimo)
+  if(n>0) { const first=new Date(y,m,1), shift=(dow-first.getDay()+7)%7; return new Date(y,m,1+shift+(n-1)*7); }
+  const last=new Date(y,m+1,0); return new Date(y,m,last.getDate()-((last.getDay()-dow+7)%7));
+}
+const lunarCache={};
+function lunarHolidays(y) {   // capodanno cinese e altre feste lunari, dal calendario cinese del browser
+  if(lunarCache[y]) return lunarCache[y];
+  const out={};
+  try {
+    const f=new Intl.DateTimeFormat("en-u-ca-chinese",{month:"numeric",day:"numeric",timeZone:"Asia/Shanghai"});   // il calendario cinese conta i giorni a Pechino
+    for(let d=new Date(y,0,1);d.getFullYear()===y;d=plusDays(d,1)) {
+      const p=Object.fromEntries(f.formatToParts(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),4))).map(x=>[x.type,x.value]));
+      if(!/^\d+$/.test(p.month||"")) continue;   // salta i mesi bisestili
+      out[p.month+"-"+p.day]=new Date(d);
+    }
+  } catch(e) {}
+  // date ufficiali verificate: il calendario del browser a volte sbaglia di un giorno
+  const CNY={2024:"02-10",2025:"01-29",2026:"02-17",2027:"02-06",2028:"01-26",2029:"02-13",2030:"02-03",2031:"01-23",2032:"02-11",2033:"01-31",2034:"02-19",2035:"02-08",2036:"01-28",2037:"02-15",2038:"02-04",2039:"01-24",2040:"02-12"};
+  const DRAGON={2024:"06-10",2025:"05-31",2026:"06-19",2027:"06-09",2028:"05-28",2029:"06-16",2030:"06-05"};
+  const MOON={2024:"09-17",2025:"10-06",2026:"09-25",2027:"09-15",2028:"10-03",2029:"09-22",2030:"09-12"};
+  const at=md=>{ const [m,d]=md.split("-").map(Number); return new Date(y,m-1,d); };
+  if(CNY[y]) { out["1-1"]=at(CNY[y]); out["1-15"]=plusDays(out["1-1"],14); }
+  if(DRAGON[y]) out["5-5"]=at(DRAGON[y]);
+  if(MOON[y]) out["8-15"]=at(MOON[y]);
+  return lunarCache[y]=out;
+}
+const HOLIDAYS={
+  it:y=>{ const E=easterOf(y); return [[new Date(y,0,1),"Capodanno"],[new Date(y,0,6),"Epifania"],[E,"Pasqua"],[plusDays(E,1),"Lunedì dell'Angelo"],[new Date(y,3,25),"Festa della Liberazione"],[new Date(y,4,1),"Festa dei lavoratori"],[new Date(y,5,2),"Festa della Repubblica"],[new Date(y,7,15),"Ferragosto"],[new Date(y,10,1),"Ognissanti"],[new Date(y,11,8),"Immacolata Concezione"],[new Date(y,11,25),"Natale"],[new Date(y,11,26),"Santo Stefano"]]; },
+  fr:y=>{ const E=easterOf(y); return [[new Date(y,0,1),"Jour de l'An"],[E,"Pâques"],[plusDays(E,1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[new Date(y,4,8),"Victoire 1945"],[plusDays(E,39),"Ascension"],[plusDays(E,50),"Lundi de Pentecôte"],[new Date(y,6,14),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice 1918"],[new Date(y,11,25),"Noël"]]; },
+  es:y=>{ const E=easterOf(y); return [[new Date(y,0,1),"Año Nuevo"],[new Date(y,0,6),"Reyes Magos"],[plusDays(E,-2),"Viernes Santo"],[E,"Domingo de Pascua"],[new Date(y,4,1),"Fiesta del Trabajo"],[new Date(y,7,15),"Asunción"],[new Date(y,9,12),"Fiesta Nacional de España"],[new Date(y,10,1),"Todos los Santos"],[new Date(y,11,6),"Día de la Constitución"],[new Date(y,11,8),"Inmaculada Concepción"],[new Date(y,11,25),"Navidad"]]; },
+  de:y=>{ const E=easterOf(y); return [[new Date(y,0,1),"Neujahr"],[plusDays(E,-2),"Karfreitag"],[E,"Ostersonntag"],[plusDays(E,1),"Ostermontag"],[new Date(y,4,1),"Tag der Arbeit"],[plusDays(E,39),"Christi Himmelfahrt"],[plusDays(E,50),"Pfingstmontag"],[new Date(y,9,3),"Tag der Deutschen Einheit"],[new Date(y,11,25),"Erster Weihnachtstag"],[new Date(y,11,26),"Zweiter Weihnachtstag"]]; },
+  uk:y=>{ const E=easterOf(y); return [[new Date(y,0,1),"New Year's Day"],[plusDays(E,-2),"Good Friday"],[E,"Easter Sunday"],[plusDays(E,1),"Easter Monday"],[nthDow(y,4,1,1),"Early May bank holiday"],[nthDow(y,4,1,-1),"Spring bank holiday"],[nthDow(y,7,1,-1),"Summer bank holiday"],[new Date(y,11,25),"Christmas Day"],[new Date(y,11,26),"Boxing Day"]]; },
+  us:y=>[[new Date(y,0,1),"New Year's Day"],[nthDow(y,0,1,3),"Martin Luther King Jr. Day"],[nthDow(y,1,1,3),"Presidents' Day"],[nthDow(y,4,1,-1),"Memorial Day"],[new Date(y,5,19),"Juneteenth"],[new Date(y,6,4),"Independence Day"],[nthDow(y,8,1,1),"Labor Day"],[nthDow(y,9,1,2),"Columbus Day"],[new Date(y,10,11),"Veterans Day"],[nthDow(y,10,4,4),"Thanksgiving"],[new Date(y,11,25),"Christmas Day"]],
+  cn:y=>{ const L=lunarHolidays(y), out=[[new Date(y,0,1),"元旦"],[new Date(y,3,Math.floor((y%100)*0.2422+4.81)-Math.floor(((y%100)-1)/4)),"清明节"],[new Date(y,4,1),"劳动节"],[new Date(y,9,1),"国庆节"]];
+    if(L["1-1"]) { out.push([L["1-1"],"春节"],[plusDays(L["1-1"],-1),"除夕"]); }
+    if(L["1-15"]) out.push([L["1-15"],"元宵节"]);
+    if(L["5-5"]) out.push([L["5-5"],"端午节"]);
+    if(L["8-15"]) out.push([L["8-15"],"中秋节"]);
+    return out; }
+};
+const holidayCache={};
+function holidaysOn(key) {
+  if(data.holidayOff) return [];
+  const y=Number(key.slice(0,4)), country=holidayCountry(), ck=country+y;
+  if(!holidayCache[ck]) { const map={}; (HOLIDAYS[country]?.(y)||[]).forEach(([d,name])=>{ const k=dateKey(d); (map[k] ||= []).push(name); }); holidayCache[ck]=map; }
+  return holidayCache[ck][key]||[];
+}
+function setHolidayOn(on) { data.holidayOff=!on; saveData(); renderCalendar(); }
+function setHolidayCountry(v) { data.holidayCountry=v; saveData(); renderCalendar(); }
 function marksOn(key) {
   const list=(data.marks||[]).filter(m=>markHits(m,key));
+  holidaysOn(key).forEach(name=>list.push({id:"h:"+name,kind:"holiday",label:name,color:"#e0786a",virtual:true}));
   if(data.birthday && data.birthday.slice(5)===key.slice(5) && key>=data.birthday) list.push({id:"me",kind:"birthday",label:"Il tuo compleanno",color:"#f2a0b8",virtual:true});
   return list;
 }
-const markName=m=>m.kind==="birthday" ? (m.virtual?m.label:`Compleanno${m.label?" di "+m.label:""}`) : (m.label||(m.kind==="event"?"Evento":"Bollino"));
+const markName=m=>m.kind==="holiday" ? m.label : m.kind==="birthday" ? (m.virtual?m.label:`Compleanno${m.label?" di "+m.label:""}`) : (m.label||(m.kind==="event"?"Evento":"Bollino"));
 const UNIT_NAMES={d:["giorno","giorni"],w:["settimana","settimane"],mo:["mese","mesi"],y:["anno","anni"]};
 function markUnitLabels(keep) {
   const n=Math.max(1,Math.round(Number(el("markEvery").value)||1)), cur=keep||el("markUnit").value||"w", i=n===1?0:1;
@@ -678,7 +739,7 @@ function markRepeatChanged() { el("markRepeatRow").hidden=!el("markRepeat").valu
 function marksHTML(key) {
   const list=marksOn(key);
   return `<h3 style="margin-top:18px">Sul calendario</h3>${list.length?list.map(m=>`<div class="markRow"><i style="background:${escapeHTML(m.color)}"></i>
-    <span translate="no">${m.kind==="birthday"?"🎂 ":""}${escapeHTML(markName(m))}</span>
+    <span translate="no">${m.kind==="birthday"?"🎂 ":m.kind==="holiday"?"🎉 ":""}${escapeHTML(markName(m))}</span>
     ${m.virtual?"":`<button class="roundEdit" aria-label="Modifica" onclick="openMark('${m.id}')">${PENCIL}</button>`}</div>`).join(""):`<p class="small">Nessun bollino in questo giorno.</p>`}
     <button class="secondary" style="margin-top:8px" onclick="openMark(null,'${key}')">＋ Bollini / compleanni / eventi</button>`;
 }
@@ -759,6 +820,8 @@ function showBirthday(test=false) {
   el("birthdayDialog").showModal(); el("birthdayDialog").scrollTop=0; playSound("done");
   confetti(el("birthdayDialog"));
 }
+const isBirthdayToday=()=>!!data.birthday && data.birthday.slice(5)===dateKey(new Date()).slice(5) && dateKey(new Date())>=data.birthday;
+function renderRainbow() { document.body.classList.toggle("rainbow",isBirthdayToday()); }
 function checkBirthday() {
   const now=new Date(), year=String(now.getFullYear());
   if(!data.birthday || data.birthday.slice(5)!==dateKey(now).slice(5) || data.birthdaySeen===year || document.hidden || touring() || document.querySelector("dialog[open]")) return;
@@ -795,11 +858,11 @@ function renderDayDrawer(key) {
 -------------------------------------------------- */
 function renderPicker(name) {
   const p=pickers[name], mine=Object.keys(data.customIcons||{});
-  const groups=[["Le mie immagini",mine],...CREATURE_GROUPS];
+  const all=[...mine,...CREATURE_GROUPS.flatMap(g=>g[1])];
   document.getElementById(p.id).innerHTML=`<button type="button" class="secondary wide" onclick="pickMyImage('${name}')">＋ Aggiungi una mia immagine dalla galleria</button>${mine.includes(p.selected)?`<button type="button" class="skipButton wide" onclick="removeMyImage('${name}')">× Togli questa immagine</button>`:""}
-    <div class="iconGrid">${groups.filter(([,ids])=>ids.length).map(([title,ids])=>`<h4>${title}</h4>`+ids.map(id=>
+    <div class="iconGrid">${all.map(id=>
     `<button type="button" class="emojiOption ${id===p.selected?"selected":""}" aria-label="Creaturina ${id}"
-      onclick="chooseIcon('${name}','${id}',this)"><img src="${ICONS[id]}" alt="" loading="lazy"></button>`).join("")).join("")}</div>`;
+      onclick="chooseIcon('${name}','${id}',this)"><img src="${ICONS[id]}" alt="" loading="lazy"></button>`).join("")}</div>`;
 }
 let myImageFor=null;
 function pickMyImage(name) { myImageFor=name; let i=el("myImageInput"); if(!i) { i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.id="myImageInput"; i.hidden=true; i.onchange=()=>addMyImage(i.files[0]); document.body.appendChild(i); } i.value=""; i.click(); }
@@ -858,6 +921,15 @@ function setForm(a) {
   updateFrequencyHint();
 }
 function syncEnergy() { el("energyAmountBox").hidden=!el("activityEnergyMode").value; }
+function syncSpontEnergy() { el("spontEnergyBox").hidden=!el("spontEnergyMode").value; }
+function syncRatingEnergy() { el("ratingEnergyBox").hidden=!el("ratingEnergyMode").value; el("ratingEnergyV").textContent=el("ratingEnergy").value; }
+function ratingBase(info) {   // l'energia già indicata per questa attività o questa extra
+  if(!info || typeof info.ref!=="string") return 0;
+  const id=info.ref.slice(2);
+  if(info.ref[0]==="e") { const s=Object.values(data.spontaneous).flat().find(x=>x.id===id); return energyOf(s,null); }
+  const item=mergePlanAndLogs(info.date).find(x=>x.id===id);
+  return energyOf(item&&activityById(item.activityId),null);
+}
 function updateFrequencyHint() {
   const a={frequency:el("activityFrequency").value,every:Math.max(1,Math.round(Number(el("activityEvery").value)||1)),
            count:Math.max(1,Math.round(Number(el("activityCount").value)||1))};
@@ -1054,7 +1126,7 @@ function frequencyLabel(a) {
 }
 function renderActivities() {
   const shown=data.activities.filter(a=>!a.archived && !secretActivity(a));
-  el("activityList").innerHTML = shown.length ? shown.map(a=>`
+  const actRow=a=>`
     <div class="listItem"><div style="display:flex;align-items:center;gap:10px">
       <div class="activityEmoji">${iconHTML(a)}</div>
       <div><b translate="no">${escapeHTML(a.name)}</b>
@@ -1065,10 +1137,18 @@ function renderActivities() {
       ${pauseButtons(a,label=>`<button class="secondary" onclick="openPause('a:${a.id}')">${label}</button>`,label=>`<button class="secondary" onclick="resumeItem('a:${a.id}')">${label}</button>`)}
       <button class="secondary" onclick="archiveItem('a:${a.id}')">Archivia</button>
       <button class="secondary" onclick="togglePrivate('${a.id}')">${a.private?"Non nasconderla più":"Nascondi"}</button>
-      <button class="skipButton" onclick="deleteActivity('${a.id}')">× Elimina</button>`)}</div>`).join("")
+      <button class="skipButton" onclick="deleteActivity('${a.id}')">× Elimina</button>`)}</div>`;
+  const byCategory={}; shown.forEach(a=>(byCategory[a.category] ||= []).push(a));
+  const catColor=name=>(typeof CATEGORY_COLORS!=="undefined"&&CATEGORY_COLORS[name])||"#a7c7a2";
+  el("activityList").innerHTML = shown.length ? Object.entries(byCategory).map(([cat,list])=>foldHTML("a:"+cat,catColor(cat),cat,list.length,list.map(actRow).join(""))).join("")
     : `<p class="small">Non hai ${data.activities.length?"attività in corso":"ancora piantato nessuna attività"}. 🌱</p>`;
 
   renderFixedList(); renderArchive(); renderExtraList();
+}
+const openFolds=new Set();
+function foldToggle(key,open) { open?openFolds.add(key):openFolds.delete(key); }
+function foldHTML(key,color,title,count,inner) {
+  return `<details class="catFold" data-fold="${escapeHTML(key)}" ${openFolds.has(key)?"open":""} ontoggle="foldToggle(this.dataset.fold,this.open)"><summary><i style="background:${escapeHTML(color)}"></i><b translate="no">${escapeHTML(title)}</b><span class="small">${count}</span></summary>${inner}</details>`;
 }
 function renderExtraList() {
   const groups=new Map();
@@ -1077,13 +1157,16 @@ function renderExtraList() {
     Object.assign(g,{...x,count:g.count+1,done:g.done+(isDone(x)?1:0)}); groups.set(nameKey(x.name),g);
   }));
   const list=[...groups.entries()].sort((a,b)=>b[1].count-a[1].count);
-  el("extraList").innerHTML=list.length?list.map(([key,g])=>`
+  const byCat=new Map();
+  list.forEach(([key,g])=>{ const k=catById(g.category).id; (byCat.get(k)||byCat.set(k,[]).get(k)).push([key,g]); });
+  const row=([key,g])=>`
     <div class="listItem"><div style="display:flex;align-items:center;gap:10px">
       <div class="activityEmoji">${iconHTML(g)}</div>
       <div><b translate="no">${escapeHTML(g.name)}</b>
         <div class="small">${[g.count===1?"1 volta":`${g.count} volte`,g.duration?hours(g.duration):""].filter(Boolean).join(" · ")}</div>
         <span class="tag" style="background:${escapeHTML(catById(g.category).color)}33" translate="no">${escapeHTML(catById(g.category).name)}</span></div></div>
-      <button class="roundEdit" aria-label="Modifica" data-group="${escapeHTML("e:"+key)}" onclick="openRename(this.dataset.group)">${PENCIL}</button></div>`).join("")
+      <button class="roundEdit" aria-label="Modifica" data-group="${escapeHTML("e:"+key)}" onclick="openRename(this.dataset.group)">${PENCIL}</button></div>`;
+  el("extraList").innerHTML=list.length?[...byCat].map(([cid,items])=>foldHTML("x:"+cid,catById(cid).color,catById(cid).name,items.length,items.map(row).join(""))).join("")
     : `<p class="small">Non hai ancora aggiunto attività extra.</p>`;
 }
 
@@ -1091,11 +1174,18 @@ function renderExtraList() {
 /* --------------------------------------------------
    LA BATTERIA DELL'ENERGIA: si ricarica ogni mattina
 -------------------------------------------------- */
+function energyOf(item,rating) {   // + dà energia, − ne consuma
+  if(rating && rating.energy!==undefined) return rating.energy;
+  return item?.energyMode && item.energy ? (item.energyMode==="give"?1:-1)*item.energy : 0;
+}
 function energyLevel() {
-  const moves=mergePlanAndLogs(dateKey(new Date())).filter(x=>x.status==="done" && x.activityId).map(x=>{
-    const a=activityById(x.activityId); return {d:a?.energyMode&&a.energy?(a.energyMode==="give"?1:-1)*a.energy:0,at:x.at||0};
-  }).filter(x=>x.d).sort((p,q)=>p.at-q.at);
-  let level=100; moves.forEach(m=>{ level=Math.max(0,Math.min(100,level+m.d)); });
+  const today=dateKey(new Date()), moves=[];
+  mergePlanAndLogs(today).filter(x=>x.status==="done" && x.activityId).forEach(x=>
+    moves.push({d:energyOf(activityById(x.activityId),data.ratings["a:"+x.id]),at:x.at||0}));
+  extrasOn(today).filter(s=>isDone(s) && !extraMissed(today,s)).forEach(s=>
+    moves.push({d:energyOf(s,data.ratings["e:"+s.id]),at:s.time?parseDate(today).setHours(Number(s.time.slice(0,2)),Number(s.time.slice(3,5))):0}));
+  let level=100;
+  moves.filter(m=>m.d).sort((p,q)=>p.at-q.at).forEach(m=>{ level=Math.max(0,Math.min(100,level+m.d)); });
   return level;
 }
 function renderEnergy() {
@@ -1116,8 +1206,8 @@ const NUMW={un:1,uno:1,una:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8
   one:1,once:1,two:2,twice:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60};
 const PERIODS={giorno:"daily",giorni:"daily",day:"daily",settimana:"weekly",week:"weekly",mese:"monthly",month:"monthly",anno:"yearly",year:"yearly"};
 const numOf=w=>/^\d+$/.test(w)?Number(w):NUMW[w];
-let voiceItems=[], recog=null, listening=false;
-function parseChunk(raw) {
+let recog=null, listening=false;
+function parseChunk(raw,allowEmpty=false) {
   let t=" "+raw.toLowerCase().replace(/[.!?]/g," ").replace(/\s+/g," ")+" ";
   let duration=0, count=0, frequency="";
   t=t.replace(/\b(?:un'?\s?ora|un ora|an hour|one hour)\s+e\s+mezza\b|\bora e mezza\b/g," 90 minuti ")
@@ -1134,66 +1224,87 @@ function parseChunk(raw) {
   let name=t.replace(/\s+/g," ").trim();
   for(let i=0;i<3;i++) name=name.replace(/^(?:aggiungi|aggiungere|inserisci|voglio|vorrei|devo|mi piacerebbe|add|i want to|i'd like to|poi|then|l'attività|l'?\s?attività|attività|una nuova attività|nuova attività|fare|praticare|andare a|andare|per|di|da|a|il|lo|la|un|una|my|the|to)\s+/,"");
   name=name.replace(/\s+(?:per|di|da|a|circa|ogni|for|of|about|in|alle|nel|al)$/,"").trim();
-  if(!name || name.length<2) return null;
-  return {name:name[0].toUpperCase()+name.slice(1),count:count||3,frequency:frequency||"weekly",duration:duration||30};
+  if((!name || name.length<2) && !allowEmpty) return null;
+  return {name:name?name[0].toUpperCase()+name.slice(1):"",count:count||3,frequency:frequency||"weekly",duration:duration||30,hasFreq:!!frequency,hasDur:!!duration};
 }
-function parseVoice() {
-  const text=el("voiceText").value.replace(/\b(?:un'?\s?ora|un ora)\s+e\s+mezza\b/gi,"90 minuti").replace(/\bora e mezza\b/gi,"90 minuti");
-  voiceItems=text.split(/\s*(?:,|;|\.\s|\bpoi\b|\be poi\b|\banche\b|\band then\b|\band\b|\be\b|\bet\b|\by\b)\s*/i).map(parseChunk).filter(Boolean);
-  renderVoiceRows();
+const VQ={name:"Che attività vuoi fare?",freq:"Con quale frequenza?",more:"Vuoi aggiungere delle info o la salviamo così?"};
+let vflow=null;
+const micSVG=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg>`;
+function voiceControls() {
+  const v=vflow, err=v.err?`<p class="notice vhint">${escapeHTML(v.err)}</p>`:"";
+  const mic=`<button type="button" class="primary micButton vmic ${listening?"listening":""}" aria-label="Parla" onclick="toggleVoice()">${micSVG}<span>${listening?"Ti ascolto…":"Parla"}</span></button>`;
+  if(v.step==="more") return `${err}<div class="vrow"><button type="button" class="primary" onclick="voiceMore()">Aggiungi info</button><button type="button" class="secondary" onclick="voiceSave()">Salviamo così</button></div>${mic}<button type="button" class="linkButton" onclick="voiceCancel()">Annulla</button>`;
+  return `${err}${mic}<div class="vrow"><input id="vflowText" autocomplete="off" placeholder="Oppure scrivi qui" aria-label="La tua risposta" onkeydown="if(event.key==='Enter')voiceSend()"><button type="button" class="secondary" onclick="voiceSend()">Invia</button></div><button type="button" class="linkButton" onclick="voiceCancel()">Annulla</button>`;
 }
-const PERIOD_NAMES=[["daily","giorno"],["weekly","settimana"],["monthly","mese"],["yearly","anno"]];
-function renderVoiceRows() {
-  el("voiceRows").innerHTML=voiceItems.map((x,i)=>`<div class="voiceRow">
-    <input class="voiceName" value="${escapeHTML(x.name)}" aria-label="Nome" oninput="voiceItems[${i}].name=this.value" translate="no">
-    <button class="secondary voiceX" aria-label="Togli" onclick="voiceItems.splice(${i},1);renderVoiceRows()">×</button>
-    <div class="voiceLine"><input type="number" min="1" value="${x.count}" aria-label="Quante volte" oninput="voiceItems[${i}].count=Math.max(1,Number(this.value)||1)">
-      <span>volte per</span>
-      <select aria-label="Periodo" onchange="voiceItems[${i}].frequency=this.value">${PERIOD_NAMES.map(([v,l])=>`<option value="${v}" ${x.frequency===v?"selected":""}>${l}</option>`).join("")}</select>
-      <input type="number" min="5" step="5" value="${x.duration}" aria-label="Minuti" oninput="voiceItems[${i}].duration=Math.max(5,Number(this.value)||30)"><span>min</span></div></div>`).join("");
-  el("voiceAdd").hidden=!voiceItems.length;
-}
-function voiceHint(text) { const n=el("voiceHint"); n.hidden=!text; n.textContent=text||""; }
-function updateMic() {
-  el("voiceMic").classList.toggle("listening",listening);
-  el("voiceMicText").textContent=listening?"Ti ascolto… tocca per fermare":"Parla";
-}
-function startVoice() {
-  voiceHint("");
-  if(!SpeechRec) { voiceHint("Qui il microfono non è disponibile: scrivi nel riquadro, oppure usa il microfono della tastiera del telefono."); el("voiceText").focus(); return; }
-  try {
-    recog=new SpeechRec(); recog.lang=voiceLang(); recog.interimResults=true; recog.continuous=true;
-    const base=el("voiceText").value.trim()?el("voiceText").value.trim()+", ":"";
-    recog.onresult=e=>{ let txt=""; for(let i=0;i<e.results.length;i++) txt+=e.results[i][0].transcript+" "; el("voiceText").value=base+txt.trim(); parseVoice(); };
-    recog.onerror=e=>{ listening=false; updateMic(); voiceHint(e.error==="not-allowed"||e.error==="service-not-allowed"?"Per usare la voce devo avere il permesso di usare il microfono.":"Non ho sentito bene: riprova, oppure scrivi nel riquadro."); };
-    recog.onend=()=>{ listening=false; updateMic(); };
-    recog.start(); listening=true; updateMic();
-  } catch(e) { listening=false; updateMic(); voiceHint("Qui il microfono non è disponibile: scrivi nel riquadro."); }
-}
-function stopVoice() { try { recog?.stop(); } catch(e) {} listening=false; if(el("voiceMic")) updateMic(); }
-function toggleVoice() { listening?stopVoice():startVoice(); }
-const voiceLang=()=>({it:"it-IT",en:"en-US",fr:"fr-FR",es:"es-ES",de:"de-DE",zh:"zh-CN"})[lang()]||"it-IT";
+function voiceRefresh() { if(vflow) { el("catExtra").dataset.k=""; renderCat(); } }
 function openVoice() {
-  el("voiceText").value=""; voiceItems=[]; renderVoiceRows(); voiceHint("");
-  el("voiceDialog").showModal(); playSound("tap");
-  startVoice();
+  stopVoice(); vflow={step:"name",item:null,err:""};
+  el("catBubble").classList.add("voice"); document.querySelector(".cat").classList.add("voiceOn");
+  playSound("tap"); catOpen=true; clearTimeout(catTimer); renderCat(); startVoice();
 }
-function closeVoice() { stopVoice(); el("voiceDialog").close(); }
-const VOICE_ICONS=["att01","att02","att03","att04","att05","att06","att07"];
-function addVoiceActivities() {
-  const list=voiceItems.filter(x=>x.name.trim());
-  if(!list.length) return;
+function voiceEnd() {
+  stopVoice(); vflow=null; el("catBubble").classList.remove("voice"); document.querySelector(".cat").classList.remove("voiceOn");
+  el("catExtra").dataset.k=""; renderCat();
+}
+function voiceCancel() { voiceEnd(); catOpen=false; el("catBubble").hidden=true; playSound("tap"); }
+function voiceSend() { const t=el("vflowText")?.value||""; if(t.trim()) voiceHandle(t); }
+function voiceHandle(text) {
   stopVoice();
-  let last=null;
-  list.forEach((x,i)=>{
-    last=uid();
-    data.activities.push({id:last,name:x.name.trim(),icon:VOICE_ICONS[(data.activities.length+i)%VOICE_ICONS.length],frequency:x.frequency,every:1,count:x.count,
-      start:dateKey(new Date()),duration:x.duration,unit:"min",time:"any",category:"Creatività",intensity:"medium",priority:"normal",travel:0,flex:false});
-  });
-  el("voiceDialog").close(); closeActivityForm(); playSound("save");
-  showPlanMessage(buildPlan(false,last));
-  renderAll(); tourDid("activity");
+  const v=vflow; if(!v) return;
+  v.err="";
+  const low=" "+text.toLowerCase().replace(/[.,!?]/g," ")+" ";
+  if(v.step==="name") {
+    const p=parseChunk(text);
+    if(!p) v.err="Non ho capito il nome dell'attività: riprova.";
+    else { v.item={name:p.name,count:p.count,frequency:p.frequency,duration:p.duration}; v.step=p.hasFreq?"more":"freq"; }
+  } else if(v.step==="freq") {
+    const p=parseChunk(text,true);
+    if(/\b(non so|boh|come vuoi|a caso|i don't know|dunno)\b/.test(low)) v.step="more";
+    else if(p && p.hasFreq) { Object.assign(v.item,{count:p.count,frequency:p.frequency}); if(p.hasDur) v.item.duration=p.duration; v.step="more"; }
+    else v.err="Prova con “tre volte a settimana” oppure “ogni giorno”.";
+  } else {
+    if(/\b(salva|salvala|salviamo|così|cosi|no|basta|non serve|va bene|save|enough|that's all)\b/.test(low)) { voiceSave(); return; }
+    if(/\b(s[ìi]|aggiung\w*|info|ok|certo|volentieri|dettagli|yes|add|sure|more|vorrei)\b/.test(low)) { voiceMore(); return; }
+    v.err="Dimmi “aggiungi info” oppure “salviamo così”.";
+  }
+  playSound("pop"); voiceRefresh(); if(vflow) startVoice();
 }
+function voiceItem() { return vflow?.item||{name:"",count:3,frequency:"weekly",duration:30}; }
+function voiceSave() {
+  const x=voiceItem(); if(!x.name) return;
+  voiceEnd();
+  const id=uid();
+  data.activities.push({id,name:x.name.trim(),icon:VOICE_ICONS[data.activities.length%VOICE_ICONS.length],frequency:x.frequency,every:1,count:x.count,
+    start:dateKey(new Date()),duration:x.duration,unit:"min",time:"any",category:"Creatività",intensity:"medium",priority:"normal",travel:0,flex:false});
+  closeActivityForm(); playSound("save");
+  showPlanMessage(buildPlan(false,id));
+  renderAll(); tourDid("activity");
+  showChatter(say(`Ho aggiunto “${x.name}”: la trovi in Attività.`));
+}
+function voiceMore() {
+  const x=voiceItem(); voiceEnd();
+  goView("activities"); openActivityForm();
+  el("activityName").value=x.name; el("activityFrequency").value=x.frequency; el("activityEvery").value=1;
+  el("activityCount").value=x.count; el("activityDuration").value=x.duration; el("activityDurationUnit").value="min"; updateFrequencyHint();
+  showChatter(say("Ho preparato la scheda: controlla, aggiungi quello che vuoi e tocca SALVA."));
+}
+function voiceHint() {}
+function updateMic() { voiceRefresh(); }
+function startVoice() {
+  if(!vflow) return;
+  if(!SpeechRec) { vflow.err="Qui il microfono non è disponibile: scrivi la risposta nel riquadro."; voiceRefresh(); setTimeout(()=>el("vflowText")?.focus(),50); return; }
+  try {
+    const mine=recog=new SpeechRec(); mine.lang=voiceLang(); mine.interimResults=false; mine.continuous=false; mine.maxAlternatives=1;
+    mine.onresult=e=>{ if(mine!==recog) return; const t=[...e.results].map(r=>r[0].transcript).join(" "); listening=false; voiceHandle(t); };
+    mine.onerror=e=>{ if(mine!==recog) return; listening=false; if(vflow) vflow.err=e.error==="not-allowed"||e.error==="service-not-allowed"?"Per usare la voce devo avere il permesso di usare il microfono: intanto puoi scrivere.":"Non ho sentito bene: riprova, oppure scrivi."; voiceRefresh(); };
+    mine.onend=()=>{ if(mine!==recog) return; listening=false; voiceRefresh(); };
+    mine.start(); listening=true; voiceRefresh();
+  } catch(e) { listening=false; if(vflow) vflow.err="Qui il microfono non è disponibile: scrivi la risposta nel riquadro."; voiceRefresh(); }
+}
+function stopVoice() { const r=recog; recog=null; try { r?.stop(); } catch(e) {} listening=false; }
+function toggleVoice() { if(listening) { stopVoice(); voiceRefresh(); } else startVoice(); }
+const voiceLang=()=>({it:"it-IT",en:"en-US",fr:"fr-FR",es:"es-ES",de:"de-DE",zh:"zh-CN"})[lang()]||"it-IT";
+const VOICE_ICONS=["att01","att02","att03","att04","att05","att06","att07"];
 
 /* --------------------------------------------------
    TEMPO DI PERCORRENZA
@@ -1291,6 +1402,7 @@ function openExtra(key,id=null) {
   el("newCatName").value="";
   setDuration(s?.duration||0);
   setTravel("spont",travelOf(s));
+  el("spontEnergyMode").value=s?.energyMode||""; el("spontEnergy").value=s?.energy||20; syncSpontEnergy();
   el("spontDone").checked=s?isDone(s):key<=dateKey(new Date());
   setTravelUse("spont",s?.travelUse); el("spontPrivate").checked=!!s?.private;
   syncDoneBox();
@@ -1308,6 +1420,7 @@ function repeatExtra(key,id) {   // stessa attività, nuovo giorno: l'originale 
   el("spontName").value=s.name; fillCategorySelect(catById(s.category).id);
   setDuration(s.duration||0); setTravel("spont",travelOf(s)); setTravelUse("spont",s.travelUse); el("spontTime").value=s.time||"";
   el("spontPrivate").checked=!!s.private;
+  el("spontEnergyMode").value=s.energyMode||""; el("spontEnergy").value=s.energy||20; syncSpontEnergy();
   if(ICONS[s.icon]) { pickers.spont.selected=s.icon; renderPicker("spont"); }
   el("spontSaved").hidden=true; el("spontSuggestions").innerHTML="";
 }
@@ -1333,6 +1446,7 @@ function saveSpontaneous() {
   const entry={id:old?.id||uid(),name,category,icon:pickers.spont.selected,time:el("spontTime").value,
     duration:Number(el("spontHours").value)*60+Number(el("spontMinutes").value)||null,
     travel:getTravel("spont"),done:el("spontDone").checked && key<=dateKey(new Date())};
+  if(el("spontEnergyMode").value) { entry.energyMode=el("spontEnergyMode").value; entry.energy=Math.max(1,Math.min(100,Math.round(Number(el("spontEnergy").value)||20))); }
   entry.missed=!entry.done && !!old?.missed && key<=dateKey(new Date());
   const ride=getTravelUse("spont");
   if(ride) entry.travelUse=ride;
@@ -1423,6 +1537,8 @@ function openRating(info) {
       <input type="range" id="r_${id}" min="0" max="100" value="${set?ratingValues[id]:50}" style="accent-color:${color}"
         class="${set?"":"untouched"}" oninput="slide('${id}',this)" onpointerup="slide('${id}',this)"></div>`;
   }).join("");
+  const base=ratingBase(info), cur=data.ratings[info.ref]?.energy!==undefined?data.ratings[info.ref].energy:base;
+  el("ratingEnergyMode").value=cur>0?"give":cur<0?"use":""; el("ratingEnergy").value=Math.abs(cur)||20; syncRatingEnergy();
   el("ratingAuto").checked=!data.askRatings;
   el("ratingDialog").showModal();
 }
@@ -1430,7 +1546,9 @@ function slide(id,input) {
   ratingValues[id]=Number(input.value); el("v_"+id).textContent=input.value; input.classList.remove("untouched");
 }
 function saveRating() {
-  if(Object.keys(ratingValues).length) data.ratings[ratingInfo.ref]={...ratingInfo,values:ratingValues};
+  const mode=el("ratingEnergyMode").value, energy=mode?(mode==="give"?1:-1)*Math.max(1,Math.min(100,Math.round(Number(el("ratingEnergy").value)||20))):0;
+  const before=data.ratings[ratingInfo.ref], keep=before?.energy!==undefined || energy!==ratingBase(ratingInfo);
+  if(Object.keys(ratingValues).length || keep) data.ratings[ratingInfo.ref]={...ratingInfo,values:ratingValues,...(keep?{energy}:{})};
   saveData(); el("ratingDialog").close(); renderAll(); playSound("save");
 }
 function closeRating() { el("ratingDialog").close(); playSound("tap"); }
@@ -1508,7 +1626,7 @@ function loadHTML(key) {   // solo la linea: la spiegazione la dà il gattino
 -------------------------------------------------- */
 let catOpen=true, catLast="", catTimer;
 function autoCloseCat() {   // il fumetto si richiude da solo, così non copre lo schermo
-  clearTimeout(catTimer);
+  clearTimeout(catTimer); if(vflow) return;
   catTimer=setTimeout(()=>{ catOpen=false; chatter=""; el("catBubble").hidden=true; },chatter?10000:8000);
 }
 
@@ -1530,6 +1648,13 @@ function catState() {
     ? say("Per oggi hai fatto tutto, che bel raccolto!") : say("Per oggi non c'è nulla in programma.")};
 }
 function renderCat() {
+  if(vflow) {
+    el("catImage").src=friendIcon(); el("catImage").alt=friend().name;
+    el("catBubble").hidden=false; el("catText").textContent=VQ[vflow.step]; el("catAction").innerHTML="";
+    const k=vflow.step+"|"+(vflow.err||"")+"|"+listening;
+    if(el("catExtra").dataset.k!==k) { el("catExtra").dataset.k=k; el("catExtra").innerHTML=voiceControls(); }
+    return;
+  }
   const s=catState(), message=s.text+(s.extra||"");
   if(message!==catLast) { catOpen=true; catLast=message; chatter=""; autoCloseCat(); }
   el("catImage").src=friendIcon(); el("catImage").alt=friend().name;
@@ -1538,7 +1663,7 @@ function renderCat() {
   el("catExtra").textContent=chatter?"":s.extra||"";
   el("catAction").innerHTML=s.action&&!chatter?`<button class="secondary" onclick="${s.action.run}">${s.action.label}</button>`:"";
 }
-function toggleCat() { catOpen=!catOpen; if(chatter) { chatter=""; catOpen=true; renderCat(); } el("catBubble").hidden=!catOpen; if(catOpen) autoCloseCat(); else clearTimeout(catTimer); }
+function toggleCat() { if(vflow) { voiceCancel(); return; } catOpen=!catOpen; if(chatter) { chatter=""; catOpen=true; renderCat(); } el("catBubble").hidden=!catOpen; if(catOpen) autoCloseCat(); else clearTimeout(catTimer); }
 
 // la prossima volta in programma di ogni attività (escluse quelle di tutti i giorni)
 function upcoming() {   // le attività in pausa non hanno voci in programma
@@ -2200,7 +2325,7 @@ async function playMeow() {
       myMeow=url ? await audio.decodeAudioData(await (await fetch(url)).arrayBuffer()) : false;
     }
   } catch(e) { myMeow=false; }
-  if(!myMeow) { (VOICE_SOUNDS[friend().code]||cuddle)(); return; }
+  if(!myMeow) { (GREET_FN[data.greetSound]||VOICE_SOUNDS[friend().code]||cuddle)(); return; }
   const source=audio.createBufferSource(), gain=audio.createGain(), t=audio.currentTime;
   source.buffer=myMeow; gain.gain.setValueAtTime(.9,t); gain.gain.setValueAtTime(.9,t+3.6); gain.gain.linearRampToValueAtTime(0,t+4);
   source.connect(gain).connect(audio.destination); source.start(t); source.stop(t+4.05);
@@ -2295,6 +2420,12 @@ function renderFriends() {
     return `<button class="friend ${on?"selected":""}" aria-pressed="${on}" onclick="chooseFriend('${f.id}')"><img src="${ICONS[f.code+"06"]}" alt=""><b>${f.name}</b><small>${on?"con te":"scegli"}</small></button>`;
   }).join("");
 }
+const GREET_SOUNDS=[["amico","Il suono del mio amico"],["carillon","Carillon"],["campanelle","Campanelle"],["bolle","Bollicine"],["arpa","Arpa"],["uccellino","Uccellino"],["stelline","Stelline"]];
+function renderGreetSounds() {
+  const cur=data.greetSound||"amico";
+  el("greetSounds").innerHTML=GREET_SOUNDS.map(([id,name])=>`<button type="button" class="${id===cur?"selected":""}" aria-pressed="${id===cur}" onclick="chooseGreet('${id}')">${name}</button>`).join("");
+}
+function chooseGreet(id) { data.greetSound=id; saveData(); renderGreetSounds(); playSound("meow"); }
 function chooseFriend(id) {
   data.friend=id; saveData(); renderAll(); renderFriends(); playSound("meow");
   showChatter(say(voiceOf().hello));
@@ -2319,7 +2450,8 @@ document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ") && e.
 function openSettings() {
   setupSettings();
   el("settingsName").value=data.userName||""; el("settingsBirthday").value=data.birthday||""; el("aboutCat").src=ICONS.cat06;
-  renderFriends();
+  renderFriends(); renderGreetSounds();
+  el("holidayOn").checked=!data.holidayOff; el("holidayCountry").value=data.holidayCountry||"";
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
   openRoutine();
@@ -3102,11 +3234,12 @@ const kindLabel=k=>lang()==="it"?k:(toEnglish(k==="Impegno"?"Impegno":"Attività
 const currentPause=item=>(item.pauses||[]).find(p=>!p.to || p.to>=dateKey(new Date()));
 const activePause=item=>(item.pauses||[]).find(p=>p.from<=dateKey(new Date()) && (!p.to || p.to>=dateKey(new Date())));
 const pauseButtons=(item,pause,resume)=>activePause(item) ? resume("▶ Riprendi")
-  : pause("Sospendi")+(currentPause(item)?resume("Annulla la pausa in programma"):"");
+  : pause("Sospendi")+(currentPause(item)?resume("Annulla la pausa in programma")
+    +`<div class="small pauseNote">Pausa in programma<span translate="no"> · ${shortDay(currentPause(item).from)}${currentPause(item).to?" → "+shortDay(currentPause(item).to):""}</span></div>`:"");
 const shortDay=key=>parseDate(key).toLocaleDateString(locale(),{day:"numeric",month:"short"});
 function pauseBadge(item) {
   const p=activePause(item);
-  if(!p) return "";
+  if(!p) return currentPause(item)?`<span class="pauseBadge soon">Pausa in programma</span>`:"";
   return `<span class="pauseBadge">${p.to?`In pausa fino al ${shortDay(p.to)}`:"In pausa"}</span>`;
 }
 function pausable() {   // tutto quello che si può sospendere
@@ -3624,6 +3757,14 @@ const VOICES={
     lines:["Metti da parte un po' di energia per domani.","Un semino alla volta si riempie la dispensa.","Anche la ruota gira un giro alla volta, e tu vai avanti."]},
   chk:{call:"Pio pio!",en:"Peep peep!",fr:"Piou piou !",es:"¡Pío pío!",de:"Piep piep!",zh:"啾啾！",hello:"Eccomi! Un piccolo pio per te.",
     lines:["Anche uscire dal guscio richiede un po' di coraggio.","Pio! Oggi mi sento leggero come una piuma.","Si comincia sempre da piccoli: ce la facciamo."]}
+};
+const GREET_FN={
+  carillon:()=>cuddle(),
+  campanelle:()=>[1319,1568,2093,1568].forEach((f,i)=>note(f,{at:i*.12,length:.9,volume:.05})),
+  bolle:()=>[0,.1,.19,.33,.42].forEach((d,i)=>note(500+i%3*140,{at:d,to:900+i%3*120,length:.13,volume:.06,attack:.01})),
+  arpa:()=>[523,659,784,1047,1319].forEach((f,i)=>note(f,{at:i*.09,length:1.2,volume:.06})),
+  uccellino:()=>[0,.13,.26,.5,.63].forEach((d,i)=>note(2000+i%2*400,{at:d,to:2700,length:.08,volume:.04,attack:.01})),
+  stelline:()=>[2093,2637,3136,2637,3520].forEach((f,i)=>note(f,{at:i*.07,length:.5,volume:.03}))
 };
 const voiceOf=()=>VOICES[friend().code]||VOICES.cat;
 // il saluto di ognuno, creato con le note del browser
@@ -4634,9 +4775,22 @@ function shade(hex,k) {
   const n=parseInt(hex.slice(1),16);
   return "#"+[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round(((n>>s)&255)*k))).toString(16).padStart(2,"0")).join("");
 }
+function sleepLeftText() {
+  const r=data.routine, n=new Date(), now=n.getHours()*60+n.getMinutes();
+  const wake=r?toMin(r.wake):7*60, bed=r?toMin(r.sleep):22*60+30;
+  let left=bed-now;
+  if(bed<=wake) left=now<=bed?bed-now:bed+1440-now;   // si va a dormire dopo mezzanotte
+  else if(now<wake) return "È ancora notte: riposa pure 🌙";
+  if(left<=0) return "È ora di riposare 🌙";
+  const r5=Math.round(left/5)*5;
+  if(r5<=0) return "Manca pochissimo a quando vai a dormire 🌙";
+  return "Mancano circa "+hours(r5)+" prima di andare a dormire 🌙";
+}
+const sleepLeftHTML=()=>`<p class="small sleepLeft" id="sleepLeft">${sleepLeftText()}</p>`;
+setInterval(()=>{ const n=document.getElementById("sleepLeft"); if(n) n.textContent=sleepLeftText(); },30000);
 function renderDayChart() {
   const key=dateKey(new Date()), blocks=dayBlocks(key), box=el("dayChart");
-  if(!blocks.length) { box.innerHTML=`<p class="small">Oggi il grafico è tutto libero. 🌿</p>`; return; }
+  if(!blocks.length) { box.innerHTML=`<p class="small">Oggi il grafico è tutto libero. 🌿</p>`+sleepLeftHTML(); return; }
   const avail=Math.max(60,availableOn(key)), parts=[];
   blocks.forEach((b,n)=>{
     if(b.min>0) parts.push({n,min:b.min,color:shade(BLOCK_COLORS[b.type],n%2?.9:1.07)});
@@ -4659,6 +4813,7 @@ function renderDayChart() {
   svg+=`<text x="${cx}" y="${cy-22}" text-anchor="middle" class="halfPct ${over?"over":""}">${pct}%</text><text x="${cx}" y="${cy-2}" text-anchor="middle" class="halfSub" translate="no">${hours(used)}</text>`;
   const share=v=>Math.round(v/avail*100);
   box.innerHTML=`<div class="halfPie"><svg viewBox="0 0 300 168" role="img" aria-label="Quanto è pieno il giorno">${svg}</svg></div>
+    ${sleepLeftHTML()}
     <ol class="chartList">${blocks.map((b,n)=>`<li class="${dayPick===n?"picked":""}" onclick="pickBlock(${n})"><i style="background:${BLOCK_COLORS[b.type]}">${n+1}</i>
       <span><span translate="no">${escapeHTML(b.name)}</span>${b.hard?` <small>· impegnativa</small>`:""}</span>
       <b>${hours(b.total)} · ${share(b.total)}%</b></li>`).join("")}</ol>
@@ -5051,7 +5206,7 @@ async function importBackup(input) {
 }
 
 function renderAll() {
-  assignSpots(); renderEnergy(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderRateNames(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
+  assignSpots(); renderEnergy(); renderRainbow(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderRateNames(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
 }
 
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
@@ -6176,6 +6331,54 @@ Pianta alta|Tall plant
 Pianta imponente|Imposing plant
 Pianta maestosa|Majestic plant
 Famiglia di ¤ piante|Family of ¤ plants
+Dati personali|Personal details
+Calendario e feste|Calendar and holidays
+Backup|Backup
+Il giorno del tuo compleanno il tuo amico ti fa gli auguri e tutta l'app si veste d'arcobaleno.|On your birthday your friend wishes you well and the whole app dresses up in rainbow colours.
+Scegli un suono carino, oppure usa un audio tuo.|Pick a cute sound, or use an audio of your own.
+Il suono del mio amico|My friend's own sound
+Carillon|Music box
+Campanelle|Little bells
+Bollicine|Bubbles
+Arpa|Harp
+Uccellino|Little bird
+Stelline|Little stars
+Mostra le feste sul calendario|Show holidays on the calendar
+Feste di quale paese?|Holidays of which country?
+Quello della lingua scelta|The one for the chosen language
+Italia|Italy
+Francia|France
+Spagna|Spain
+Germania|Germany
+Cina|China
+Regno Unito|United Kingdom
+Stati Uniti|United States
+Energia|Energy
+Non cambia|No change
+Mi ha consumato energia|It used up my energy
+Mi ha dato energia|It gave me energy
+Quanta?|How much?
+Pausa in programma|Pause planned
+Mancano circa ¤ prima di andare a dormire 🌙|About ¤ left before bedtime 🌙
+È ancora notte: riposa pure 🌙|It's still night: keep resting 🌙
+È ora di riposare 🌙|Time to rest 🌙
+Manca pochissimo a quando vai a dormire 🌙|Almost time for bed 🌙
+Che attività vuoi fare?|What activity do you want to do?
+Con quale frequenza?|How often?
+Vuoi aggiungere delle info o la salviamo così?|Do you want to add some details, or shall we save it like this?
+Ti ascolto…|I'm listening…
+Oppure scrivi qui|Or type here
+Invia|Send
+Aggiungi info|Add details
+Salviamo così|Save it like this
+Non ho capito il nome dell'attività: riprova.|I didn't catch the activity name: try again.
+Prova con “tre volte a settimana” oppure “ogni giorno”.|Try “three times a week” or “every day”.
+Dimmi “aggiungi info” oppure “salviamo così”.|Say “add details” or “save it like this”.
+Qui il microfono non è disponibile: scrivi la risposta nel riquadro.|The microphone isn't available here: type your answer in the box.
+Per usare la voce devo avere il permesso di usare il microfono: intanto puoi scrivere.|To use your voice I need permission to use the microphone: meanwhile you can type.
+Non ho sentito bene: riprova, oppure scrivi.|I didn't hear well: try again, or type.
+Ho aggiunto “¤”: la trovi in Attività.|I added “¤”: you'll find it in Activities.
+Ho preparato la scheda: controlla, aggiungi quello che vuoi e tocca SALVA.|I've prepared the form: check it, add whatever you like and tap SAVE.
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

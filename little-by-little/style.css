@@ -1417,3 +1417,37 @@ dialog.birthday{overflow:hidden}
 .energy.high i.on{background:#6cb27c}.energy.mid i.on{background:#e3b94f}.energy.low i.on{background:#d9695f}
 .energy b{display:block;width:3px;height:8px;border-radius:0 2px 2px 0;background:#6e8c70;margin-left:1px}
 @media (max-width:420px){.energy i{width:5px;height:13px}}
+
+/* --- v28 --- */
+.header .energy{margin:3px 0 1px}
+.subHead{margin:16px 0 4px;font-size:14px;color:#3f6d4f}
+.greetSounds{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.greetSounds button{width:auto;margin:0;padding:8px 12px;border:2px solid #cfe0c8;background:#fff;border-radius:14px;font-size:13px;font-weight:800;color:#3f6d4f;cursor:pointer}
+.greetSounds button.selected{background:#dcefd6;border-color:#6e9f6e}
+.energyRate{margin:12px 0 6px;padding:10px;border:1px solid #dbe5d6;border-radius:14px;background:#fafcf8}
+.energyRate select{margin-bottom:4px}
+.catFold{border:1px solid #dbe5d6;border-radius:14px;margin:8px 0;background:#fcfdfb;padding:0 10px}
+.catFold>summary{display:flex;align-items:center;gap:8px;padding:10px 2px;cursor:pointer;list-style:none;font-size:14px}
+.catFold>summary::-webkit-details-marker{display:none}
+.catFold>summary i{width:12px;height:12px;border-radius:50%;flex:none}
+.catFold>summary .small{margin-left:auto;background:#eef4ea;border-radius:10px;padding:1px 8px}
+.catFold>summary::after{content:"▾";color:#6e8c70;margin-left:6px;transition:transform .2s}
+.catFold[open]>summary::after{transform:rotate(180deg)}
+.pauseNote{text-align:center;color:#8a6a1f;margin-top:-2px}
+.pauseBadge.soon{background:#eef4ea;color:#4a7a55}
+.sleepLeft{text-align:center;margin:2px 0 0}
+.cat.voiceOn{z-index:70;pointer-events:auto}
+.catBubble.voice{max-width:260px;pointer-events:auto}
+.catBubble.voice .vrow{display:flex;gap:6px;margin-top:8px}
+.catBubble.voice .vrow input{margin:0;min-width:0;flex:1;padding:8px 10px;font-size:13px}
+.catBubble.voice .vrow button{width:auto;margin:0;padding:8px 12px;font-size:13px}
+.catBubble.voice .vmic{margin-top:8px;width:100%;padding:8px}
+.catBubble.voice .vhint{margin:6px 0 0;font-size:12px;padding:6px 8px}
+body.touring .cat.voiceOn .catBubble{display:block}
+body.rainbow{background:linear-gradient(125deg,#ffd9e2,#ffe9c9,#fff8c4,#d8f6d3,#d2f0ff,#e2d5f8,#ffd9e2);background-size:300% 300%;animation:rainbowShift 16s ease-in-out infinite}
+body.rainbow .logo{background:linear-gradient(90deg,#e8647c,#f2953a,#d6b21f,#4fb35a,#3a9bd9,#8a63d2);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.rainbow .logo span{-webkit-text-fill-color:initial}
+body.rainbow .header{border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#e8647c,#f2953a,#f1d36b,#4fb35a,#3a9bd9,#8a63d2) 1}
+body.rainbow .card{box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 20px rgba(150,100,200,.18)}
+@keyframes rainbowShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media (prefers-reduced-motion:reduce){body.rainbow{animation:none}}

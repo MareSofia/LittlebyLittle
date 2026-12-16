@@ -23,9 +23,10 @@
   <div class="arrows"><button id="backButton" disabled aria-label="Annulla l'ultima modifica" title="Annulla l'ultima modifica" onclick="undo()">↶</button><button id="forwardButton" disabled aria-label="Ripeti la modifica annullata" title="Ripeti la modifica annullata" onclick="redo()">↷</button></div>
   <div>
     <div class="logo">Little by Little <span>🌱</span></div>
+    <button class="energy" id="energyBar" onclick="energyTap()" aria-label="Energia"></button>
     <div class="subtitle">A little structure for a life in bloom.</div>
   </div>
-  <div class="headerRight"><button class="energy" id="energyBar" onclick="energyTap()" aria-label="Energia"></button><div class="headerBean"><img id="headerIcon" alt=""></div><button id="settingsButton" aria-label="Impostazioni" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.5 1.6.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.6 2.5.5v3.4l-2.5.5-.7 1.6 1.4 2.1-2.4 2.4-2.1-1.4-1.6.7-.5 2.5h-3.4l-.5-2.5-1.6-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.6-2.5-.5v-3.4l2.5-.5.7-1.6-1.4-2.1 2.4-2.4 2.1 1.4 1.6-.7z"/><circle cx="12" cy="12.9" r="3.3"/></svg></button></div>
+  <div class="headerRight"><div class="headerBean"><img id="headerIcon" alt=""></div><button id="settingsButton" aria-label="Impostazioni" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.5 1.6.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.6 2.5.5v3.4l-2.5.5-.7 1.6 1.4 2.1-2.4 2.4-2.1-1.4-1.6.7-.5 2.5h-3.4l-.5-2.5-1.6-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.6-2.5-.5v-3.4l2.5-.5.7-1.6-1.4-2.1 2.4-2.4 2.1 1.4 1.6-.7z"/><circle cx="12" cy="12.9" r="3.3"/></svg></button></div>
 </header>
 
 <nav class="nav">
@@ -130,16 +131,16 @@
   <div class="card">
     <h2>Le tue attività</h2>
     <p class="small">Le cose che vuoi coltivare nella tua vita.</p>
-    <div id="activityList"></div>
     <button class="primary" onclick="openActivityForm()">＋ AGGIUNGI ATTIVITÀ</button>
     <button class="secondary wide micButton" onclick="openVoice()"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg> Detta le attività con la voce</button>
+    <div id="activityList"></div>
   </div>
 
   <div class="card" id="extraListCard">
     <h2>Le tue attività extra</h2>
     <p class="small">Quelle che hai aggiunto nei vari giorni. Toccane una per cambiarla.</p>
-    <div id="extraList"></div>
     <button class="primary" onclick="openSpontaneous()">＋ Aggiungi attività extra</button>
+    <div id="extraList"></div>
   </div>
 
   <div class="card" id="todoCard">
@@ -585,6 +586,10 @@
   <div class="twoCols">
     <div class="formGroup"><label for="spontDate">Giorno</label><input type="date" id="spontDate" onchange="syncDoneBox()"></div>
     <div class="formGroup"><label for="spontTime">Ora (facoltativa)</label><input type="time" id="spontTime"></div></div>
+  <div class="formGroup"><label for="spontEnergyMode">Energia (facoltativo)</label>
+    <select id="spontEnergyMode" onchange="syncSpontEnergy()"><option value="">Non indicata</option><option value="use">Consuma energia</option><option value="give">Dà energia</option></select></div>
+  <div class="formGroup" id="spontEnergyBox" hidden><label for="spontEnergy">Quanta energia? (da 1 a 100)</label>
+    <input type="number" id="spontEnergy" min="1" max="100" value="20" inputmode="numeric"></div>
   <label class="checkLine"><input type="checkbox" id="spontDone"> L'ho già fatta</label>
   <label class="checkLine"><input type="checkbox" id="spontPrivate"> Riservata: nascondila</label>
   <div class="travel">
@@ -617,6 +622,10 @@
   <p><b id="ratingName"></b></p>
   <p class="small">Tutto facoltativo: muovi solo le barrette che vuoi. 0 = per niente, 100 = tantissimo.</p>
   <div id="ratingSliders"></div>
+  <div class="energyRate"><label for="ratingEnergyMode">Energia</label>
+    <select id="ratingEnergyMode" onchange="syncRatingEnergy()"><option value="">Non cambia</option><option value="use">Mi ha consumato energia</option><option value="give">Mi ha dato energia</option></select>
+    <div id="ratingEnergyBox" hidden><label for="ratingEnergy">Quanta? <b id="ratingEnergyV"></b></label>
+      <input type="range" id="ratingEnergy" min="1" max="100" value="20" oninput="el('ratingEnergyV').textContent=this.value"></div></div>
   <button class="primary" onclick="saveRating()">SALVA</button>
   <label class="checkLine small"><input type="checkbox" id="ratingAuto" onchange="setAutoRating(this.checked)"> Non aprire più da solo (resta il pulsante "Valuta")</label>
 </dialog>
@@ -670,16 +679,6 @@
   <button class="primary wide" onclick="document.getElementById('birthdayDialog').close()">GRAZIE!</button>
 </dialog>
 
-<dialog id="voiceDialog" oncancel="stopVoice()">
-  <button class="closeX" aria-label="Chiudi" onclick="closeVoice()">×</button>
-  <h2>Dimmi le attività</h2>
-  <p class="small">Per esempio: “yoga tre volte a settimana per mezz'ora, lettura ogni giorno venti minuti”.</p>
-  <button class="primary wide micButton" id="voiceMic" onclick="toggleVoice()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12z"/></svg> <span id="voiceMicText">Parla</span></button>
-  <p class="notice" id="voiceHint" hidden></p>
-  <textarea id="voiceText" rows="3" aria-label="Quello che dici" oninput="parseVoice()" placeholder="Qui compare quello che dici. Puoi anche scrivere."></textarea>
-  <div id="voiceRows"></div>
-  <button class="primary wide" id="voiceAdd" onclick="addVoiceActivities()" hidden>AGGIUNGI</button>
-</dialog>
 
 <dialog id="overviewDialog">
   <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('overviewDialog').close()">×</button>
@@ -698,13 +697,37 @@
     <button class="secondary" lang="es" data-lang="es" onclick="setLanguage('es')">Español</button>
     <button class="secondary" lang="de" data-lang="de" onclick="setLanguage('de')">Deutsch</button>
     <button class="secondary" lang="zh-CN" data-lang="zh" onclick="setLanguage('zh')">中文（普通话）</button></div>
-  <h3>Il tuo nome</h3>
+  <h3>Dati personali</h3>
+  <h4 class="subHead">Il tuo nome</h4>
   <p class="small">Se vuoi, ogni tanto il tuo amico ti chiamerà per nome.</p>
   <input id="settingsName" maxlength="30" autocomplete="off" placeholder="Il tuo nome" aria-label="Il tuo nome" oninput="setUserName(this.value)">
-  <h3>Il tuo compleanno</h3>
-  <p class="small">Il giorno del tuo compleanno il tuo amico ti fa gli auguri, con tanti coriandoli.</p>
+  <h4 class="subHead">Il tuo compleanno</h4>
+  <p class="small">Il giorno del tuo compleanno il tuo amico ti fa gli auguri e tutta l'app si veste d'arcobaleno.</p>
   <input type="date" id="settingsBirthday" aria-label="La tua data di compleanno" onchange="setBirthday(this.value)">
-  <button class="secondary wide" onclick="showBirthday(true)">Prova i coriandoli</button>
+  <h4 class="subHead">Il tuo ritmo</h4>
+  <p class="small">Le attività vengono distribuite solo mentre sei in piedi.</p>
+  <div class="twoCols">
+    <div class="formGroup"><label for="routineWake">Mi sveglio</label><input type="time" id="routineWake"></div>
+    <div class="formGroup"><label for="routineSleep">Vado a dormire</label><input type="time" id="routineSleep"></div></div>
+  <div class="quietHelp"><b>Fasce orarie senza attività (facoltativo)</b><div class="small">Tieni premuto per la spiegazione.</div></div>
+  <div id="quietList"></div>
+  <button class="secondary wide" onclick="addQuiet()">＋ Aggiungi una fascia</button>
+  <button class="primary wide" onclick="saveRoutine()">Salva il mio ritmo</button>
+  <h4 class="subHead">Backup</h4>
+  <p class="small">Salva una copia prima di ogni aggiornamento.</p>
+  <button class="primary wide" onclick="exportBackup()">SALVA BACKUP</button>
+  <button class="secondary wide" onclick="document.getElementById('backupFile2').click()">Ripristina da un backup</button>
+  <input type="file" id="backupFile2" accept=".json,application/json" hidden onchange="importBackup(this)">
+  <h3>Il tuo amico</h3>
+  <h4 class="subHead">Scegli il tuo amico</h4>
+  <div class="friends" id="friendList"></div>
+  <h4 class="subHead">Il saluto del tuo amico</h4>
+  <p class="small">Scegli un suono carino, oppure usa un audio tuo.</p>
+  <div class="greetSounds" id="greetSounds" role="group" aria-label="Il saluto del tuo amico"></div>
+  <input type="file" id="meowFile" accept="audio/*" hidden onchange="chooseMeow(this)">
+  <div class="groupButtons"><button class="secondary" onclick="playSound('meow')">Ascolta</button>
+    <button class="secondary" onclick="document.getElementById('meowFile').click()">Usa un mio audio</button>
+    <button class="secondary" onclick="resetMeow()">Torna a quello dell'app</button></div>
   <h3>Musica e suoni</h3>
   <div class="soundRow"><button class="secondary" id="musicButton" onclick="toggleMusic()">Musica</button>
     <button class="secondary" id="soundButton" onclick="toggleSound()">Suoni</button></div>
@@ -715,39 +738,21 @@
     <button type="button" data-music="foresta" onclick="chooseMusic('foresta')">Foresta</button></div>
   <label for="musicVolume">Volume della musica</label>
   <input type="range" id="musicVolume" min="0" max="100" oninput="setMusicVolume(this.value)">
-  <h3>Scegli il tuo amico</h3>
-  <div class="friends" id="friendList"></div>
-  <h3>Il saluto del tuo amico</h3>
-  <p class="small">Se vuoi, puoi usare un audio scelto da te.</p>
-  <input type="file" id="meowFile" accept="audio/*" hidden onchange="chooseMeow(this)">
-  <div class="groupButtons"><button class="secondary" onclick="playSound('meow')">Ascolta</button>
-    <button class="secondary" onclick="document.getElementById('meowFile').click()">Usa un mio audio</button>
-    <button class="secondary" onclick="resetMeow()">Torna a quello dell'app</button></div>
   <h3>Attività</h3>
   <label class="checkLine"><input type="checkbox" id="settingsAsk" onchange="setAutoRating(!this.checked)"> Apri da sole le barrette "Com'è andata?"</label>
   <button class="secondary wide" onclick="openCategories()">Modifica categorie</button>
-  <h3>Il tuo ritmo</h3>
-  <p class="small">Le attività vengono distribuite solo mentre sei in piedi.</p>
-  <div class="twoCols">
-    <div class="formGroup"><label for="routineWake">Mi sveglio</label><input type="time" id="routineWake"></div>
-    <div class="formGroup"><label for="routineSleep">Vado a dormire</label><input type="time" id="routineSleep"></div></div>
-  <div class="quietHelp"><b>Fasce orarie senza attività (facoltativo)</b><div class="small">Tieni premuto per la spiegazione.</div></div>
-  <div id="quietList"></div>
-  <button class="secondary wide" onclick="addQuiet()">＋ Aggiungi una fascia</button>
-  <button class="primary wide" onclick="saveRoutine()">Salva il mio ritmo</button>
-  <h3>Attività riservate</h3>
+  <h4 class="subHead">Attività riservate</h4>
   <p class="small">Le attività nascoste restano nel programma, ma non si vedono. Utile quando mostri l'app a qualcuno.</p>
   <div class="timeChips" id="veilButtons" role="group" aria-label="Attività riservate">
     <button type="button" data-veil="1" onclick="setVeil(true)">Nascoste</button>
     <button type="button" data-veil="0" onclick="setVeil(false)">Visibili</button></div>
+  <h3>Calendario e feste</h3>
+  <label class="checkLine"><input type="checkbox" id="holidayOn" onchange="setHolidayOn(this.checked)"> Mostra le feste sul calendario</label>
+  <label for="holidayCountry">Feste di quale paese?</label>
+  <select id="holidayCountry" onchange="setHolidayCountry(this.value)"><option value="">Quello della lingua scelta</option><option value="it">Italia</option><option value="fr">Francia</option><option value="es">Spagna</option><option value="de">Germania</option><option value="cn">Cina</option><option value="uk">Regno Unito</option><option value="us">Stati Uniti</option></select>
   <h3>Come funziona</h3>
   <button class="secondary wide" onclick="openTutorial()">Rivedi il tutorial</button>
   <p class="small">Tieni premuto per 3 secondi su qualsiasi pulsante o riquadro: il tuo amico ti spiega a cosa serve.</p>
-  <h3>I tuoi dati</h3>
-  <p class="small">Salva una copia prima di ogni aggiornamento.</p>
-  <button class="primary wide" onclick="exportBackup()">SALVA BACKUP</button>
-  <button class="secondary wide" onclick="document.getElementById('backupFile2').click()">Ripristina da un backup</button>
-  <input type="file" id="backupFile2" accept=".json,application/json" hidden onchange="importBackup(this)">
   <h3>Feedback</h3>
   <div id="feedbackBox">
     <p class="small">Cosa ti piace? Cosa cambieresti? Mi piacerebbe tanto saperlo.</p>

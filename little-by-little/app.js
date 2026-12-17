@@ -37,13 +37,14 @@ const isCat=()=>friend().code==="cat";
 const say=text=>`${voiceOf().call} ${text}`;   // ogni amico ha il suo verso
 const range = p => Object.keys(ICONS).filter(k=>k.startsWith(p)).sort();
 const bos=(a,b)=>range("bos").slice(a-1,b);
-const CREATURE_GROUPS=[
-  ["Piccoli amici",[...bos(1,12),...bos(19,24),...range("pic"),...[...new Set(["att","nat","ext","ris","sta","dif","esp","base"].flatMap(range)
-    .concat("mood06",range("ele"),range("tav"),range("ani"),range("mix")))].filter(id=>ICONS[id])]],
-  ["In coppia e in gruppo",[...bos(13,18),...range("gru")]],
-  ["Cibo e sport",[...range("fod"),...range("spr")]],
-  ["Piccoli amici da coccolare",[...range("stu"),...range("cos"),...range("sky")]],
-  ["Le balenottere",range("bal")]];
+// ordine nell'elenco unico: prima i fagiolini, poi gli animaletti, poi il cibo, infine oggetti e simboli
+const BEANS=[...["att","base","dif","esp","ext","ris","sta","nat"].flatMap(range),"mood06"];
+const ANIMALS=[...range("bos"),...range("ani"),...range("pic"),...range("tav"),...range("mix"),...range("cat"),...range("dog"),...range("ham"),...range("ric"),...range("cpb"),
+  ...range("chk"),...range("pin"),...range("ran"),...range("pol"),...range("uni"),...range("vol"),...range("fal"),...range("con"),...range("gru"),...range("stu"),...range("cos"),
+  ...range("bal"),...range("mar"),...range("pet")];
+const FOOD=[...range("fod"),...range("dol")];
+const OBJECTS=[...range("ele"),...range("flo"),...range("spr"),...range("cas"),...range("sky"),...range("pla")];
+const CREATURE_GROUPS=[["Fagiolini",BEANS],["Animaletti",ANIMALS],["Cibo",FOOD],["Oggetti e simboli",OBJECTS]].map(([t,ids])=>[t,[...new Set(ids)].filter(id=>ICONS[id])]);
 
 const dayLong = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
 const dayShort = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
@@ -169,7 +170,7 @@ function setStatus(key,id,status) {
   playSound(status==="done"?"done":status==="skipped"?"flop":"pop");
 }
 function markDone(key,id) {
-  if(key>dateKey(new Date())) { alert("Questo giorno non è ancora arrivato 🌱"); return; }
+  if(key>dateKey(new Date())) { alert("Questo giorno non è ancora arrivato"); return; }
   const item=mergePlanAndLogs(key).find(x=>x.id===id);
   setStatus(key,id,"done");
   const a=item && activityById(item.activityId);
@@ -219,6 +220,11 @@ function findSlot(date,duration,pref,tasks,travel=0,byHand=false,flex=false) {
 
 // Quanto pesa un giorno: serve per distribuire in modo equilibrato
 const planWeight=(t,min)=>isFlex(t)?Math.round(min*.75):min;
+// chi consuma energia va dove c'è più riserva; chi ne dà, nei giorni più faticosi
+function energyScore(a,w) {
+  const d=energyOf(a,null);
+  return d<0 ? Math.max(0,w.net)*6 : d>0 ? -Math.min(150,Math.max(0,w.net))*3 : 0;
+}
 function dayWeight(date,tasks) {
   const key=dateKey(date), shared=sharedOn(key,dayItems(key,tasks));
   const time=(ref,v)=>shared.noTime.has(ref)?0:v, way=(ref,v)=>shared.noTravel.has(ref)?0:v;
@@ -226,7 +232,8 @@ function dayWeight(date,tasks) {
     +activeExtras(key).reduce((s,x)=>s+time("e:"+x.id,x.duration||0)+way("e:"+x.id,travelOf(x)),0);
   const fixed=fixedFor(date).reduce((s,f)=>s+time("f:"+f.id,toMin(f.end)-toMin(f.start))+way("f:"+f.id,travelOf(f)),0);
   const hard=tasks.filter(t=>activityById(t.activityId)?.intensity==="high").length;
-  return {extra,hard,score:extra+fixed*0.4};
+  const net=-tasks.reduce((s,t)=>s+energyOf(activityById(t.activityId),null),0);   // energia consumata, in più o in meno
+  return {extra,hard,net,score:extra+fixed*0.4};
 }
 // quante ALTRE attività della stessa categoria (Corpo, Mente, Spirito...) ci sono già
 function sameCategory(a,tasks) {
@@ -344,7 +351,7 @@ function buildPlan(full,newId=null) {
         const outside=day.key<from || day.key>to;     // fuori dalla sua parte di ciclo
         options.push({day,slot,score:same*100000 + sameCategory(a,day.tasks)*50000 + (outside?20000:0)
           + (slot.preferred?0:300) + w.score + (slot.during?-1000:0)
-          + (w.extra===0?-400:0) + (a.intensity==="high"?w.hard*250:0)});
+          + (w.extra===0?-400:0) + (a.intensity==="high"?w.hard*250:0) + energyScore(a,w)});
       });
       return options.sort((x,y)=>x.score-y.score)[0];
     };
@@ -371,7 +378,7 @@ function showPlanMessage(missing) {
 }
 function generatePlan() {
   if(!data.activities.length) {
-    alert("Prima aggiungi qualche attività nella sezione Attività 🌱");
+    alert("Prima aggiungi qualche attività nella sezione Attività");
     goView("activities"); return;
   }
   showPlanMessage(buildPlan(true));
@@ -397,7 +404,7 @@ function reschedule(key,id) {
     const slot=findSlot(date,minutesOf(item),a?.time,tasks,travelOf(item),false,!!a?.flex);
     if(!slot) continue;
     const same=tasks.some(t=>t.activityId===item.activityId);
-    options.push({date,k,slot,score:(same?100000:0)+sameCategory(a,tasks)*50000+(slot.preferred?0:300)+w.score+i*60});
+    options.push({date,k,slot,score:(same?100000:0)+sameCategory(a,tasks)*50000+(slot.preferred?0:300)+w.score+i*60+energyScore(a,w)});
   }
   if(!options.length) { alert("Non ho trovato uno spazio libero nei prossimi giorni."); return; }
   options.sort((x,y)=>x.score-y.score);
@@ -546,8 +553,8 @@ function renderToday() {
     .concat(all.map(x=>({ref:"a:"+x.id,html:taskHTML(today,x)})))
     .concat(shownExtras(today).map(s=>({ref:"e:"+s.id,extra:true,html:extraHTML(today,s)})));
   const stacked=stackDay(today,rows);
-  let html=stacked.filter(r=>!r.extra).map(r=>r.html).join("");
-  if(!all.length) html+=`<p class="small">Nessuna attività programmata. Puoi generare la tua settimana dal Planner ✨</p>`;
+  let html=stacked.filter(r=>!r.extra).map(r=>r.html).join("")+(showRest(today)?restHTML(today):"");
+  if(!all.length && !showRest(today)) html+=`<p class="small">Nessuna attività programmata. Puoi generare la tua settimana dal Planner</p>`;
   if(stacked.some(r=>r.extra)) html+=`<h3 class="extraHeading">Attività extra del giorno</h3>`
     +stacked.filter(r=>r.extra).map(r=>r.html).join("");
   document.getElementById("todayTasks").innerHTML=html;
@@ -815,7 +822,7 @@ function showBirthday(test=false) {
   const name=data.userName;
   el("birthdayBody").innerHTML=`<div class="overviewHead"><img src="${friendIcon()}" alt=""><div><h2>${escapeHTML(name?`Tanti auguri, ${name}!`:"Tanti auguri!")}</h2></div></div>
     <p class="notice">${escapeHTML(say("Oggi è un giorno speciale: ti auguro un compleanno pieno di cose belle!"))}</p>
-    <p>Grazie di essere qui, un passetto alla volta. 🎂</p>`;
+    <p>Grazie di essere qui, un passetto alla volta.</p>`;
   if(test) el("settingsDialog").close();
   el("birthdayDialog").showModal(); el("birthdayDialog").scrollTop=0; playSound("done");
   confetti(el("birthdayDialog"));
@@ -840,8 +847,8 @@ function renderDayDrawer(key) {
     <p class="small">${beans.length===1?"1 fagiolino raccolto":beans.length+" fagiolini raccolti"}</p>
     ${companionsHTML(key)}
     ${loadHTML(key)}
-    ${rows.length?`<details class="dayFolder" ${folderOpen?"open":""} ontoggle="folderOpen=this.open"><summary>Attività</summary><div>${rows.map(r=>r.html).join("")}</div></details>`
-      :`<p class="small">Questo giorno è ancora un piccolo spazio vuoto. 🌿</p>`}`;
+    ${rows.length||showRest(key)?`<details class="dayFolder" ${folderOpen?"open":""} ontoggle="folderOpen=this.open"><summary>Attività</summary><div>${rows.map(r=>r.html).join("")}${showRest(key)?restHTML(key):""}</div></details>`
+      :`<p class="small">Questo giorno è ancora un piccolo spazio vuoto.</p>`}`;
   if(data.memories[key]?.length) html+=`<button class="secondary diaryLink" onclick="openDiaryAt('${key}')">Pagina del diario</button>`;
   if(key<=today) html+=`<h3 style="margin-top:18px">Com'è andata?</h3><div class="moodPicker" id="dayMoodPicker"></div>
 `;
@@ -858,7 +865,7 @@ function renderDayDrawer(key) {
 -------------------------------------------------- */
 function renderPicker(name) {
   const p=pickers[name], mine=Object.keys(data.customIcons||{});
-  const all=[...mine,...CREATURE_GROUPS.flatMap(g=>g[1])];
+  const all=[...CREATURE_GROUPS.flatMap(g=>g[1]),...mine];
   document.getElementById(p.id).innerHTML=`<button type="button" class="secondary wide" onclick="pickMyImage('${name}')">＋ Aggiungi una mia immagine dalla galleria</button>${mine.includes(p.selected)?`<button type="button" class="skipButton wide" onclick="removeMyImage('${name}')">× Togli questa immagine</button>`:""}
     <div class="iconGrid">${all.map(id=>
     `<button type="button" class="emojiOption ${id===p.selected?"selected":""}" aria-label="Creaturina ${id}"
@@ -921,8 +928,6 @@ function setForm(a) {
   updateFrequencyHint();
 }
 function syncEnergy() { el("energyAmountBox").hidden=!el("activityEnergyMode").value; }
-function syncSpontEnergy() { el("spontEnergyBox").hidden=!el("spontEnergyMode").value; }
-function syncRatingEnergy() { el("ratingEnergyBox").hidden=!el("ratingEnergyMode").value; el("ratingEnergyV").textContent=el("ratingEnergy").value; }
 function ratingBase(info) {   // l'energia già indicata per questa attività o questa extra
   if(!info || typeof info.ref!=="string") return 0;
   const id=info.ref.slice(2);
@@ -945,7 +950,7 @@ function openActivityForm(id=null) {
 function closeActivityForm() { el("activityFormCard").style.display="none"; editingId=null; }
 function saveActivity() {
   const name=el("activityName").value.trim();
-  if(!name) { alert("Scrivi il nome dell'attività 🌱"); return; }
+  if(!name) { alert("Scrivi il nome dell'attività"); return; }
   const whole=id=>Math.max(1,Math.round(Number(el(id).value)||1));
   const values={
     name, icon:pickers.activity.selected,
@@ -1141,7 +1146,7 @@ function renderActivities() {
   const byCategory={}; shown.forEach(a=>(byCategory[a.category] ||= []).push(a));
   const catColor=name=>(typeof CATEGORY_COLORS!=="undefined"&&CATEGORY_COLORS[name])||"#a7c7a2";
   el("activityList").innerHTML = shown.length ? Object.entries(byCategory).map(([cat,list])=>foldHTML("a:"+cat,catColor(cat),cat,list.length,list.map(actRow).join(""))).join("")
-    : `<p class="small">Non hai ${data.activities.length?"attività in corso":"ancora piantato nessuna attività"}. 🌱</p>`;
+    : `<p class="small">Non hai ${data.activities.length?"attività in corso":"ancora piantato nessuna attività"}.</p>`;
 
   renderFixedList(); renderArchive(); renderExtraList();
 }
@@ -1174,9 +1179,34 @@ function renderExtraList() {
 /* --------------------------------------------------
    LA BATTERIA DELL'ENERGIA: si ricarica ogni mattina
 -------------------------------------------------- */
-function energyOf(item,rating) {   // + dà energia, − ne consuma
-  if(rating && rating.energy!==undefined) return rating.energy;
-  return item?.energyMode && item.energy ? (item.energyMode==="give"?1:-1)*item.energy : 0;
+/* --------------------------------------------------
+   RIPOSO: se il giorno è troppo faticoso compare un'ora di pausa, da spuntare
+-------------------------------------------------- */
+const REST_AT=80, REST_MIN=60, REST_GIVES=30;
+function dayDrain(key) {   // energia consumata in tutto il giorno (programma e extra fatte)
+  let net=0;
+  mergePlanAndLogs(key).filter(x=>x.status!=="skipped" && x.activityId).forEach(x=>{ net-=energyOf(activityById(x.activityId),data.ratings["a:"+x.id]); });
+  activeExtras(key).filter(isDone).forEach(s=>{ net-=energyOf(s,data.ratings["e:"+s.id]); });
+  return net;
+}
+const showRest=key=>!!data.restDone?.[key] || (key>=dateKey(new Date()) && dayDrain(key)>=REST_AT);
+function restHTML(key) {
+  const done=!!data.restDone?.[key], canTick=key<=dateKey(new Date());
+  return `<div class="activityItem taskCard restCard ${done?"done":"pending"}" onclick="restTap(event)">
+    <div class="sideCol"><div class="activityEmoji">${iconHTML({icon:"cos05"})}</div></div>
+    <div class="activityInfo"><div class="activityName">Riposo</div><div class="activityMeta">${REST_MIN} min</div></div>
+    <div class="cardTools">${canTick?tick(done,`toggleRest('${key}')`):""}</div></div>`;
+}
+function restTap(e) { if(e.target.closest("button")) return; showChatter(say("Oggi ti meriti almeno un'ora di riposo.")); playSound("pop"); }
+function toggleRest(key) {
+  rememberHistory(); data.restDone ||= {};
+  if(data.restDone[key]) delete data.restDone[key]; else data.restDone[key]=true;
+  saveData(); renderAll(); playSound(data.restDone[key]?"done":"pop");
+}
+function energyOf(item,rating) {   // + dà energia, − ne consuma. Vale quello che indichi nella valutazione; altrimenti quello impostato nell'attività
+  const v=rating?.values||{}, base=item?.energyMode&&item.energy?(item.energyMode==="give"?1:-1)*item.energy:0;
+  if(v.energie===undefined && v.energiaDa===undefined) return base;
+  return (v.energiaDa!==undefined?v.energiaDa:base>0?base:0)-(v.energie!==undefined?v.energie:base<0?-base:0);
 }
 function energyLevel() {
   const today=dateKey(new Date()), moves=[];
@@ -1184,6 +1214,7 @@ function energyLevel() {
     moves.push({d:energyOf(activityById(x.activityId),data.ratings["a:"+x.id]),at:x.at||0}));
   extrasOn(today).filter(s=>isDone(s) && !extraMissed(today,s)).forEach(s=>
     moves.push({d:energyOf(s,data.ratings["e:"+s.id]),at:s.time?parseDate(today).setHours(Number(s.time.slice(0,2)),Number(s.time.slice(3,5))):0}));
+  if(data.restDone?.[today]) moves.push({d:REST_GIVES,at:Infinity});
   let level=100;
   moves.filter(m=>m.d).sort((p,q)=>p.at-q.at).forEach(m=>{ level=Math.max(0,Math.min(100,level+m.d)); });
   return level;
@@ -1209,7 +1240,17 @@ const numOf=w=>/^\d+$/.test(w)?Number(w):NUMW[w];
 let recog=null, listening=false;
 function parseChunk(raw,allowEmpty=false) {
   let t=" "+raw.toLowerCase().replace(/[.!?]/g," ").replace(/\s+/g," ")+" ";
-  let duration=0, count=0, frequency="";
+  let duration=0, count=0, frequency="", time="";
+  const PART={mattina:"morning",mattino:"morning",mattine:"morning",morning:"morning",pomeriggio:"afternoon",pomeriggi:"afternoon",afternoon:"afternoon",
+    sera:"evening",stasera:"evening",sere:"evening",notte:"evening",evening:"evening",night:"evening"};
+  // "alle 3 del pomeriggio", "alle 15", "verso le 8 di sera"
+  t=t.replace(/\b(?:alle|verso le|intorno alle|per le|at|around)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:del|di|della|in|nel|nella|am|pm)?\s*(mattina|mattino|pomeriggio|sera|notte|morning|afternoon|evening|night)?(?=\s|$)/,(m,hh,mm,part)=>{
+    const h=Number(hh); if(h>24) return m;
+    time=part?PART[part]:(h>=18||h===0)?"evening":h>=12?"afternoon":h>=7?"morning":"afternoon"; return " "; });
+  if(!time) t=t.replace(/\b(?:ogni|tutte le|tutti i|ogni giorno (?:di|in|la|nel)|di|la|al|nel|in|durante il|durante la|the|in the|every)\s+(mattina|mattino|mattine|pomeriggio|pomeriggi|sera|sere|notte|morning|afternoon|evening|night)\b/,(m,part)=>{
+    time=PART[part]; return /^(?:ogni|tutte|tutti|every)/.test(m)?m:" "; });
+  if(!time) t=t.replace(/\b(stasera|mattina|mattino|pomeriggio|sera)\b/,(m,part)=>{ time=PART[part]; return " "; });
+  t=t.replace(/\b(?:ogni|tutte le|tutti i)\s+(?:mattine|mattina|mattino|pomeriggi|pomeriggio|sere|sera)\b/,m=>{ time=time||PART[m.split(" ").pop().replace(/e$/,"a").replace(/i$/,"o")]||time; count=1; frequency="daily"; return " "; });
   t=t.replace(/\b(?:un'?\s?ora|un ora|an hour|one hour)\s+e\s+mezza\b|\bora e mezza\b/g," 90 minuti ")
      .replace(/\bmezz'?\s?ora\b|\bhalf an hour\b|\bhalf hour\b/g," 30 minuti ")
      .replace(/\bun quarto d'?ora\b|\ba quarter of an hour\b/g," 15 minuti ")
@@ -1222,10 +1263,10 @@ function parseChunk(raw,allowEmpty=false) {
   t=t.replace(/(\d+|[a-zà]+)\s*(?:minut[oi]|min|minutes?)\b/,(m,n)=>{ const k=numOf(n); if(!k) return m; duration=k; return " "; });
   if(!duration) t=t.replace(/(\d+|[a-zà]+)\s*(?:or[ae]|hours?)\b/,(m,n)=>{ const k=numOf(n); if(!k) return m; duration=k*60; return " "; });
   let name=t.replace(/\s+/g," ").trim();
-  for(let i=0;i<3;i++) name=name.replace(/^(?:aggiungi|aggiungere|inserisci|voglio|vorrei|devo|mi piacerebbe|add|i want to|i'd like to|poi|then|l'attività|l'?\s?attività|attività|una nuova attività|nuova attività|fare|praticare|andare a|andare|per|di|da|a|il|lo|la|un|una|my|the|to)\s+/,"");
-  name=name.replace(/\s+(?:per|di|da|a|circa|ogni|for|of|about|in|alle|nel|al)$/,"").trim();
+  for(let i=0;i<4;i++) name=name.replace(/^(?:aggiungi|aggiungere|inserisci|voglio|vorrei|devo|mi piacerebbe|ho voglia di|iniziare a|cominciare a|iniziare|cominciare|mi va di|sì|si|ok|allora|ehi|ciao|in|al|alla|allo|add|i want to|i'd like to|poi|then|l'attività|l'?\s?attività|attività|una nuova attività|nuova attività|fare|praticare|andare a|andare|per|di|da|a|il|lo|la|un|una|my|the|to)\s+/,"");
+  name=name.replace(/\s+(?:per|di|da|a|circa|ogni|for|of|about|in|alle|nel|al|verso|intorno|e|la|il|le|i|del|della)$/,"").replace(/\s+(?:per|di|da|a|circa|ogni|for|of|about|in|alle|nel|al|verso|intorno|e)$/,"").trim();
   if((!name || name.length<2) && !allowEmpty) return null;
-  return {name:name?name[0].toUpperCase()+name.slice(1):"",count:count||3,frequency:frequency||"weekly",duration:duration||30,hasFreq:!!frequency,hasDur:!!duration};
+  return {name:name?name[0].toUpperCase()+name.slice(1):"",count:count||3,frequency:frequency||"weekly",duration:duration||30,time:time||"",hasFreq:!!frequency,hasDur:!!duration,hasTime:!!time};
 }
 const VQ={name:"Che attività vuoi fare?",freq:"Con quale frequenza?",more:"Vuoi aggiungere delle info o la salviamo così?"};
 let vflow=null;
@@ -1256,11 +1297,11 @@ function voiceHandle(text) {
   if(v.step==="name") {
     const p=parseChunk(text);
     if(!p) v.err="Non ho capito il nome dell'attività: riprova.";
-    else { v.item={name:p.name,count:p.count,frequency:p.frequency,duration:p.duration}; v.step=p.hasFreq?"more":"freq"; }
+    else { v.item={name:p.name,count:p.count,frequency:p.frequency,duration:p.duration,time:p.time}; v.step=p.hasFreq?"more":"freq"; }
   } else if(v.step==="freq") {
     const p=parseChunk(text,true);
     if(/\b(non so|boh|come vuoi|a caso|i don't know|dunno)\b/.test(low)) v.step="more";
-    else if(p && p.hasFreq) { Object.assign(v.item,{count:p.count,frequency:p.frequency}); if(p.hasDur) v.item.duration=p.duration; v.step="more"; }
+    else if(p && p.hasFreq) { Object.assign(v.item,{count:p.count,frequency:p.frequency}); if(p.hasDur) v.item.duration=p.duration; if(p.hasTime) v.item.time=p.time; v.step="more"; }
     else v.err="Prova con “tre volte a settimana” oppure “ogni giorno”.";
   } else {
     if(/\b(salva|salvala|salviamo|così|cosi|no|basta|non serve|va bene|save|enough|that's all)\b/.test(low)) { voiceSave(); return; }
@@ -1275,7 +1316,7 @@ function voiceSave() {
   voiceEnd();
   const id=uid();
   data.activities.push({id,name:x.name.trim(),icon:VOICE_ICONS[data.activities.length%VOICE_ICONS.length],frequency:x.frequency,every:1,count:x.count,
-    start:dateKey(new Date()),duration:x.duration,unit:"min",time:"any",category:"Creatività",intensity:"medium",priority:"normal",travel:0,flex:false});
+    start:dateKey(new Date()),duration:x.duration,unit:"min",time:x.time||"any",category:"Creatività",intensity:"medium",priority:"normal",travel:0,flex:false});
   closeActivityForm(); playSound("save");
   showPlanMessage(buildPlan(false,id));
   renderAll(); tourDid("activity");
@@ -1286,6 +1327,7 @@ function voiceMore() {
   goView("activities"); openActivityForm();
   el("activityName").value=x.name; el("activityFrequency").value=x.frequency; el("activityEvery").value=1;
   el("activityCount").value=x.count; el("activityDuration").value=x.duration; el("activityDurationUnit").value="min"; updateFrequencyHint();
+  if(x.time) { el("activityTime").value=x.time; syncTimeChips(); }
   showChatter(say("Ho preparato la scheda: controlla, aggiungi quello che vuoi e tocca SALVA."));
 }
 function voiceHint() {}
@@ -1402,7 +1444,6 @@ function openExtra(key,id=null) {
   el("newCatName").value="";
   setDuration(s?.duration||0);
   setTravel("spont",travelOf(s));
-  el("spontEnergyMode").value=s?.energyMode||""; el("spontEnergy").value=s?.energy||20; syncSpontEnergy();
   el("spontDone").checked=s?isDone(s):key<=dateKey(new Date());
   setTravelUse("spont",s?.travelUse); el("spontPrivate").checked=!!s?.private;
   syncDoneBox();
@@ -1420,7 +1461,6 @@ function repeatExtra(key,id) {   // stessa attività, nuovo giorno: l'originale 
   el("spontName").value=s.name; fillCategorySelect(catById(s.category).id);
   setDuration(s.duration||0); setTravel("spont",travelOf(s)); setTravelUse("spont",s.travelUse); el("spontTime").value=s.time||"";
   el("spontPrivate").checked=!!s.private;
-  el("spontEnergyMode").value=s.energyMode||""; el("spontEnergy").value=s.energy||20; syncSpontEnergy();
   if(ICONS[s.icon]) { pickers.spont.selected=s.icon; renderPicker("spont"); }
   el("spontSaved").hidden=true; el("spontSuggestions").innerHTML="";
 }
@@ -1431,7 +1471,7 @@ function syncDoneBox() {
 }
 function saveSpontaneous() {
   const name=el("spontName").value.trim(), key=el("spontDate").value;
-  if(!name) { alert("Scrivi il nome dell'attività 🌱"); return; }
+  if(!name) { alert("Scrivi il nome dell'attività"); return; }
   if(!key) { alert("Scegli il giorno."); return; }
   let category=el("spontCategory").value;
   if(!category) { alert("Scegli una categoria."); return; }
@@ -1446,7 +1486,6 @@ function saveSpontaneous() {
   const entry={id:old?.id||uid(),name,category,icon:pickers.spont.selected,time:el("spontTime").value,
     duration:Number(el("spontHours").value)*60+Number(el("spontMinutes").value)||null,
     travel:getTravel("spont"),done:el("spontDone").checked && key<=dateKey(new Date())};
-  if(el("spontEnergyMode").value) { entry.energyMode=el("spontEnergyMode").value; entry.energy=Math.max(1,Math.min(100,Math.round(Number(el("spontEnergy").value)||20))); }
   entry.missed=!entry.done && !!old?.missed && key<=dateKey(new Date());
   const ride=getTravelUse("spont");
   if(ride) entry.travelUse=ride;
@@ -1531,14 +1570,15 @@ function openRating(info) {
   ratingInfo=info;
   ratingValues={...(data.ratings[info.ref]?.values||{})};
   el("ratingName").textContent=info.name; el("ratingName").setAttribute("translate","no");
-  el("ratingSliders").innerHTML=METRICS.map(([id,label,color])=>{
-    const set=ratingValues[id]!==undefined;
-    return `<div class="slider"><label for="r_${id}">${label}<b id="v_${id}">${set?ratingValues[id]:"–"}</b></label>
-      <input type="range" id="r_${id}" min="0" max="100" value="${set?ratingValues[id]:50}" style="accent-color:${color}"
+  const base=ratingBase(info);   // + dà energia, − ne toglie: è il valore che vale se non lo cambi
+  const sliders=base>0?METRICS.concat([["energiaDa","Energia ricevuta","#4f9a6a"]]):METRICS;
+  el("ratingSliders").innerHTML=sliders.map(([id,label,color])=>{
+    const set=ratingValues[id]!==undefined, def=!set && ((id==="energie" && base<0)?-base:(id==="energiaDa" && base>0)?base:null);
+    const shown=set?ratingValues[id]:def;
+    return `<div class="slider"><label for="r_${id}">${label}<b id="v_${id}">${shown!==null?shown:"–"}</b></label>
+      <input type="range" id="r_${id}" min="0" max="100" value="${shown!==null?shown:50}" style="accent-color:${color}"
         class="${set?"":"untouched"}" oninput="slide('${id}',this)" onpointerup="slide('${id}',this)"></div>`;
   }).join("");
-  const base=ratingBase(info), cur=data.ratings[info.ref]?.energy!==undefined?data.ratings[info.ref].energy:base;
-  el("ratingEnergyMode").value=cur>0?"give":cur<0?"use":""; el("ratingEnergy").value=Math.abs(cur)||20; syncRatingEnergy();
   el("ratingAuto").checked=!data.askRatings;
   el("ratingDialog").showModal();
 }
@@ -1546,9 +1586,7 @@ function slide(id,input) {
   ratingValues[id]=Number(input.value); el("v_"+id).textContent=input.value; input.classList.remove("untouched");
 }
 function saveRating() {
-  const mode=el("ratingEnergyMode").value, energy=mode?(mode==="give"?1:-1)*Math.max(1,Math.min(100,Math.round(Number(el("ratingEnergy").value)||20))):0;
-  const before=data.ratings[ratingInfo.ref], keep=before?.energy!==undefined || energy!==ratingBase(ratingInfo);
-  if(Object.keys(ratingValues).length || keep) data.ratings[ratingInfo.ref]={...ratingInfo,values:ratingValues,...(keep?{energy}:{})};
+  if(Object.keys(ratingValues).length) data.ratings[ratingInfo.ref]={...ratingInfo,values:ratingValues};
   saveData(); el("ratingDialog").close(); renderAll(); playSound("save");
 }
 function closeRating() { el("ratingDialog").close(); playSound("tap"); }
@@ -1601,7 +1639,7 @@ function loadOf(key) {
     if(b>a) { fixed+=b-a; end=b; }
   });
   const sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
-  const activities=sum(timed(tasks,"a:"),minutesOf), extra=sum(timed(extras,"e:"),x=>x.duration||0);
+  const activities=sum(timed(tasks,"a:"),minutesOf)+(showRest(key)?REST_MIN:0), extra=sum(timed(extras,"e:"),x=>x.duration||0);
   const travel=sum(moving(list,"f:"),travelOf)+sum(moving(tasks,"a:"),travelOf)+sum(moving(extras,"e:"),travelOf);
   const room=availableOn(key);
   const total=fixed+activities+extra+travel, ratio=total/room, free=Math.max(0,room-total);
@@ -1639,7 +1677,7 @@ function catState() {
 
   if(l.level==="heavy") return {heavy:true,text: now.getDate()%2
       ? "Forse potresti riposare un attimo e rimandare i tuoi impegni!"
-      : "Ricordati di prenderti cura di te 💚",
+      : "Ricordati di prenderti cura di te",
     action: pending.length ? {label:"Rimanda qualcosa",run:"openCatList('later')"} : null};
   if(l.level==="relax") return {text:"Oggi sei in pieno relax! Hai voglia di fare qualcosa?",
     extra:remind, action: upcoming().length ? {label:"Anticipa un'attività",run:"openCatList('sooner')"} : null};
@@ -1702,7 +1740,7 @@ function anticipate(from,id,done,minutes=0) {
   const a=activityById(item.activityId);
   const tasks=mergePlanAndLogs(today).filter(x=>x.status!=="skipped");
   const slot=done?null:findSlot(parseDate(today),minutesOf(item),a?.time,tasks,travelOf(item),false,!!a?.flex);
-  if(!slot && !done) { alert("Oggi non c'è più un orario libero abbastanza lungo. Meglio riposare 💤"); return; }
+  if(!slot && !done) { alert("Oggi non c'è più un orario libero abbastanza lungo. Meglio riposare"); return; }
   const now=new Date();
   // mantiene il suo ciclo, così non viene programmata una seconda volta
   const cycle=item.cycle || cyclesBetween(a,from,from)[0]?.key;
@@ -1796,7 +1834,7 @@ function renderStats() {
       <div class="barCount">${text(x)}</div></div>`).join("");
   };
   el("statsBars").innerHTML=bars(Object.values(counts),x=>x.count,x=>x.count)
-    || `<p class="small">Il tuo raccolto apparirà qui quando inizierai a completare le attività 🌱</p>`;
+    || `<p class="small">Il tuo raccolto apparirà qui quando inizierai a completare le attività</p>`;
   el("statsExtraBars").innerHTML=bars(Object.values(extraCounts),x=>x.count,
       x=>`${x.count}${x.minutes?`<small>${hours(x.minutes)}</small>`:""}`,x=>catById(x.category).color)
     || `<p class="small">In questo periodo non ci sono attività extra fatte.</p>`;
@@ -2172,7 +2210,7 @@ let savingMemory=false;
 async function saveMemory() {
   const text=el("memoryText").value.trim();
   if(savingMemory) return;
-  if(!text && !pendingPhoto) { alert("Scrivi qualcosa o scegli una foto 🌱"); return; }
+  if(!text && !pendingPhoto) { alert("Scrivi qualcosa o scegli una foto"); return; }
   savingMemory=true;
   const memory={id:uid(),text,photo:null};
   if(pendingPhoto && pendingCaption.trim()) memory.caption=pendingCaption.trim();
@@ -2466,13 +2504,13 @@ const feedbackURL=text=>`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("
 function feedbackStatus(message) { el("feedbackStatus").textContent=message; }
 function sendFeedback() {
   const text=feedbackText();
-  if(!text) { feedbackStatus("Scrivi prima il tuo pensiero 🌱"); el("feedbackText").focus(); return; }
+  if(!text) { feedbackStatus("Scrivi prima il tuo pensiero"); el("feedbackText").focus(); return; }
   feedbackStatus("Ora premi Invia nella tua app di posta. Se non si è aperta, usa Copia il messaggio.");
   playSound("save"); location.href=feedbackURL(text);
 }
 async function copyFeedback() {
   const text=feedbackText();
-  if(!text) { feedbackStatus("Scrivi prima il tuo pensiero 🌱"); el("feedbackText").focus(); return; }
+  if(!text) { feedbackStatus("Scrivi prima il tuo pensiero"); el("feedbackText").focus(); return; }
   try { await navigator.clipboard.writeText(text); feedbackStatus("Messaggio copiato. Incollalo in una email a "+FEEDBACK_EMAIL); }
   catch(e) { el("feedbackText").select(); feedbackStatus("Tieni premuto sul testo selezionato per copiarlo."); }
 }
@@ -2524,7 +2562,7 @@ const cardOf=selector=>()=>document.querySelector(selector)?.closest(".card");
 const TOUR=[
   {view:"today",title:"Ciao!",text:()=>say("Ti mostro le cose essenziali e le proviamo insieme. Ci vuole un attimo.")},
   {view:"activities",act:"activity",target:"#activityFormCard",title:"Aggiungiamo la prima attività",
-    text:()=>"Tocca “Detta con la voce” oppure scrivi il nome di qualcosa che ti fa bene (per esempio Yoga), scegli quante volte e tocca SALVA. Io ti aspetto qui."},
+    text:()=>"Tocca “Detta” oppure scrivi il nome di qualcosa che ti fa bene (per esempio Yoga), scegli quante volte e tocca SALVA. Io ti aspetto qui."},
   {view:"today",target:cardOf("#todayTasks"),title:"La tua giornata",
     text:()=>"Qui trovi le cose di oggi. Con Fatto raccogli un fagiolino; se un giorno non va, le sposto io nei giorni dopo."},
   {view:"today",act:"mood",target:cardOf("#todayMoodPicker"),title:"Come ti senti?",
@@ -2777,8 +2815,9 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
 /* --------------------------------------------------
    IL GIARDINO
 -------------------------------------------------- */
-const WILT_AT=3;    // rinvii di fila: la pianta appassisce
-const DIE_AT=5;     // rinvii di fila: la pianta muore e compare una croce
+const WILT_AT=3;    // periodi (il ritmo dell'attività) senza acqua: la pianta appassisce
+const SHRINK_AT=5;  // ... diventa tutta raggrinzita
+const DIE_AT=7;     // ... muore e compare una croce
 // annaffiature totali per ogni fase: 3, poi altre 5, 6, 7, 9, 10, 12 e 13 a partire dall'ultima crescita
 const STAGES=[[0,"Seme"],[3,"Germoglio"],[8,"Piantina"],[14,"Bocciolo"],[21,"Fiore"],[30,"Fiore rigoglioso"],[40,"Pianta alta"],[52,"Pianta imponente"],[65,"Pianta maestosa"]];
 const CYCLE=65, MAX_KIDS=12;   // a 65 annaffiature la pianta è adulta e nasce un figlio accanto
@@ -2791,31 +2830,52 @@ const graveCount=(a,p)=>Math.min(3,(data.graves?.[a.id]||0)+(p.dead?1:0));
 
 // La pianta si calcola dalla storia: così "Annulla" corregge anche il giardino.
 // Ogni CYCLE annaffiature nasce un figlio; se smetti di annaffiare muore prima il più recente.
-function plantOf(a) {
-  const since=data.garden[a.id]||0;
-  const events=allItems().filter(x=>x.activityId===a.id && !x.givenUp && (x.status==="done"||x.status==="skipped"||isOverdue(x.date,x)))
-    .map(x=>({status:x.status,at:x.status==="done"||x.status==="skipped" ? x.at||parseDate(x.date).getTime() : parseDate(x.date).getTime()+86399000}))
-    .filter(x=>x.at>since).sort((x,y)=>x.at-y.at);
-  let done=0, streak=0, dead=false; const gone=new Set();
-  for(const e of events) {
-    if(e.status==="done") { done++; streak=0; }   // un "fatto" la fa riprendere
-    else if(++streak>=DIE_AT) {
-      streak=0;
-      let v=Math.min(MAX_KIDS,Math.floor(done/CYCLE)); while(v>0 && gone.has(v)) v--;
-      gone.add(v); if(v===0) { dead=true; break; }
-    }
+// il "periodo" di un'attività è il tempo fra una volta e l'altra: 4 volte a settimana ≈ 2 giorni, 1 volta al mese = 30 giorni
+function periodMs(a) {
+  const span={daily:1,weekly:7,monthly:30,yearly:365}[a.frequency]||7;
+  return Math.max(.5,span*(a.every||1)/Math.max(1,a.count||1))*864e5;
+}
+const pausesOf=a=>(a.pauses||[]).map(p=>[parseDate(p.from).getTime(),p.to?parseDate(p.to).getTime()+864e5:Infinity]).sort((x,y)=>x[0]-y[0]);
+function advanceActive(t,ms,pauses) {   // quando passa il tempo "attivo" ms, senza contare le pause
+  for(const [f,to] of pauses) {
+    if(to<=t) continue;
+    if(f>t) { const gap=f-t; if(gap>=ms) return t+ms; ms-=gap; }
+    t=Math.max(t,to); if(t===Infinity) return Infinity;
   }
+  return t+ms;
+}
+function activeBetween(t0,t1,pauses) {
+  let ms=t1-t0; pauses.forEach(([f,to])=>{ const o=Math.min(t1,to)-Math.max(t0,f); if(o>0) ms-=o; });
+  return Math.max(0,ms);
+}
+// La pianta si calcola dalla storia: così "Annulla" corregge anche il giardino.
+// Ogni CYCLE annaffiature nasce un figlio; se smetti di annaffiare muore prima il più recente.
+// Il tempo senza acqua si misura in periodi dell'attività; durante una pausa la pianta è congelata e il tempo non passa.
+function plantOf(a) {
+  const since=data.garden[a.id]||0, now=Date.now(), P=periodMs(a), pz=pausesOf(a);
+  const events=allItems().filter(x=>x.activityId===a.id && !x.givenUp && x.status==="done")
+    .map(x=>({at:x.at||parseDate(x.date).getTime()})).filter(x=>x.at>since).sort((x,y)=>x.at-y.at);
+  let done=0, dead=false, last=Math.max(since,parseDate(a.start||dateKey(new Date())).getTime()); const gone=new Set();
+  const kill=()=>{ let v=Math.min(MAX_KIDS,Math.floor(done/CYCLE)); while(v>0 && gone.has(v)) v--; gone.add(v); if(v===0) dead=true; };
+  const dieAt=()=>advanceActive(last,DIE_AT*P,pz);
+  for(const e of events) {
+    let d; while(!dead && (d=dieAt())<e.at) { kill(); last=d; }
+    if(dead) break;
+    done++; last=Math.max(last,e.at);
+  }
+  if(!dead) { let d; while((d=dieAt())<=now) { kill(); last=d; if(dead) break; } }
+  const idle=dead?0:activeBetween(last,now,pz)/P;
   const top=Math.min(MAX_KIDS,Math.floor(done/CYCLE));
   let newest=top; while(newest>0 && gone.has(newest)) newest--;
   const local=Math.max(0,Math.min(CYCLE,done-newest*CYCLE)), stage=stageAt(Math.min(done,CYCLE));
   const next=STAGES[stageAt(local)+1];
-  return {done,delays:streak,dead,stage,wilting:!dead && streak>=WILT_AT,gone,top,newest,
+  return {done,delays:Math.floor(idle),idle,dead,stage,wilting:!dead && idle>=WILT_AT,shrunk:!dead && idle>=SHRINK_AT,frozen:!!activePause(a),gone,top,newest,
     label:dead?"Secca":STAGES[stage][1], toNext:!dead && next && newest===top?next[0]-local:0};
 }
 // come sta il membro g della famiglia (0 = la prima pianta)
 function plantView(p,g) {
   const dead=p.gone.has(g), local=Math.max(0,Math.min(CYCLE,p.done-g*CYCLE)), st=stageAt(local);
-  return {dead,wilting:!dead && p.newest===g && p.delays>=WILT_AT,stage:st,done:local};
+  return {dead,wilting:!dead && p.newest===g && p.wilting,shrunk:!dead && p.newest===g && p.shrunk,stage:st,done:local};
 }
 // ogni attività riceve un posto fisso nel mondo: da lì dipendono posizione e specie
 function assignSpots() {
@@ -2828,21 +2888,21 @@ function assignSpots() {
   });
   return changed;
 }
-const SPECIES=["Margherita","Tulipano","Girasole","Lavanda","Rosellina","Campanula","Cactus","Fragolina","Alberello in fiore","Soffione","Pomodorino","Funghetti","Carotina","Stellina"];
+const SPECIES=["Margherita","Tulipano","Girasole","Lavanda","Rosellina","Campanula","Cactus","Fragolina","Alberello in fiore","Soffione","Pomodorino","Funghetti","Carotina","Stellina","Ibisco","Pothos"];
 const PETALS=["#f29bb2","#bda0e0","#f6cb52","#f59a73","#8ebbe8","#fff3dc","#e87f8e","#7fc9bd"];
 const spotOf=a=>data.gardenSpots[a.id]||0;
 const speciesOf=a=>spotOf(a)%SPECIES.length;
 function plantSVG(p,a) {
   const spot=spotOf(a), kind=speciesOf(a);
-  const dry=p.dead, droop=p.wilting||p.dead, ink="#6e4f35";
-  const tint=c=>dry?"#9b7f60":p.wilting?"#d6bd86":c;
-  const own=["#fff8ec","#f29bb2","#f6c43e","#a98bd8","#e87f8e","#8ebbe8","#f59ac4","#fff8ec","#f6b6cd","#fffdf5","#e8664f","#e58b70","#f19a58","#7fc9bd"];
+  const dry=p.dead, shr=!!p.shrunk && !dry, droop=p.wilting||p.dead, ink="#6e4f35";
+  const tint=c=>dry?"#9b7f60":shr?"#b8a07a":p.wilting?"#d6bd86":c;
+  const own=["#fff8ec","#f29bb2","#f6c43e","#a98bd8","#e87f8e","#8ebbe8","#f59ac4","#fff8ec","#f6b6cd","#fffdf5","#e8664f","#e58b70","#f19a58","#7fc9bd","#e8505b","#6fae57"];
   // dalla quindicesima pianta le specie tornano, ma con un altro colore
   const color=tint(spot<SPECIES.length ? own[kind] : PETALS[(spot*3)%PETALS.length]);
   const greens=["#8cc665","#79bb76","#9fcb5a","#8fb7a0","#6fae57","#a4cf7c"];
-  const leaf=dry?"#b3946c":p.wilting?"#d2bd58":greens[spot%greens.length];
-  const stem=dry?"#94775a":p.wilting?"#aa9a48":"#5f9448";
-  const rawStage=dry?Math.max(2,p.stage):p.stage, stage=Math.min(5,rawStage), grow=[1,1.05,1.1,1.16][Math.max(0,rawStage-5)], more=Math.max(0,rawStage-5);
+  const leaf=dry?"#b3946c":shr?"#b3a05e":p.wilting?"#d2bd58":greens[spot%greens.length];
+  const stem=dry?"#94775a":shr?"#97834d":p.wilting?"#aa9a48":"#5f9448";
+  const rawStage=dry?Math.max(2,p.stage):p.stage, stage=Math.min(5,rawStage), grow=[1,1.05,1.1,1.16][Math.max(0,rawStage-5)]*(shr?.86:1), more=Math.max(0,rawStage-5);
   const line=`stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"`;
   const dot=(x,y,r,fill,extra=line)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
   const stroke=(d,w=3.6)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w+2.9}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="${w}" stroke-linecap="round"/>`;
@@ -2875,12 +2935,26 @@ function plantSVG(p,a) {
       +(more?petals(64,84-h*.55-14,5,3,5,4,color)+dot(64,84-h*.55-14,2.5,"#ffe27a"):"")
       +[[10,24,1],[70,19,2],[22,13,3],[58,11,3]].filter(([,,m])=>more>=m).map(([x,hh])=>`<rect x="${x-6}" y="${84-hh}" width="12" height="${hh}" rx="6" fill="${leaf}" ${line}/>`
         +petals(x,84-hh-3,5,2.6,4.4,3.6,color)+dot(x,84-hh-3,2.2,"#ffe27a")).join("");
+  } else if(kind===15) {   // pothos: rampicante con foglie a cuore
+    const heart=(x,y,s,rot)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 7 c-10 -6 -11 -16 -4.5 -18 c3 -1 4.5 1 4.5 3.5 c0 -2.5 1.5 -4.5 4.5 -3.5 c6.5 2 5.5 12 -4.5 18z" fill="${leaf}" ${line}/><path d="M0 5 q-1 -8 -3 -11 M0 5 q1 -8 4 -10" fill="none" stroke="${dry?"#a2865f":shr?"#cdbb7a":"#d9e88c"}" stroke-width="1.5" stroke-linecap="round"/></g>`;
+    const vines=[[40,84,30,52,16,34],[40,84,52,48,66,30],[40,84,40,50,41,18],[40,84,16,66,8,50],[40,84,64,66,74,50],[40,84,26,44,34,16],[40,84,56,40,50,12],[40,84,10,76,4,62]];
+    const n=Math.min(8,[0,1,2,3,4,5][stage]+Math.min(3,more));
+    let stems="", leaves="";
+    vines.slice(0,n).forEach(([x0,y0,cx,cy,x1,y1],v)=>{
+      stems+=stroke(`M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`,2.2);
+      const count=2+Math.floor(stage/2)+(more?1:0);
+      for(let i=0;i<count;i++) {
+        const t=(i+1)/(count+.4), px=(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*x1, py=(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*y1;
+        leaves+=heart(px,py,(1.1-.35*t)*(.58+stage*.045),(i+v)%2?(droop?150:52):(droop?-150:-52));
+      }
+    });
+    svg=stems+leaves;
   } else if(kind===11) {   // famigliola di funghetti
     const shroom=(x,s)=>`<path d="M${x-4*s} ${84-17*s} v${17*s} q${4*s} 3 ${8*s} 0 v${-17*s}z" fill="#fff1d8" ${line}/><path d="M${x-14*s} ${84-15*s} q${2*s} ${-18*s} ${14*s} ${-18*s} q${12*s} 0 ${14*s} ${18*s} q${-14*s} ${6*s} ${-28*s} 0z" fill="${color}" ${line}/>${dot(x-5*s,84-24*s,2.4*s,"#fff1d8","")}${dot(x+6*s,84-20*s,1.8*s,"#fff1d8","")}`;
     svg=shroom(40,[0,.6,.9,1.15,1.35,1.55][stage]*(1+more*.07))+(stage>2?shroom(18,.75):"")+(stage>3?shroom(63,.9):"")+(stage===5?shroom(30,.45)+shroom(54,.4):"")
       +(more?shroom(30,.45)+shroom(54,.4)+shroom(7,.5):"")+(more>1?shroom(74,.55):"")+(more>2?shroom(24,.3)+shroom(60,.3)+shroom(46,.28):"");
   } else {
-    const height=[0,18,32,44,50,56][stage]*([1,1,1.12,1,.9,.96,1,.62,.95,1.05,.9,1,.55,.9][kind]);
+    const height=[0,18,32,44,50,56][stage]*([1,1,1.12,1,.9,.96,1,.62,.95,1.05,.9,1,.55,.9,1.05,1][kind]);
     const top=84-height, tx=droop?55:40, ty=droop?top+13:top;
     if(kind===8) svg+=`<path d="M37 86 q2 -16 0 -${height} h8 q-3 ${height-14} 2 ${height}z" fill="${dry?"#8a6c4e":"#b9834f"}" ${line}/>`;
     else if(kind===3 && stage>2) svg+=stroke(`M40 85 Q36 ${top+18} 24 ${top+8}`,2.6)+stroke(`M40 85 Q44 ${top+18} 58 ${top+6}`,2.6)+stroke(`M40 85 Q40 ${top} ${tx} ${ty}`,2.6);
@@ -2917,6 +2991,7 @@ function plantSVG(p,a) {
         if(kind===5) return [[-10,4],[1,-4],[11,6]].map(([dx,dy])=>`<path d="M${x+dx*s-7*s} ${y+dy*s+9*s} q${-1*s} ${-15*s} ${7*s} ${-15*s} q${8*s} 0 ${7*s} ${15*s} l${-3.5*s} ${-3*s} ${-3.5*s} ${3*s} ${-3.5*s} ${-3*s}z" fill="${color}" ${line}/>`).join("");
         if(kind===7) return petals(x,y-2*s,5,3.4*s,4.6*s,4.5*s,tint("#fff8ec"))+dot(x,y-2*s,2.6*s,"#ffe27a")
           +[[-13,12],[12,16]].map(([dx,dy])=>`<path d="M${x+dx*s-6*s} ${y+dy*s} q${6*s} ${-6*s} ${12*s} 0 q${-1*s} ${9*s} ${-6*s} ${12*s} q${-5*s} ${-3*s} ${-6*s} ${-12*s}z" fill="${tint("#ee6f6a")}" ${line}/>${dot(x+dx*s,y+dy*s+4*s,1*s,"#ffe9a8","")}`).join("");
+        if(kind===14) return petals(x,y,5,6.5*s,8.5*s,7.5*s,color)+dot(x,y,3.4*s,tint("#a3283a"))+`<path d="M${x} ${y} q${5*s} ${-6*s} ${11*s} ${-9*s}" fill="none" stroke="${ink}" stroke-width="${2.2*s}" stroke-linecap="round"/>`+dot(x+11*s,y-9*s,2.3*s,tint("#ffd34f"))+dot(x+8*s,y-11.5*s,1.5*s,tint("#ffd34f"),"");
         if(kind===9) return dot(x,y,12*s,color,`stroke="${ink}" stroke-width="1.2" stroke-dasharray="2 3"`)+petals(x,y,12,1.4*s,4*s,10*s,color)+dot(x,y,3*s,"#d8c07a")+dot(x+17*s,y-9*s,2*s,color)+dot(x+21*s,y+1*s,1.6*s,color);
         if(kind===10) return [[-9,5],[8,10],[1,-6]].map(([dx,dy])=>dot(x+dx*s,y+dy*s,7.5*s,color)+`<path d="M${x+dx*s-4*s} ${y+dy*s-6*s} l${4*s} ${3*s} ${4*s} ${-3*s}" fill="none" stroke="${stem}" stroke-width="${2.4*s}" stroke-linecap="round"/>`+dot(x+dx*s-2.5*s,y+dy*s-1*s,1.6*s,"#fff6e8","")).join("");
         return `<path d="M${x} ${y-14*s} l${4*s} ${9*s} ${10*s} ${1*s} ${-7.5*s} ${6.5*s} ${2.5*s} ${10*s} ${-9*s} ${-5.5*s} ${-9*s} ${5.5*s} ${2.5*s} ${-10*s} ${-7.5*s} ${-6.5*s} ${10*s} ${-1*s}z" fill="${color}" ${line}/>`+dot(x,y,4*s,"#ffe27a");
@@ -2933,7 +3008,8 @@ function plantSVG(p,a) {
     }
   }
   const spark=rawStage>=8 && !droop ? [[12,30],[68,24],[58,8]].map(([x,y])=>`<path d="M${x} ${y-4} l1.4 2.6 2.6 1.4 -2.6 1.4 -1.4 2.6 -1.4 -2.6 -2.6 -1.4 2.6 -1.4z" fill="#ffd95a"/>`).join("") : "";
-  return `<svg viewBox="0 0 80 96" aria-hidden="true"><g transform="translate(40 88) scale(${grow}) translate(-40 -88)">${svg}</g>${spark}</svg>`;
+  const wrinkles=shr?`<path d="M33 72 q3 2 0 5 M47 63 q-3 2 0 5 M38 53 q3 2 0 4 M45 78 q3 1 1 4 M30 60 q3 1 1 4" fill="none" stroke="#7d6540" stroke-width="1.4" stroke-linecap="round"/>`:"";
+  return `<svg viewBox="0 0 80 96" aria-hidden="true"><g transform="translate(40 88) scale(${grow}) translate(-40 -88)">${svg}${wrinkles}</g>${spark}</svg>`;
 }
 
 /* decorazioni del prato */
@@ -2970,8 +3046,17 @@ function offshoots() {   // i figli crescono accanto: una foresta che si allarga
   return data.activities.filter(a=>!isHidden(a.id)).flatMap(a=>
     Array.from({length:plantOf(a).top},(_,i)=>({a,place:place++,twin:true,gen:i+1})));
 }
+// pianta in pausa: tutta ricoperta di ghiaccio
+function iceSVG(cx,cy) {
+  const shard=(dx,dy,rot,s)=>`<g transform="translate(${cx+dx} ${cy+dy}) rotate(${rot})"><path d="M0 ${-s} L${s*.5} ${-s*.1} L${s*.3} ${s*.8} L${-s*.4} ${s*.7} L${-s*.55} ${-s*.15}z" fill="#d9f3fc" fill-opacity=".85" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M${-s*.1} ${-s*.6} L${s*.2} ${-s*.05}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/></g>`;
+  const spark=(dx,dy,r)=>`<path d="M${cx+dx} ${cy+dy-r} l${r*.3} ${r*.7} ${r*.7} ${r*.3} -${r*.7} ${r*.3} -${r*.3} ${r*.7} -${r*.3} -${r*.7} -${r*.7} -${r*.3} ${r*.7} -${r*.3}z" fill="#fff"/>`;
+  return `<g class="ice" pointer-events="none"><rect x="${cx-46}" y="${cy-62}" width="92" height="124" rx="34" fill="#cfeffb" fill-opacity=".42" stroke="#f2fcff" stroke-width="3.5"/>
+    <path d="M${cx-30} ${cy-40} q-5 20 -2 46 M${cx+26} ${cy-44} q6 26 1 52" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    ${[[-40,-46,-20,16],[36,-52,15,15],[-48,0,-80,14],[48,-6,70,13],[-38,48,25,15],[40,50,-30,16],[2,-68,5,13],[-6,58,-8,12],[-22,-20,12,9],[24,14,-18,9]].map(s=>shard(...s)).join("")}
+    ${spark(-30,-58,6)+spark(34,-30,5)+spark(-16,40,5)+spark(14,-8,4)}</g>`;
+}
 function plotSVG({a,place,twin,gen}) {
-  const p=plantView(plantOf(a),twin?gen:0), {x,y:ground}=spotXY(place), y=ground-133;
+  const full=plantOf(a), p=plantView(full,twin?gen:0), {x,y:ground}=spotXY(place), y=ground-133;
   const art=plantSVG(p,a).replace("<svg ",`<svg x="${x-76}" y="${y+8}" width="112" height="134" overflow="visible" `);
   const creature=twin ? "" : ICONS[a.icon]
     ? `<g class="pet"><g class="breathe" style="animation-delay:-${(noise(spotOf(a)+5)*4).toFixed(2)}s"><image href="${ICONS[a.icon]}" x="${x+12}" y="${y+60}" width="86" height="86" ${p.dead?'opacity=".6"':""}/></g></g>`
@@ -2981,7 +3066,7 @@ function plotSVG({a,place,twin,gen}) {
     <path d="M${x-96} ${y+131} q-2 -36 54 -37 q24 -16 64 -2 q73 -2 75 39 q2 34 -67 37 q-45 11 -85 -3 q-41 -4 -41 -34z" fill="${soil}" stroke="#9fae6a" stroke-width="5"/>
     <ellipse cx="${x-20}" cy="${y+133}" rx="49" ry="17" fill="#9a7250" stroke="${INK}" stroke-width="2.5"/>
     <ellipse cx="${x-20}" cy="${y+129}" rx="36" ry="9" fill="#b58a63"/>
-    <g class="${p.dead?"":"plantSway"}" style="animation-delay:-${(noise(spotOf(a)+31)*6).toFixed(2)}s">${art}</g>${creature}
+    <g class="${p.dead||full.frozen?"":"plantSway"}" style="animation-delay:-${(noise(spotOf(a)+31)*6).toFixed(2)}s${full.frozen?";filter:saturate(.55) brightness(1.1) hue-rotate(12deg)":""}">${art}</g>${full.frozen&&!p.dead?iceSVG(x-20,y+82):""}${creature}
     <g transform="rotate(${[-3,2,0,3,-2][spotOf(a)%5]} ${x} ${y+165})">
     <path d="M${x-30} ${y+171} v21 M${x+30} ${y+171} v21" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
     <rect x="${x-72}" y="${y+149}" width="144" height="31" rx="7" fill="#f7e6bd" stroke="${INK}" stroke-width="2.5"/>
@@ -3178,11 +3263,12 @@ function renderPlotInfo() {
   if(!a || isHidden(a.id)) { box.innerHTML=`<p class="small">Scorri il prato e tocca una pianta per vedere come sta.</p>`; return; }
   const p=plantOf(a);
   box.innerHTML=`<div class="plotCard"><div class="plotArt">${plantSVG(plantView(p,0),a)}</div><div><b translate="no">${escapeHTML(a.name)}</b>
-    <div>${p.stage||p.dead?SPECIES[speciesOf(a)]:"Piantina misteriosa"} · ${p.label}${p.wilting?" · sta appassendo":""}</div>
+    <div>${p.stage||p.dead?SPECIES[speciesOf(a)]:"Piantina misteriosa"} · ${p.label}${p.shrunk?" · è tutta raggrinzita":p.wilting?" · sta appassendo":""}${p.frozen?" · congelata":""}</div>
     <div class="small">Annaffiature: ${p.done}${!p.dead && p.toNext?` · Prossima crescita tra ${p.toNext}`:""}</div>
     ${p.top&&!p.dead?`<div class="small">Famiglia di ${1+p.top-[...p.gone].filter(g=>g>0).length} piante</div>`:""}
     ${(data.graves?.[a.id]||0)?`<div class="small">${data.graves[a.id]===1?"Qui riposa 1 piantina: ogni seme è un nuovo inizio.":`Qui riposano ${data.graves[a.id]} piantine: ogni seme è un nuovo inizio.`}</div>`:""}
     <button class="primary plantLink" onclick="openPlant(gardenPlot)">Scopri la pianta</button>
+    ${p.frozen?`<button class="secondary" onclick="thaw(gardenPlot)">Scongela</button>`:""}
     ${p.dead?`<button class="secondary" onclick="replant(gardenPlot)">Pianta un nuovo seme</button>`:""}</div></div>`;
 }
 function zoomGarden(step) {
@@ -3200,6 +3286,9 @@ function openGarden(plotId=null) {
   const big=el("gardenBig").parentElement;
   big.scrollTop=0; big.scrollLeft=where*big.scrollWidth-big.clientWidth/2;
   focusPlots(); scheduleButterfly(2500);
+}
+function thaw(id) {   // fine della pausa: la pianta si scongela e l'attività torna nel programma
+  resumeItem("a:"+id); renderAll(); if(el("gardenDialog").open) { renderGarden(); renderPlotInfo(); }
 }
 function replant(id) {
   const a=activityById(id), pl=a&&plantOf(a); if(pl?.dead) { data.graves ||= {}; data.graves[id]=(data.graves[id]||0)+Math.max(1,pl.gone.size); }
@@ -3250,7 +3339,7 @@ function pausable() {   // tutto quello che si può sospendere
 }
 function openPause(ref="") {
   const list=pausable();
-  if(!list.length) { alert("Non c'è ancora niente da sospendere 🌱"); return; }
+  if(!list.length) { alert("Non c'è ancora niente da sospendere"); return; }
   const today=dateKey(new Date());
   el("pauseFrom").value=today; el("pauseFrom").min=today; el("pauseTo").value="";
   el("pauseList").innerHTML=list.map(x=>`<label class="pickRow"><input type="checkbox" value="${escapeHTML(x.ref)}" ${x.ref===ref?"checked":""}>
@@ -3332,7 +3421,8 @@ function renderArchive() {
 function dayItems(key,tasks=mergePlanAndLogs(key).filter(x=>x.status!=="skipped"),extras=activeExtras(key)) {
   return fixedFor(parseDate(key)).map(f=>({ref:"f:"+f.id,name:f.name,min:toMin(f.end)-toMin(f.start),travel:travelOf(f),use:f.travelUse,start:toMin(f.start)}))
     .concat(tasks.map(t=>({ref:"a:"+t.id,name:view(t).name,min:minutesOf(t),travel:travelOf(t),use:t.travelUse,start:t.time?toMin(t.time):null,during:t.during,activityId:t.activityId,hidden:secret(t)})))
-    .concat(extras.map(x=>({ref:"e:"+x.id,name:x.name,min:x.duration||0,travel:travelOf(x),use:x.travelUse,start:x.time?toMin(x.time):null,hidden:secret(x)})));
+    .concat(extras.map(x=>({ref:"e:"+x.id,name:x.name,min:x.duration||0,travel:travelOf(x),use:x.travelUse,start:x.time?toMin(x.time):null,hidden:secret(x)})))
+    .concat(showRest(key)?[{ref:"r:"+key,name:"Riposo",min:REST_MIN,travel:0,use:null,start:null}]:[]);
 }
 function groupsOn(key,items=dayItems(key)) {
   const known=new Set(items.map(i=>i.ref));
@@ -3509,7 +3599,7 @@ function syncRemind() {
 }
 function saveTodo() {
   const title=el("todoTitle").value.trim();
-  if(!title) { alert("Scrivi che cosa devi fare 🌱"); return; }
+  if(!title) { alert("Scrivi che cosa devi fare"); return; }
   const old=editingTodo && todoById(editingTodo);
   const long=el("todoLong").checked;
   if(long && (!el("todoDate").value || !el("todoEnd").value || el("todoEnd").value<=el("todoDate").value)) { alert("Scegli il giorno di inizio e uno di fine più avanti."); return; }
@@ -3556,7 +3646,7 @@ function renderTodos() {
   const finished=data.todos.filter(t=>t.done);
   const part=(title,list)=>list.length?`<h3 class="todoGroup">${title}</h3>${list.map(todoHTML).join("")}`:"";
   el("todoList").innerHTML=(part("Con una data",dated)
-    +(open.length?"":`<p class="small">Non c'è niente in sospeso. 🌿</p>`)+freeHTML(free))
+    +(open.length?"":`<p class="small">Non c'è niente in sospeso.</p>`)+freeHTML(free))
     +(finished.length?`<details><summary class="small">Completate (${finished.length})</summary>${finished.map(todoHTML).join("")}</details>`:"");
   renderEventList();
   const due=dated.filter(t=>t.date<=dateKey(new Date()));
@@ -3660,7 +3750,13 @@ const PLANTS=[
   en:{family:"Carrot family",facts:["The orange part we know is mainly the root, full of stored food.","It is usually biennial: it stores energy the first year and flowers the second.","Its tiny flowers form umbrella-shaped clusters."],wow:"Early cultivated carrots were mostly purple or yellow; orange ones became popular later."}},
  {latin:"Borago officinalis",
   it:{family:"Boraginacee",facts:["La Stellina è un fiore di fantasia del tuo orto. In natura un fiore a stella è la borragine.","La borragine ha cinque petali appuntiti, di solito blu.","Foglie e fusti sono coperti da una fitta peluria."],wow:"I suoi fiori possono sbocciare rosati e poi diventare blu. Alle api piacciono molto."},
-  en:{family:"Borage family",facts:["Little Star is a make-believe flower in your garden. In nature, borage has star-shaped flowers.","Borage has five pointed petals, usually blue.","Its leaves and stems are covered in bristly hairs."],wow:"Its flowers can open pinkish and then turn blue. Bees love them."}}
+  en:{family:"Borage family",facts:["Little Star is a make-believe flower in your garden. In nature, borage has star-shaped flowers.","Borage has five pointed petals, usually blue.","Its leaves and stems are covered in bristly hairs."],wow:"Its flowers can open pinkish and then turn blue. Bees love them."}},
+ {latin:"Hibiscus rosa-sinensis",
+  it:{family:"Malvacee",facts:["Ogni fiore dura spesso un solo giorno: si apre al mattino e a sera si richiude.","Il lungo stame al centro porta il polline in punta, pronto per api e colibrì.","Gli ibischi sono parenti della malva e del cotone."],wow:"L'ibisco è il fiore nazionale della Malesia, dove si chiama bunga raya."},
+  en:{family:"Mallow family",facts:["Each flower often lasts just one day: it opens in the morning and closes by evening.","The long column in the middle carries the pollen at its tip, ready for bees and hummingbirds.","Hibiscus is a relative of mallow and cotton."],wow:"Hibiscus is the national flower of Malaysia, where it is called bunga raya."}},
+ {latin:"Epipremnum aureum",
+  it:{family:"Aracee",facts:["È una liana tropicale: in natura si arrampica sugli alberi con le radici aeree.","Le foglie giovani sono piccole, ma quelle che si arrampicano possono diventare enormi.","È famosa come pianta da appartamento perché sopporta poca luce e qualche dimenticanza."],wow:"In inglese è detta anche «pianta del diavolo»: è davvero difficile da far morire."},
+  en:{family:"Arum family",facts:["It is a tropical vine: in the wild it climbs trees using aerial roots.","Young leaves are small, but climbing ones can grow enormous.","It is a famous houseplant because it copes with low light and the odd missed watering."],wow:"It is nicknamed “devil's ivy” because it is so hard to kill."}}
 ];
 const PLANT_LABELS={it:["La pianta che cresce con","Lo sapevi?"],en:["The plant growing with","Did you know?"],fr:["La plante qui grandit avec","Le savais-tu ?"],
   es:["La planta que crece con","¿Lo sabías?"],de:["Diese Pflanze wächst mit","Wusstest du das?"],zh:["陪这项活动一起长大：","你知道吗？"]};
@@ -4155,7 +4251,7 @@ function openDiaryAt(key) {
 }
 function openDiaryDays() {
   const list=diaryEntries();
-  if(!list.length) { alert("Il diario è ancora bianco: scrivi il primo ricordo 🌱"); return; }
+  if(!list.length) { alert("Il diario è ancora bianco: scrivi il primo ricordo"); return; }
   const d=parseDate(list[diaryIndex??list.length-1].key);
   diaryMonth=new Date(d.getFullYear(),d.getMonth(),1);
   renderDiaryDays(); el("diaryDaysDialog").showModal(); playSound("tap");
@@ -4762,9 +4858,9 @@ function timeBeside(key,ref,targetRef,side) {
 let dayPick=-1;
 function dayBlocks(key) {
   const tasks=shownTasks(key).filter(x=>x.status!=="skipped"), extras=activeExtras(key).filter(x=>!secret(x));
-  const all=dayItems(key), shared=sharedOn(key,all), visible=new Set(tasks.map(t=>"a:"+t.id).concat(extras.map(x=>"e:"+x.id)));
+  const all=dayItems(key), shared=sharedOn(key,all), visible=new Set(tasks.map(t=>"a:"+t.id).concat(extras.map(x=>"e:"+x.id)).concat(showRest(key)?["r:"+key]:[]));
   return all.filter(i=>i.ref[0]==="f" ? !fixedSkipped(key,i.ref.slice(2)) : visible.has(i.ref)).map(i=>{
-    const type=i.ref[0]==="f"?"loadFixed":i.ref[0]==="a"?"loadActs":"loadExtra";
+    const type=i.ref[0]==="f"?"loadFixed":i.ref[0]==="a"||i.ref[0]==="r"?"loadActs":"loadExtra";
     const min=shared.noTime.has(i.ref)?0:i.min, way=shared.noTravel.has(i.ref)?0:i.travel;
     const hard=activityById(i.activityId)?.intensity==="high";
     return {name:i.name,type,min,way,total:min+way,start:i.start,hard};
@@ -4780,17 +4876,17 @@ function sleepLeftText() {
   const wake=r?toMin(r.wake):7*60, bed=r?toMin(r.sleep):22*60+30;
   let left=bed-now;
   if(bed<=wake) left=now<=bed?bed-now:bed+1440-now;   // si va a dormire dopo mezzanotte
-  else if(now<wake) return "È ancora notte: riposa pure 🌙";
-  if(left<=0) return "È ora di riposare 🌙";
+  else if(now<wake) return "È ancora notte: riposa pure";
+  if(left<=0) return "È ora di riposare";
   const r5=Math.round(left/5)*5;
-  if(r5<=0) return "Manca pochissimo a quando vai a dormire 🌙";
-  return "Mancano circa "+hours(r5)+" prima di andare a dormire 🌙";
+  if(r5<=0) return "Manca pochissimo a quando vai a dormire";
+  return "Mancano circa "+hours(r5)+" prima di andare a dormire";
 }
 const sleepLeftHTML=()=>`<p class="small sleepLeft" id="sleepLeft">${sleepLeftText()}</p>`;
 setInterval(()=>{ const n=document.getElementById("sleepLeft"); if(n) n.textContent=sleepLeftText(); },30000);
 function renderDayChart() {
   const key=dateKey(new Date()), blocks=dayBlocks(key), box=el("dayChart");
-  if(!blocks.length) { box.innerHTML=`<p class="small">Oggi il grafico è tutto libero. 🌿</p>`+sleepLeftHTML(); return; }
+  if(!blocks.length) { box.innerHTML=`<p class="small">Oggi il grafico è tutto libero.</p>`+sleepLeftHTML(); return; }
   const avail=Math.max(60,availableOn(key)), parts=[];
   blocks.forEach((b,n)=>{
     if(b.min>0) parts.push({n,min:b.min,color:shade(BLOCK_COLORS[b.type],n%2?.9:1.07)});
@@ -5303,7 +5399,7 @@ Non entrerà più nel programma. La storia resta salvata e puoi ripristinarla qu
 Solo dal programma: la pianta resta in giardino|Only from the plan: the plant stays in the garden
 Del tutto: via anche da giardino, valutazioni e Raccolto|Completely: also off the garden, ratings and Harvest
 Pagina del diario|Diary page
-Il diario è ancora bianco: scrivi il primo ricordo 🌱|Your diary is still blank: write your first memory 🌱
+Il diario è ancora bianco: scrivi il primo ricordo|Your diary is still blank: write your first memory
 Il giorno § dicevi:|On § you said:
 Rileggi quella pagina|Read that page again
 Scrivi qualcosa, oppure elimina il ricordo con la ×.|Write something, or delete the memory with the ×.
@@ -5574,10 +5670,10 @@ Benessere personale|Personal wellbeing
 Benessere sociale|Social wellbeing
 Impegni pratici|Errands
 Non riesco a salvare i dati in questo browser.|I can't save data in this browser.
-Questo giorno non è ancora arrivato 🌱|This day hasn't arrived yet 🌱
+Questo giorno non è ancora arrivato|This day hasn't arrived yet
 🌿 Programma aggiornato. Non ho trovato posto per: ¤. Prova a ridurre durata o frequenza.|🌿 Schedule updated. I couldn't fit: ¤. Try a shorter duration or lower frequency.
 🌿 Il tuo programma è aggiornato, senza sovrapposizioni con i tuoi impegni.|🌿 Your schedule is up to date, with no clashes with your commitments.
-Prima aggiungi qualche attività nella sezione Attività 🌱|First add some activities in the Activities section 🌱
+Prima aggiungi qualche attività nella sezione Attività|First add some activities in the Activities section
 Non ho trovato uno spazio libero nei prossimi giorni.|I couldn't find a free slot in the next few days.
 🌱 Ho spostato "¤" a § alle ¤.|🌱 I moved "¤" to § at ¤.
 viaggio ¤|travel ¤
@@ -5593,16 +5689,16 @@ Ti ha accompagnato in: ¤|Kept you company during: ¤
 1 fagiolino raccolto|1 bean harvested
 ¤ fagiolini raccolti|¤ beans harvested
 ¤ extra|¤ extra
-Nessuna attività programmata. Puoi generare la tua settimana dal Planner ✨|Nothing scheduled. You can create your week from the Planner ✨
+Nessuna attività programmata. Puoi generare la tua settimana dal Planner|Nothing scheduled. You can create your week from the Planner
 ¤, ¤ fagiolini, ¤ attività extra|¤, ¤ beans, ¤ extra activities
 ¤ attività extra|¤ extra activities
 Cose da fare|To-dos
-Questo giorno è ancora un piccolo spazio vuoto. 🌿|This day is still a little empty space. 🌿
+Questo giorno è ancora un piccolo spazio vuoto.|This day is still a little empty space.
 Da ricordare|To remember
 ＋ Attività extra del giorno|＋ Extra activity
 Cioè: §|That is: §
 Creaturina ¤|Little creature ¤
-Scrivi il nome dell'attività 🌱|Write the activity's name 🌱
+Scrivi il nome dell'attività|Write the activity's name
 Vuoi eliminare questa attività? I fagiolini già raccolti restano.|Delete this activity? The beans you've harvested stay.
 Crema|Cream
 Salvia|Sage
@@ -5641,8 +5737,8 @@ Elimina|Delete
 Grafico|Chart
 La sua pianta|Its plant
 Nessun impegno obbligatorio inserito.|No fixed commitments yet.
-Non hai attività in corso. 🌱|You have no current activities. 🌱
-Non hai ancora piantato nessuna attività. 🌱|You haven't planted any activity yet. 🌱
+Non hai attività in corso.|You have no current activities.
+Non hai ancora piantato nessuna attività.|You haven't planted any activity yet.
 1 orario|1 time
 ¤ orari|¤ times
 Senza categoria|No category
@@ -5673,7 +5769,7 @@ Giornata equilibrata|Balanced day
 Giornata di relax|Relaxing day
 Troviamo il tempo per ¤|Let's make time for ¤
 Forse potresti riposare un attimo e rimandare i tuoi impegni!|Maybe you could rest a moment and postpone a few things!
-Ricordati di prenderti cura di te 💚|Remember to take care of yourself 💚
+Ricordati di prenderti cura di te|Remember to take care of yourself
 Rimanda qualcosa|Postpone something
 Oggi sei in pieno relax! Hai voglia di fare qualcosa?|Today is totally relaxed! Fancy doing something?
 Anticipa un'attività|Do something early
@@ -5686,12 +5782,12 @@ Rimanda|Postpone
 Prevista §|Planned for §
 Non c'è nessuna attività da anticipare (quelle di tutti i giorni non si anticipano).|There's nothing to do early (daily activities can't be moved forward).
 Non c'è nessuna attività da rimandare (quelle di tutti i giorni non si anticipano).|There's nothing to postpone.
-Oggi non c'è più un orario libero abbastanza lungo. Meglio riposare 💤|There's no free slot long enough left today. Better rest 💤
+Oggi non c'è più un orario libero abbastanza lungo. Meglio riposare|There's no free slot long enough left today. Better rest
 🌱 "¤" è ora in programma oggi alle ¤.|🌱 "¤" is now planned today at ¤.
 ¤: ¤ fagiolini, ¤ extra|¤: ¤ beans, ¤ extra
 Fagiolini|Beans
 Massimo in un giorno: ¤|Most in one day: ¤
-Il tuo raccolto apparirà qui quando inizierai a completare le attività 🌱|Your harvest will appear here once you start completing activities 🌱
+Il tuo raccolto apparirà qui quando inizierai a completare le attività|Your harvest will appear here once you start completing activities
 In questo mese non ci sono attività extra fatte.|No extra activities done this month.
 Il tuo mood mensile apparirà qui.|Your monthly mood will appear here.
 Da quando usi l'app|Since you started using the app
@@ -5736,7 +5832,7 @@ Un punto per ogni settimana (media da 0 a 100), dal ¤ al ¤.|One point per week
 Non riesco a leggere questa foto. Prova con un'immagine JPG o PNG.|I can't read this photo. Try a JPG or PNG image.
 Togli foto|Remove photo
 Anteprima|Preview
-Scrivi qualcosa o scegli una foto 🌱|Write something or choose a photo 🌱
+Scrivi qualcosa o scegli una foto|Write something or choose a photo
 Non riesco a salvare la foto. Il tuo testo è ancora qui.|I can't save the photo. Your text is still here.
 Vuoi eliminare questo ricordo?|Delete this memory?
 Foto del ricordo|Memory photo
@@ -5753,7 +5849,7 @@ Musica: no|Music: off
 Suoni: sì|Sounds: on
 Suoni: no|Sounds: off
 Eccomi! Da oggi sono con te.|Here I am! From today I'm with you.
-Scrivi prima il tuo pensiero 🌱|Write your thought first 🌱
+Scrivi prima il tuo pensiero|Write your thought first
 Ora premi Invia nella tua app di posta. Se non si è aperta, usa Copia il messaggio.|Now press Send in your email app. If it didn't open, use Copy the message.
 Messaggio copiato. Incollalo in una email a ¤|Message copied. Paste it into an email to ¤
 Tieni premuto sul testo selezionato per copiarlo.|Press and hold the selected text to copy it.
@@ -5928,7 +6024,7 @@ In pausa fino al §|Paused until §
 In pausa|Paused
 Impegno|Commitment
 Attività|Activities
-Non c'è ancora niente da sospendere 🌱|There's nothing to pause yet 🌱
+Non c'è ancora niente da sospendere|There's nothing to pause yet
 Scegli almeno una cosa da sospendere.|Choose at least one thing to pause.
 La pausa può iniziare da oggi in poi.|A break can start today or later.
 La data di fine deve venire dopo quella di inizio.|The end date must be after the start date.
@@ -5939,14 +6035,14 @@ Scegli con che cosa la fai nello stesso momento:|Choose what you do at the same 
 Non c'è nient'altro da unire in questo giorno.|There's nothing else to combine on this day.
 L'avviso nell'app arriva mentre l'app è aperta. Per riceverlo anche quando è chiusa, dopo il salvataggio usa “Nel calendario del telefono”.|The in-app reminder arrives while the app is open. To be reminded when it's closed too, after saving use “Add to phone calendar”.
 Per avere un avviso scegli prima una data.|To get a reminder, choose a date first.
-Scrivi che cosa devi fare 🌱|Write what you need to do 🌱
+Scrivi che cosa devi fare|Write what you need to do
 L'orario dell'avviso è già passato, quindi non suonerà. Salvo lo stesso?|The reminder time has passed, so it won't go off. Save anyway?
 Vuoi eliminare questa cosa da fare?|Delete this to-do?
 Avviso:|Reminder:
 Nel calendario del telefono|Add to phone calendar
 Con una data|With a date
 Quando vuoi|Whenever you like
-Non c'è niente in sospeso. 🌿|Nothing pending. 🌿
+Non c'è niente in sospeso.|Nothing pending.
 Completate (¤)|Completed (¤)
 ＋ Cosa da fare in questo giorno|＋ To-do on this day
 Promemoria: ¤|Reminder: ¤
@@ -6051,7 +6147,7 @@ In ogni fascia l'orario di fine deve essere dopo l'inizio.|In each slot the end 
 Ritmo salvato 🌙 Per ora il programma si ferma a mezzanotte. Ho ricalcolato da domani.|Rhythm saved 🌙 For now the schedule stops at midnight. I recalculated from tomorrow.
 Ritmo salvato 🌙 Ho ricalcolato il programma da domani.|Rhythm saved 🌙 I recalculated the schedule from tomorrow.
 Quanto è pieno il giorno|How full the day is
-Oggi il grafico è tutto libero. 🌿|Today's chart is completely free. 🌿
+Oggi il grafico è tutto libero.|Today's chart is completely free.
 · impegnativa|· demanding
 Impegni|Commitments
 Extra|Extra
@@ -6093,7 +6189,7 @@ Pensieri veloci e liste da spuntare.|Quick thoughts and checklists.
 ＋ Nuova nota|＋ New note
 Nota senza titolo|Untitled note
 Vedi tutta la lista|See the whole list
-Non ci sono ancora note. Scrivi la prima! ✍️|No notes yet. Write the first one! ✍️
+Non ci sono ancora note. Scrivi la prima!|No notes yet. Write the first one!
 Voce della lista|List item
 Titolo|Title
 ＋ Aggiungi una voce da spuntare|＋ Add a checklist item
@@ -6264,7 +6360,7 @@ Prova i coriandoli|Try the confetti
 Tanti auguri!|Happy birthday!
 Tanti auguri, ¤!|Happy birthday, ¤!
 Oggi è un giorno speciale: ti auguro un compleanno pieno di cose belle!|Today is a special day: I wish you a birthday full of lovely things!
-Grazie di essere qui, un passetto alla volta. 🎂|Thank you for being here, one little step at a time. 🎂
+Grazie di essere qui, un passetto alla volta.|Thank you for being here, one little step at a time.
 Dimmi le attività|Tell me the activities
 Per esempio: “yoga tre volte a settimana per mezz'ora, lettura ogni giorno venti minuti”.|For example: “yoga three times a week for half an hour, reading every day twenty minutes”.
 Parla|Speak
@@ -6286,7 +6382,7 @@ Oggi hai segnato più cose del tempo che hai a disposizione: magari rallenta un 
 L'arco intero è il tempo che hai a disposizione oggi; la parte colorata è quella già occupata.|The whole arc is the time you have available today; the coloured part is what's already taken.
 Ti mostro le cose essenziali e le proviamo insieme. Ci vuole un attimo.|I'll show you the essentials and we'll try them together. It only takes a moment.
 Aggiungiamo la prima attività|Let's add your first activity
-Tocca “Detta con la voce” oppure scrivi il nome di qualcosa che ti fa bene (per esempio Yoga), scegli quante volte e tocca SALVA. Io ti aspetto qui.|Tap “Dictate with your voice” or type the name of something that does you good (for example Yoga), choose how often and tap SAVE. I'll wait here.
+Tocca “Detta” oppure scrivi il nome di qualcosa che ti fa bene (per esempio Yoga), scegli quante volte e tocca SALVA. Io ti aspetto qui.|Tap “Dictate” or type the name of something good for you (for example Yoga), choose how often and tap SAVE. I'll wait here.
 Qui trovi le cose di oggi. Con Fatto raccogli un fagiolino; se un giorno non va, le sposto io nei giorni dopo.|Here you find today's things. With Done you collect a little bean; if a day goes badly, I move them to the following days.
 Provaci: tocca la faccina che somiglia alla tua giornata di oggi.|Give it a try: tap the face that looks like your day today.
 La spesa, un giretto, lo studio: le aggiungi qui, fuori dal programma. Le ritrovi in “Le tue attività”.|Shopping, a stroll, studying: add them here, outside the schedule. You'll find them in “Your activities”.
@@ -6359,10 +6455,10 @@ Mi ha consumato energia|It used up my energy
 Mi ha dato energia|It gave me energy
 Quanta?|How much?
 Pausa in programma|Pause planned
-Mancano circa ¤ prima di andare a dormire 🌙|About ¤ left before bedtime 🌙
-È ancora notte: riposa pure 🌙|It's still night: keep resting 🌙
-È ora di riposare 🌙|Time to rest 🌙
-Manca pochissimo a quando vai a dormire 🌙|Almost time for bed 🌙
+Mancano circa ¤ prima di andare a dormire|About ¤ left before bedtime
+È ancora notte: riposa pure|It's still night: keep resting
+È ora di riposare|Time to rest
+Manca pochissimo a quando vai a dormire|Almost time for bed
 Che attività vuoi fare?|What activity do you want to do?
 Con quale frequenza?|How often?
 Vuoi aggiungere delle info o la salviamo così?|Do you want to add some details, or shall we save it like this?
@@ -6379,6 +6475,15 @@ Per usare la voce devo avere il permesso di usare il microfono: intanto puoi scr
 Non ho sentito bene: riprova, oppure scrivi.|I didn't hear well: try again, or type.
 Ho aggiunto “¤”: la trovi in Attività.|I added “¤”: you'll find it in Activities.
 Ho preparato la scheda: controlla, aggiungi quello che vuoi e tocca SALVA.|I've prepared the form: check it, add whatever you like and tap SAVE.
+DIbisco|Hibiscus
+Pothos|Pothos
+Scongela|Thaw
+congelata|frozen
+è tutta raggrinzita|it's all shriveled up
+Riposo|Rest
+Oggi ti meriti almeno un'ora di riposo.|Today you deserve at least an hour of rest.
+Energia ricevuta|Energy received
+Detta|Dictate
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

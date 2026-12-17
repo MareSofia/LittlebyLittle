@@ -1451,3 +1451,8 @@ body.rainbow .header{border-bottom:5px solid transparent;border-image:linear-gra
 body.rainbow .card{box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 20px rgba(150,100,200,.18)}
 @keyframes rainbowShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 @media (prefers-reduced-motion:reduce){body.rainbow{animation:none}}
+
+.ice{filter:drop-shadow(0 2px 4px rgba(90,160,200,.35))}
+
+.restCard{cursor:pointer;background:linear-gradient(135deg,#f3effa,#fbf3f6);border-color:#d8cdea}
+.restCard .activityName{color:#6a5a92}

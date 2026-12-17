@@ -69,7 +69,7 @@ Elle ne sera plus programmée. Son historique est conservé et tu peux la restau
 Seulement du programme : la plante reste au jardin
 Complètement : aussi hors du jardin, des évaluations et de la Récolte
 Page du journal
-Le journal est encore blanc : écris ton premier souvenir 🌱
+Le journal est encore blanc : écris ton premier souvenir
 Le §, tu disais :
 Relire cette page
 Écris quelque chose, ou supprime le souvenir avec le ×.
@@ -340,10 +340,10 @@ Bien-être personnel
 Bien-être social
 Choses pratiques
 Je n'arrive pas à enregistrer les données dans ce navigateur.
-Ce jour n'est pas encore arrivé 🌱
+Ce jour n'est pas encore arrivé
 🌿 Programme mis à jour. Je n'ai pas pu placer : ¤. Essaie une durée plus courte ou une fréquence plus faible.
 🌿 Programme à jour, sans chevauchement avec tes obligations.
-Ajoute d'abord des activités dans la section Activités 🌱
+Ajoute d'abord des activités dans la section Activités
 Je n'ai pas trouvé de créneau libre dans les prochains jours.
 🌱 J'ai déplacé « ¤ » au § à ¤.
 trajet ¤
@@ -359,16 +359,16 @@ T'ont tenu compagnie pendant : ¤
 1 haricot récolté
 ¤ haricots récoltés
 ¤ en plus
-Aucune activité prévue. Tu peux créer ta semaine depuis le Planning ✨
+Aucune activité prévue. Tu peux créer ta semaine depuis le Planning
 ¤, ¤ haricots, ¤ activités en plus
 ¤ activités en plus
 Choses à faire
-Ce jour est encore un petit espace vide. 🌿
+Ce jour est encore un petit espace vide.
 À retenir
 ＋ Activité en plus
 C'est-à-dire : §
 Petite créature ¤
-Écris le nom de l'activité 🌱
+Écris le nom de l'activité
 Supprimer cette activité ? Les haricots récoltés restent.
 Crème
 Sauge
@@ -407,8 +407,8 @@ Supprimer
 Graphique
 Sa plante
 Aucune obligation ajoutée.
-Tu n'as pas d'activités en cours. 🌱
-Tu n'as encore planté aucune activité. 🌱
+Tu n'as pas d'activités en cours.
+Tu n'as encore planté aucune activité.
 1 fois
 ¤ fois
 Sans catégorie
@@ -439,7 +439,7 @@ Journée équilibrée
 Journée détente
 Trouvons du temps pour ¤
 Tu pourrais peut-être te reposer un moment et repousser quelques activités !
-N'oublie pas de prendre soin de toi 💚
+N'oublie pas de prendre soin de toi
 Repousser une activité
 Aujourd'hui, c'est détente totale ! Envie de faire quelque chose ?
 Avancer une activité
@@ -452,12 +452,12 @@ Repousser
 Prévue pour le §
 Il n'y a rien à avancer (les activités quotidiennes ne s'avancent pas).
 Il n'y a rien à repousser.
-Il ne reste plus de créneau assez long aujourd'hui. Mieux vaut se reposer 💤
+Il ne reste plus de créneau assez long aujourd'hui. Mieux vaut se reposer
 🌱 « ¤ » est maintenant prévue aujourd'hui à ¤.
 ¤ : ¤ haricots, ¤ en plus
 Haricots
 Maximum en un jour : ¤
-Ta récolte apparaîtra ici quand tu commenceras à terminer des activités 🌱
+Ta récolte apparaîtra ici quand tu commenceras à terminer des activités
 Aucune activité en plus faite ce mois-ci.
 L'humeur de ton mois apparaîtra ici.
 Depuis que tu utilises l'appli
@@ -502,7 +502,7 @@ Un point par semaine (moyenne de 0 à 100), du ¤ au ¤.
 Je n'arrive pas à lire cette photo. Essaie une image JPG ou PNG.
 Retirer la photo
 Aperçu
-Écris quelque chose ou choisis une photo 🌱
+Écris quelque chose ou choisis une photo
 Je n'arrive pas à enregistrer la photo. Ton texte est toujours là.
 Supprimer ce souvenir ?
 Photo du souvenir
@@ -519,7 +519,7 @@ Musique : non
 Sons : oui
 Sons : non
 Me voilà ! Désormais je suis avec toi.
-Écris d'abord ta pensée 🌱
+Écris d'abord ta pensée
 Appuie maintenant sur Envoyer dans ton appli mail. Si elle ne s'est pas ouverte, utilise « Copier le message ».
 Message copié. Colle-le dans un e-mail à ¤
 Maintiens le texte sélectionné appuyé pour le copier.
@@ -694,7 +694,7 @@ En pause jusqu'au §
 En pause
 Obligation
 Activités
-Il n'y a encore rien à suspendre 🌱
+Il n'y a encore rien à suspendre
 Choisis au moins une chose à suspendre.
 La pause peut commencer aujourd'hui ou plus tard.
 La date de fin doit être après le début.
@@ -705,14 +705,14 @@ Choisis ce que tu fais en même temps :
 Il n'y a rien d'autre à combiner ce jour-là.
 Le rappel dans l'appli arrive tant qu'elle est ouverte. Pour être prévenu aussi quand elle est fermée, utilise après l'enregistrement « Ajouter au calendrier du téléphone ».
 Pour avoir un rappel, choisis d'abord une date.
-Écris ce que tu dois faire 🌱
+Écris ce que tu dois faire
 L'heure du rappel est déjà passée : il ne se déclenchera pas. Enregistrer quand même ?
 Supprimer cette chose à faire ?
 Rappel :
 Ajouter au calendrier du téléphone
 Avec une date
 Quand tu veux
-Rien en attente. 🌿
+Rien en attente.
 Terminées (¤)
 ＋ Chose à faire ce jour-là
 Rappel : ¤
@@ -817,7 +817,7 @@ Dans chaque plage, la fin doit être après le début.
 Rythme enregistré 🌙 Pour l'instant le programme s'arrête à minuit. J'ai recalculé à partir de demain.
 Rythme enregistré 🌙 J'ai recalculé le programme à partir de demain.
 À quel point la journée est remplie
-Le graphique d'aujourd'hui est tout libre. 🌿
+Le graphique d'aujourd'hui est tout libre.
 · exigeante
 Obligations
 En plus
@@ -859,7 +859,7 @@ Pensées rapides et listes à cocher.
 ＋ Nouvelle note
 Note sans titre
 Voir toute la liste
-Pas encore de notes. Écris la première ! ✍️
+Pas encore de notes. Écris la première !
 Élément de la liste
 Titre
 ＋ Ajouter un élément à cocher
@@ -1030,7 +1030,7 @@ Essaie les confettis
 Joyeux anniversaire !
 Joyeux anniversaire, ¤ !
 Aujourd'hui est un jour spécial : je te souhaite un anniversaire plein de belles choses !
-Merci d'être là, un petit pas à la fois. 🎂
+Merci d'être là, un petit pas à la fois.
 Dis-moi les activités
 Par exemple : « yoga trois fois par semaine pendant une demi-heure, lecture tous les jours vingt minutes ».
 Parle
@@ -1052,7 +1052,7 @@ Aujourd'hui tu as noté plus de choses que de temps disponible : ralentis peut-�
 L'arc entier est le temps dont tu disposes aujourd'hui ; la partie colorée est déjà occupée.
 Je te montre l'essentiel et on l'essaie ensemble. Ça ne prend qu'un instant.
 Ajoutons ta première activité
-Touche « Dicter à voix haute » ou écris le nom de quelque chose qui te fait du bien (par exemple Yoga), choisis la fréquence et touche ENREGISTRER. Je t'attends ici.
+Touche « Dicter » ou écris le nom de quelque chose qui te fait du bien (par exemple Yoga), choisis combien de fois et touche ENREGISTRER. Je t'attends ici.
 Ici tu trouves les choses d'aujourd'hui. Avec Fait, tu récoltes un petit haricot ; si une journée ne va pas, je les déplace aux jours suivants.
 Essaie : touche la petite bouille qui ressemble à ta journée d'aujourd'hui.
 Les courses, une balade, l'étude : tu les ajoutes ici, hors programme. Tu les retrouves dans « Tes activités ».
@@ -1125,10 +1125,10 @@ Elle m'a pris de l'énergie
 Elle m'a donné de l'énergie
 Combien ?
 Pause prévue
-Il reste environ ¤ avant d'aller dormir 🌙
-Il fait encore nuit : repose-toi 🌙
-C'est l'heure de se reposer 🌙
-Bientôt l'heure d'aller dormir 🌙
+Il reste environ ¤ avant d'aller dormir
+Il fait encore nuit : repose-toi
+C'est l'heure de se reposer
+Bientôt l'heure d'aller dormir
 Quelle activité veux-tu faire ?
 À quelle fréquence ?
 Tu veux ajouter des infos ou on l'enregistre comme ça ?
@@ -1145,6 +1145,15 @@ Pour utiliser la voix, j'ai besoin de l'autorisation du micro : en attendant, tu
 Je n'ai pas bien entendu : réessaie, ou écris.
 J'ai ajouté « ¤ » : tu la trouves dans Activités.
 J'ai préparé la fiche : vérifie, ajoute ce que tu veux et touche ENREGISTRER.
+Hibiscus
+Pothos
+Dégeler
+congelée
+elle est toute ratatinée
+Repos
+Aujourd'hui tu mérites au moins une heure de repos.
+Énergie reçue
+Dicter
 `,
 es:`
 Volver
@@ -1215,7 +1224,7 @@ Ya no se programará. Su historial se guarda y puedes restaurarla cuando quieras
 Solo del programa: la planta se queda en el jardín
 Del todo: fuera también del jardín, las valoraciones y la Cosecha
 Página del diario
-El diario aún está en blanco: escribe tu primer recuerdo 🌱
+El diario aún está en blanco: escribe tu primer recuerdo
 El § decías:
 Releer esa página
 Escribe algo, o elimina el recuerdo con la ×.
@@ -1486,10 +1495,10 @@ Bienestar personal
 Bienestar social
 Gestiones prácticas
 No consigo guardar los datos en este navegador.
-Este día aún no ha llegado 🌱
+Este día aún no ha llegado
 🌿 Programa actualizado. No he podido colocar: ¤. Prueba con menos duración o frecuencia.
 🌿 Programa actualizado, sin choques con tus compromisos.
-Añade primero actividades en la sección Actividades 🌱
+Añade primero actividades en la sección Actividades
 No he encontrado un hueco libre en los próximos días.
 🌱 He movido "¤" al § a las ¤.
 trayecto ¤
@@ -1505,16 +1514,16 @@ Te acompañaron en: ¤
 1 judía cosechada
 ¤ judías cosechadas
 ¤ extra
-No hay actividades programadas. Puedes crear tu semana desde el Planificador ✨
+No hay actividades programadas. Puedes crear tu semana desde el Planificador
 ¤, ¤ judías, ¤ actividades extra
 ¤ actividades extra
 Cosas por hacer
-Este día aún es un pequeño espacio vacío. 🌿
+Este día aún es un pequeño espacio vacío.
 Para recordar
 ＋ Actividad extra
 Es decir: §
 Criaturita ¤
-Escribe el nombre de la actividad 🌱
+Escribe el nombre de la actividad
 ¿Eliminar esta actividad? Las judías cosechadas se quedan.
 Crema
 Salvia
@@ -1553,8 +1562,8 @@ Eliminar
 Gráfico
 Su planta
 No has añadido compromisos.
-No tienes actividades en curso. 🌱
-Aún no has plantado ninguna actividad. 🌱
+No tienes actividades en curso.
+Aún no has plantado ninguna actividad.
 1 vez
 ¤ veces
 Sin categoría
@@ -1585,7 +1594,7 @@ Día equilibrado
 Día de relax
 Busquemos tiempo para ¤
 ¡Quizá podrías descansar un momento y posponer algunas actividades!
-Acuérdate de cuidarte 💚
+Acuérdate de cuidarte
 Posponer actividad
 ¡Hoy es un día de puro relax! ¿Te apetece hacer algo?
 Adelantar actividad
@@ -1598,12 +1607,12 @@ Posponer
 Prevista para el §
 No hay actividades que adelantar (las diarias no se adelantan).
 No hay actividades que posponer.
-Hoy ya no queda un hueco suficientemente largo. Mejor descansar 💤
+Hoy ya no queda un hueco suficientemente largo. Mejor descansar
 🌱 "¤" ahora está programada hoy a las ¤.
 ¤: ¤ judías, ¤ extra
 Judías
 Máximo en un día: ¤
-Tu cosecha aparecerá aquí cuando empieces a completar actividades 🌱
+Tu cosecha aparecerá aquí cuando empieces a completar actividades
 No hay actividades extra hechas este mes.
 Aquí aparecerá el ánimo de tu mes.
 Desde que usas la app
@@ -1648,7 +1657,7 @@ Un punto por semana (media de 0 a 100), del ¤ al ¤.
 No consigo leer esta foto. Prueba con una imagen JPG o PNG.
 Quitar foto
 Vista previa
-Escribe algo o elige una foto 🌱
+Escribe algo o elige una foto
 No consigo guardar la foto. Tu texto sigue aquí.
 ¿Eliminar este recuerdo?
 Foto del recuerdo
@@ -1665,7 +1674,7 @@ Música: no
 Sonidos: sí
 Sonidos: no
 ¡Aquí estoy! Desde hoy estoy contigo.
-Escribe primero tu opinión 🌱
+Escribe primero tu opinión
 Ahora pulsa Enviar en tu app de correo. Si no se ha abierto, usa "Copiar el mensaje".
 Mensaje copiado. Pégalo en un correo a ¤
 Mantén pulsado el texto seleccionado para copiarlo.
@@ -1840,7 +1849,7 @@ En pausa hasta el §
 En pausa
 Compromiso
 Actividades
-Aún no hay nada que suspender 🌱
+Aún no hay nada que suspender
 Elige al menos una cosa que suspender.
 La pausa puede empezar hoy o más adelante.
 La fecha final debe ser posterior a la inicial.
@@ -1851,14 +1860,14 @@ Elige qué haces al mismo tiempo:
 Ese día no hay nada más que combinar.
 El aviso en la app llega mientras está abierta. Para recibirlo también con la app cerrada, tras guardar usa "Añadir al calendario del móvil".
 Para tener un aviso, elige primero una fecha.
-Escribe lo que tienes que hacer 🌱
+Escribe lo que tienes que hacer
 La hora del aviso ya ha pasado, no sonará. ¿Guardar igualmente?
 ¿Eliminar esta tarea pendiente?
 Aviso:
 Añadir al calendario del móvil
 Con fecha
 Cuando quieras
-Nada pendiente. 🌿
+Nada pendiente.
 Completadas (¤)
 ＋ Tarea para este día
 Recordatorio: ¤
@@ -1963,7 +1972,7 @@ En cada franja, el final debe ser posterior al inicio.
 Ritmo guardado 🌙 Por ahora el programa termina a medianoche. He recalculado desde mañana.
 Ritmo guardado 🌙 He recalculado el programa desde mañana.
 Lo lleno que está el día
-El gráfico de hoy está totalmente libre. 🌿
+El gráfico de hoy está totalmente libre.
 · exigente
 Compromisos
 Extra
@@ -2005,7 +2014,7 @@ Ideas rápidas y listas para marcar.
 ＋ Nueva nota
 Nota sin título
 Ver toda la lista
-Aún no hay notas. ¡Escribe la primera! ✍️
+Aún no hay notas. ¡Escribe la primera!
 Elemento de la lista
 Título
 ＋ Añadir un elemento a la lista
@@ -2176,7 +2185,7 @@ Prueba los confeti
 ¡Feliz cumpleaños!
 ¡Feliz cumpleaños, ¤!
 Hoy es un día especial: ¡te deseo un cumpleaños lleno de cosas bonitas!
-Gracias por estar aquí, un pasito cada vez. 🎂
+Gracias por estar aquí, un pasito cada vez.
 Dime las actividades
 Por ejemplo: «yoga tres veces a la semana media hora, lectura cada día veinte minutos».
 Habla
@@ -2198,7 +2207,7 @@ Hoy has anotado más cosas que el tiempo que tienes: quizá baja un poco el ritm
 El arco entero es el tiempo que tienes hoy; la parte coloreada es la que ya está ocupada.
 Te muestro lo esencial y lo probamos juntos. Solo lleva un momento.
 Añadamos tu primera actividad
-Toca «Dictar con la voz» o escribe el nombre de algo que te hace bien (por ejemplo Yoga), elige cuántas veces y toca GUARDAR. Yo te espero aquí.
+Toca «Dictar» o escribe el nombre de algo que te hace bien (por ejemplo Yoga), elige cuántas veces y toca GUARDAR. Te espero aquí.
 Aquí encuentras las cosas de hoy. Con Hecho recoges una alubia; si un día no sale bien, las muevo yo a los días siguientes.
 Pruébalo: toca la carita que se parezca a tu día de hoy.
 La compra, un paseo, el estudio: las añades aquí, fuera del programa. Las encuentras en «Tus actividades».
@@ -2271,10 +2280,10 @@ Me ha gastado energía
 Me ha dado energía
 ¿Cuánta?
 Pausa programada
-Faltan unos ¤ para ir a dormir 🌙
-Aún es de noche: sigue descansando 🌙
-Es hora de descansar 🌙
-Falta muy poco para irte a dormir 🌙
+Faltan unos ¤ para ir a dormir
+Aún es de noche: sigue descansando
+Es hora de descansar
+Falta muy poco para irte a dormir
 ¿Qué actividad quieres hacer?
 ¿Con qué frecuencia?
 ¿Quieres añadir información o la guardamos así?
@@ -2291,6 +2300,15 @@ Para usar la voz necesito permiso para el micrófono: mientras tanto puedes escr
 No he oído bien: inténtalo de nuevo o escribe.
 He añadido «¤»: la encuentras en Actividades.
 He preparado la ficha: revísala, añade lo que quieras y toca GUARDAR.
+Hibisco
+Potos
+Descongelar
+congelada
+está toda arrugada
+Descanso
+Hoy te mereces al menos una hora de descanso.
+Energía recibida
+Dictar
 `,
 de:`
 Zurück
@@ -2361,7 +2379,7 @@ Sie wird nicht mehr eingeplant. Ihr Verlauf bleibt gespeichert, und du kannst si
 Nur aus dem Plan: Die Pflanze bleibt im Garten
 Vollständig: auch aus Garten, Bewertungen und Ernte
 Tagebuchseite
-Das Tagebuch ist noch leer: Schreib deine erste Erinnerung 🌱
+Das Tagebuch ist noch leer: Schreib deine erste Erinnerung
 Am § hast du gesagt:
 Diese Seite noch einmal lesen
 Schreib etwas oder lösche die Erinnerung mit dem ×.
@@ -2632,10 +2650,10 @@ Persönliches Wohlbefinden
 Soziales Wohlbefinden
 Erledigungen
 Ich kann in diesem Browser keine Daten speichern.
-Dieser Tag ist noch nicht da 🌱
+Dieser Tag ist noch nicht da
 🌿 Plan aktualisiert. Nicht untergebracht: ¤. Versuch es mit kürzerer Dauer oder seltener.
 🌿 Plan aktualisiert, ohne Überschneidung mit deinen Terminen.
-Füge zuerst Aktivitäten im Bereich Aktivitäten hinzu 🌱
+Füge zuerst Aktivitäten im Bereich Aktivitäten hinzu
 In den nächsten Tagen habe ich keine freie Zeit gefunden.
 🌱 Ich habe „¤“ auf § um ¤ verschoben.
 Weg ¤
@@ -2651,16 +2669,16 @@ Haben dich begleitet bei: ¤
 1 Bohne geerntet
 ¤ Bohnen geerntet
 ¤ extra
-Keine Aktivität geplant. Du kannst deine Woche im Planer erstellen ✨
+Keine Aktivität geplant. Du kannst deine Woche im Planer erstellen
 ¤, ¤ Bohnen, ¤ zusätzliche Aktivitäten
 ¤ zusätzliche Aktivitäten
 Aufgaben
-Dieser Tag ist noch ein kleiner leerer Raum. 🌿
+Dieser Tag ist noch ein kleiner leerer Raum.
 Zum Erinnern
 ＋ Zusatzaktivität
 Also: §
 Kleines Wesen ¤
-Gib den Namen der Aktivität ein 🌱
+Gib den Namen der Aktivität ein
 Diese Aktivität löschen? Die geernteten Bohnen bleiben.
 Creme
 Salbei
@@ -2699,8 +2717,8 @@ Löschen
 Diagramm
 Ihre Pflanze
 Noch keine festen Termine.
-Du hast keine laufenden Aktivitäten. 🌱
-Du hast noch keine Aktivität gepflanzt. 🌱
+Du hast keine laufenden Aktivitäten.
+Du hast noch keine Aktivität gepflanzt.
 1-mal
 ¤-mal
 Ohne Kategorie
@@ -2731,7 +2749,7 @@ Ausgewogener Tag
 Entspannter Tag
 Finden wir Zeit für ¤
 Vielleicht ruhst du dich kurz aus und verschiebst ein paar Dinge!
-Vergiss nicht, gut auf dich zu achten 💚
+Vergiss nicht, gut auf dich zu achten
 Aktivität verschieben
 Heute ist totale Entspannung angesagt! Lust, etwas zu tun?
 Aktivität vorziehen
@@ -2744,12 +2762,12 @@ Verschieben
 Geplant für §
 Es gibt nichts vorzuziehen (tägliche Aktivitäten lassen sich nicht vorziehen).
 Es gibt nichts zu verschieben.
-Heute ist keine ausreichend lange Zeit mehr frei. Ruh dich lieber aus 💤
+Heute ist keine ausreichend lange Zeit mehr frei. Ruh dich lieber aus
 🌱 „¤“ ist jetzt heute um ¤ geplant.
 ¤: ¤ Bohnen, ¤ extra
 Bohnen
 Höchstwert an einem Tag: ¤
-Deine Ernte erscheint hier, sobald du Aktivitäten abschließt 🌱
+Deine Ernte erscheint hier, sobald du Aktivitäten abschließt
 Diesen Monat noch keine Zusatzaktivität erledigt.
 Hier erscheint die Stimmung deines Monats.
 Seit du die App nutzt
@@ -2794,7 +2812,7 @@ Ein Punkt pro Woche (Durchschnitt von 0 bis 100), vom ¤ bis ¤.
 Ich kann dieses Foto nicht lesen. Versuch ein JPG- oder PNG-Bild.
 Foto entfernen
 Vorschau
-Schreib etwas oder wähle ein Foto 🌱
+Schreib etwas oder wähle ein Foto
 Ich kann das Foto nicht speichern. Dein Text ist noch da.
 Diese Erinnerung löschen?
 Erinnerungsfoto
@@ -2811,7 +2829,7 @@ Musik: aus
 Töne: an
 Töne: aus
 Da bin ich! Ab heute bin ich bei dir.
-Schreib zuerst deine Gedanken auf 🌱
+Schreib zuerst deine Gedanken auf
 Tippe jetzt in deiner Mail-App auf Senden. Falls sie sich nicht geöffnet hat, nutze „Nachricht kopieren“.
 Nachricht kopiert. Füge sie in eine E-Mail an ¤ ein
 Halte den markierten Text gedrückt, um ihn zu kopieren.
@@ -2986,7 +3004,7 @@ Pausiert bis §
 Pausiert
 Termin
 Aktivitäten
-Es gibt noch nichts zu pausieren 🌱
+Es gibt noch nichts zu pausieren
 Wähle mindestens eine Sache zum Pausieren.
 Die Pause kann heute oder später beginnen.
 Das Enddatum muss nach dem Beginn liegen.
@@ -2997,14 +3015,14 @@ Wähle, was du gleichzeitig machst:
 An diesem Tag gibt es nichts anderes zum Kombinieren.
 Die Erinnerung in der App kommt, solange sie geöffnet ist. Damit du auch bei geschlossener App erinnert wirst, nutze nach dem Speichern „Zum Handykalender hinzufügen“.
 Für eine Erinnerung wähle zuerst ein Datum.
-Schreib auf, was du tun musst 🌱
+Schreib auf, was du tun musst
 Die Erinnerungszeit ist schon vorbei, sie wird nicht ausgelöst. Trotzdem speichern?
 Diese Aufgabe löschen?
 Erinnerung:
 Zum Handykalender hinzufügen
 Mit Datum
 Wann du willst
-Nichts offen. 🌿
+Nichts offen.
 Erledigt (¤)
 ＋ Aufgabe an diesem Tag
 Erinnerung: ¤
@@ -3109,7 +3127,7 @@ In jedem Zeitfenster muss das Ende nach dem Beginn liegen.
 Rhythmus gespeichert 🌙 Vorerst endet der Plan um Mitternacht. Ab morgen neu berechnet.
 Rhythmus gespeichert 🌙 Ich habe den Plan ab morgen neu berechnet.
 Wie voll der Tag ist
-Das Diagramm ist heute ganz frei. 🌿
+Das Diagramm ist heute ganz frei.
 · anstrengend
 Termine
 Extra
@@ -3151,7 +3169,7 @@ Schnelle Gedanken und Checklisten.
 ＋ Neue Notiz
 Notiz ohne Titel
 Ganze Liste ansehen
-Noch keine Notizen. Schreib die erste! ✍️
+Noch keine Notizen. Schreib die erste!
 Listeneintrag
 Titel
 ＋ Eintrag zum Abhaken hinzufügen
@@ -3322,7 +3340,7 @@ Konfetti ausprobieren
 Alles Gute zum Geburtstag!
 Alles Gute zum Geburtstag, ¤!
 Heute ist ein besonderer Tag: Ich wünsche dir einen Geburtstag voller schöner Dinge!
-Danke, dass du da bist, einen kleinen Schritt nach dem anderen. 🎂
+Danke, dass du da bist, einen kleinen Schritt nach dem anderen.
 Sag mir die Aktivitäten
 Zum Beispiel: „Yoga dreimal pro Woche eine halbe Stunde, jeden Tag zwanzig Minuten lesen“.
 Sprich
@@ -3344,7 +3362,7 @@ Heute hast du mehr eingetragen, als du Zeit hast: Vielleicht nimmst du etwas Tem
 Der ganze Bogen ist die Zeit, die dir heute zur Verfügung steht; der farbige Teil ist bereits belegt.
 Ich zeige dir das Wichtigste und wir probieren es zusammen aus. Das dauert nur einen Moment.
 Fügen wir deine erste Aktivität hinzu
-Tippe auf „Per Sprache diktieren“ oder schreib den Namen von etwas, das dir guttut (zum Beispiel Yoga), wähle die Häufigkeit und tippe auf SPEICHERN. Ich warte hier.
+Tippe auf „Diktieren“ oder schreib den Namen von etwas, das dir guttut (zum Beispiel Yoga), wähle, wie oft, und tippe auf SPEICHERN. Ich warte hier.
 Hier findest du die Dinge von heute. Mit Erledigt erntest du eine Bohne; wenn ein Tag nicht klappt, verschiebe ich sie auf die folgenden Tage.
 Probier es aus: Tippe auf das Gesicht, das zu deinem Tag passt.
 Einkaufen, ein Spaziergang, Lernen: Du fügst sie hier hinzu, außerhalb des Plans. Du findest sie unter „Deine Aktivitäten“.
@@ -3417,10 +3435,10 @@ Es hat mir Energie gekostet
 Es hat mir Energie gegeben
 Wie viel?
 Pause geplant
-Noch etwa ¤ bis zum Schlafengehen 🌙
-Es ist noch Nacht: ruh dich ruhig aus 🌙
-Zeit auszuruhen 🌙
-Bald ist Schlafenszeit 🌙
+Noch etwa ¤ bis zum Schlafengehen
+Es ist noch Nacht: ruh dich ruhig aus
+Zeit auszuruhen
+Bald ist Schlafenszeit
 Welche Aktivität möchtest du machen?
 Wie oft?
 Möchtest du Infos hinzufügen oder speichern wir sie so?
@@ -3437,6 +3455,15 @@ Für die Stimme brauche ich die Erlaubnis für das Mikrofon: du kannst solange s
 Ich habe nicht gut gehört: versuch es noch einmal oder schreib.
 Ich habe „¤“ hinzugefügt: du findest sie unter Aktivitäten.
 Ich habe das Formular vorbereitet: prüf es, ergänze, was du magst, und tippe auf SPEICHERN.
+Hibiskus
+Efeutute
+Auftauen
+eingefroren
+sie ist ganz verschrumpelt
+Ruhe
+Heute hast du mindestens eine Stunde Ruhe verdient.
+Erhaltene Energie
+Diktieren
 `,
 zh:`
 返回
@@ -3507,7 +3534,7 @@ zh:`
 仅从计划中移除：植物留在花园
 彻底归档：同时从花园、评分和收获中移除
 日记页
-日记还是空白的：写下第一条回忆吧 🌱
+日记还是空白的：写下第一条回忆吧
 §那天你说：
 重读那一页
 请写点什么，或用 × 删除这条回忆。
@@ -3778,10 +3805,10 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 社交身心
 日常事务
 无法在此浏览器中保存数据。
-这一天还没到呢 🌱
+这一天还没到呢
 🌿 计划已更新。未能安排：¤。试试缩短时长或降低频率。
 🌿 计划已更新，与固定安排没有冲突。
-请先在“活动”页添加活动 🌱
+请先在“活动”页添加活动
 接下来几天没有找到空档。
 🌱 已把“¤”移到§ ¤。
 路上 ¤
@@ -3797,16 +3824,16 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 收获了1颗豆子
 收获了¤颗豆子
 ¤个额外
-没有安排活动。可以在“规划”里生成本周计划 ✨
+没有安排活动。可以在“规划”里生成本周计划
 ¤，¤颗豆子，¤个额外活动
 ¤个额外活动
 待办事项
-这一天还是一小块空白。🌿
+这一天还是一小块空白。
 值得记住
 ＋ 额外活动
 即：§
 小伙伴 ¤
-请输入活动名称 🌱
+请输入活动名称
 删除这个活动吗？已收获的豆子会保留。
 奶油色
 鼠尾草绿
@@ -3845,8 +3872,8 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 图表
 它的植物
 还没有固定安排。
-目前没有进行中的活动。🌱
-你还没有种下任何活动。🌱
+目前没有进行中的活动。
+你还没有种下任何活动。
 1次
 ¤次
 未分类
@@ -3877,7 +3904,7 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 放松的一天
 我们给¤找点时间吧
 也许可以休息一下，把几件事往后挪！
-记得照顾好自己 💚
+记得照顾好自己
 推迟活动
 今天超级清闲！想做点什么吗？
 提前做活动
@@ -3890,12 +3917,12 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 原定§
 没有可以提前的活动（每日活动不能提前）。
 没有可以推迟的活动。
-今天没有足够长的空档了，还是休息吧 💤
+今天没有足够长的空档了，还是休息吧
 🌱 “¤”已安排在今天¤。
 ¤：¤颗豆子，¤个额外
 豆子
 单日最多：¤
-开始完成活动后，这里会出现你的收获 🌱
+开始完成活动后，这里会出现你的收获
 本月还没有完成额外活动。
 这里会显示你本月的心情。
 自你使用应用以来
@@ -3940,7 +3967,7 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 无法读取这张照片，请试试 JPG 或 PNG 图片。
 移除照片
 预览
-写点什么或选一张照片 🌱
+写点什么或选一张照片
 照片保存失败，你的文字还在。
 删除这条回忆吗？
 回忆照片
@@ -3957,7 +3984,7 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 音效：开
 音效：关
 我来啦！从今天起陪着你。
-请先写下你的想法 🌱
+请先写下你的想法
 现在在邮件应用中点“发送”。如果没有打开，请用“复制内容”。
 内容已复制，请粘贴到发给¤的邮件中
 长按选中的文字即可复制。
@@ -4132,7 +4159,7 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 已暂停
 固定安排
 活动
-还没有可以暂停的内容 🌱
+还没有可以暂停的内容
 请至少选择一项要暂停的内容。
 暂停只能从今天或以后开始。
 结束日期必须晚于开始日期。
@@ -4143,14 +4170,14 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 这一天没有其他可以合并的项目。
 应用内提醒仅在应用打开时出现。若希望关闭时也能提醒，保存后请点“添加到手机日历”。
 要设置提醒，请先选择日期。
-写下要做的事 🌱
+写下要做的事
 提醒时间已过，不会再提醒。仍要保存吗？
 删除这条待办吗？
 提醒：
 添加到手机日历
 有日期
 随时都行
-没有待办事项。🌿
+没有待办事项。
 已完成（¤）
 ＋ 添加当天待办
 提醒：¤
@@ -4255,7 +4282,7 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 作息已保存 🌙 目前日程最晚到午夜。已从明天起重新计算。
 作息已保存 🌙 已从明天起重新计算日程。
 今天有多满
-今天的图表完全空闲。🌿
+今天的图表完全空闲。
 · 较费力
 固定安排
 额外
@@ -4297,7 +4324,7 @@ Little by Little 会根据固定安排和时长，把活动分配到一周里。
 ＋ 新建笔记
 无标题笔记
 查看完整清单
-还没有笔记，写下第一条吧！✍️
+还没有笔记，写下第一条吧！
 清单项目
 标题
 ＋ 添加清单项目
@@ -4468,7 +4495,7 @@ Little by little 是怎么诞生的？
 生日快乐！
 ¤，生日快乐！
 今天是特别的一天：祝你的生日充满美好的事！
-谢谢你在这里，一小步一小步来。🎂
+谢谢你在这里，一小步一小步来。
 告诉我这些活动
 例如：“每周三次瑜伽，每次半小时，每天阅读二十分钟”。
 说话
@@ -4490,7 +4517,7 @@ Little by little 是怎么诞生的？
 整个弧形是你今天可用的时间；彩色部分是已被占用的。
 我来给你看看最重要的功能，我们一起试一试。只需要一会儿。
 一起添加你的第一个活动
-点“用语音输入”，或写下一件对你有益的事（比如瑜伽），选择频率，然后点“保存”。我在这里等你。
+点按“语音输入”，或者写下对你有益的事（比如瑜伽），选择次数，然后点“保存”。我在这里等你。
 这里是今天要做的事。点“完成”就能收获一颗小豆子；如果哪天不顺利，我会把它们挪到之后的日子。
 试试看：点一下和你今天最像的表情。
 买东西、散散步、学习：在这里添加，不在计划之内。你可以在“你的活动”里找到它们。
@@ -4563,10 +4590,10 @@ Little by little 是怎么诞生的？
 它给了我能量
 多少？
 已安排暂停
-大约还有 ¤ 就要去睡觉了 🌙
-现在还是夜里，继续休息吧 🌙
-该休息啦 🌙
-马上就要睡觉啦 🌙
+大约还有 ¤ 就要去睡觉了
+现在还是夜里，继续休息吧
+该休息啦
+马上就要睡觉啦
 你想做什么活动？
 多久做一次？
 要补充一些信息，还是就这样保存？
@@ -4583,6 +4610,15 @@ Little by little 是怎么诞生的？
 我没听清，请再试一次，或者直接打字。
 我添加了“¤”，可以在“活动”里找到。
 我准备好了表单：检查一下，想补充什么就补充，然后点“保存”。
+扶桑
+绿萝
+解冻
+被冻住了
+它整个皱缩了
+休息
+今天你至少值得休息一个小时。
+获得的能量
+语音输入
 `,
 };
-window.LANG_PLANTS={"fr":[{"family":"Astéracées","facts":["Ce qui ressemble à une seule fleur est un capitule : plein de petites fleurs serrées.","Les « pétales » blancs sont des fleurs en languette ; le cœur jaune est fait de minuscules fleurs en tube.","La pâquerette s'ouvre à la lumière et tend à se refermer le soir."],"wow":"Son nom anglais, daisy, vient d'une ancienne expression signifiant « œil du jour »."},{"family":"Liliacées","facts":["Les tulipes naissent d'un bulbe, une réserve d'énergie cachée sous terre.","Beaucoup d'espèces sauvages viennent d'Asie centrale ; elles étaient très aimées dans l'Empire ottoman.","Même coupées, leurs tiges continuent de s'allonger."],"wow":"Dans la Hollande du XVIIe siècle, certains bulbes rares ont atteint des prix énormes : c'est la célèbre « tulipomanie »."},{"family":"Astéracées","facts":["Jeune, il suit le soleil d'est en ouest, puis la nuit se retourne vers l'est.","Adulte, il cesse de le suivre et reste en général tourné vers l'est.","Chaque graine naît d'une des nombreuses petites fleurs au centre du capitule."],"wow":"Les graines sont disposées en spirales, souvent selon des nombres liés à la suite de Fibonacci."},{"family":"Lamiacées","facts":["Elle est parente de la menthe, du basilic, de la sauge et du romarin.","Son parfum vient d'huiles aromatiques, produites surtout par de minuscules glandes sur les fleurs et les feuilles.","Elle aime le soleil et les sols qui ne retiennent pas trop d'eau."],"wow":"Ses fleurs sont très visitées par les abeilles et d'autres pollinisateurs."},{"family":"Rosacées","facts":["Pour la botanique, les « épines » du rosier sont des aiguillons : des pointes issues de l'extérieur de la tige.","Les roses sauvages n'ont souvent que cinq pétales.","Le cynorhodon, la « baie » rouge du rosier, renferme ses vrais fruits."],"wow":"Les pommes, les poires, les fraises et les cerises sont de la même famille que les roses."},{"family":"Campanulacées","facts":["Le nom Campanula signifie « petite cloche ».","Il en existe des centaines d'espèces, des petites plantes de rocaille aux grandes fleurs des prés.","La forme de la fleur accueille les abeilles et d'autres petits pollinisateurs."],"wow":"La raiponce (Campanula rapunculus) rappelle le nom de l'héroïne du conte Raiponce."},{"family":"Cactacées","facts":["Leurs épines sont des feuilles transformées.","Chez beaucoup de cactus, c'est la tige verte qui fait la photosynthèse et garde l'eau.","Beaucoup ouvrent leurs pores la nuit, quand il fait plus frais, pour perdre moins d'eau."],"wow":"Presque tous les cactus sont originaires des Amériques."},{"family":"Rosacées","facts":["La partie rouge et sucrée est le réceptacle de la fleur, devenu charnu.","Les vrais fruits sont les petits points à la surface, appelés akènes.","Beaucoup de fraisiers font des stolons : de longues tiges qui créent de nouveaux plants."],"wow":"Ce qu'on appelle la fraise est, pour la botanique, un « faux fruit »."},{"family":"Rosacées","facts":["Cerisiers, amandiers et pêchers appartiennent au genre Prunus.","Beaucoup fleurissent avant d'avoir leurs feuilles : on voit très bien les fleurs.","Les cernes du tronc racontent la croissance d'un arbre, surtout là où les saisons sont bien marquées."],"wow":"Au Japon, admirer les cerisiers en fleur est une tradition appelée hanami."},{"family":"Astéracées","facts":["La « fleur » jaune est un capitule formé d'une foule de petites fleurs.","La boule duveteuse est l'ensemble des fruits, chacun avec une graine et un petit parachute.","On l'appelle aussi dent-de-lion, à cause du bord dentelé de ses feuilles."],"wow":"Chaque parachute crée au-dessus de lui un petit tourbillon d'air qui l'aide à rester en vol."},{"family":"Solanacées","facts":["Pour la botanique, la tomate est un fruit, plus précisément une baie.","Ses ancêtres sauvages viennent d'Amérique du Sud ; elle a longtemps été cultivée au Mexique.","Elle est parente de la pomme de terre, du poivron et de l'aubergine."],"wow":"Elle est arrivée en Europe au XVIe siècle. Son nom italien, « pomme d'or », évoque des fruits jaunes."},{"family":"Règne des champignons","facts":["Surprise : les champignons ne sont pas des plantes et ne font pas de photosynthèse.","Ce que l'on voit est le sporophore. Le reste vit caché en un réseau de filaments, le mycélium.","Beaucoup de champignons s'allient aux racines des plantes et échangent des nutriments."],"wow":"Par leur parenté, les champignons sont plus proches des animaux que des plantes."},{"family":"Apiacées","facts":["La partie orange que l'on connaît est surtout la racine, pleine de réserves.","Elle est en général bisannuelle : la première année elle stocke de l'énergie, la seconde elle fleurit.","Ses petites fleurs forment des ombrelles."],"wow":"Les premières carottes cultivées étaient surtout violettes ou jaunes ; les orange se sont imposées plus tard."},{"family":"Boraginacées","facts":["La Petite Étoile est une fleur imaginaire de ton jardin. Dans la nature, la bourrache a des fleurs en étoile.","La bourrache a cinq pétales pointus, généralement bleus.","Ses feuilles et ses tiges sont couvertes de poils rêches."],"wow":"Ses fleurs peuvent s'ouvrir rosées puis devenir bleues. Les abeilles les adorent."}],"es":[{"family":"Asteráceas","facts":["Lo que parece una sola flor es un capítulo: muchísimas florecitas muy juntas.","Los «pétalos» blancos son flores con forma de lengüeta; el centro amarillo son diminutas flores tubulares.","La margarita se abre con la luz y suele cerrarse al anochecer."],"wow":"Su nombre inglés, daisy, viene de una antigua expresión que significa «ojo del día»."},{"family":"Liliáceas","facts":["Los tulipanes nacen de un bulbo, una reserva de energía escondida bajo tierra.","Muchas especies silvestres vienen de Asia Central; en el Imperio otomano eran muy queridos.","Incluso cortados, sus tallos siguen alargándose."],"wow":"En la Holanda del siglo XVII algunos bulbos raros alcanzaron precios altísimos: la famosa «tulipomanía»."},{"family":"Asteráceas","facts":["De joven sigue al sol de este a oeste y por la noche vuelve a girarse hacia el este.","De adulto deja de seguirlo y normalmente se queda mirando al este.","Cada semilla nace de una de las muchas florecitas del centro del capítulo."],"wow":"Las semillas forman espirales, a menudo en números relacionados con la sucesión de Fibonacci."},{"family":"Lamiáceas","facts":["Es pariente de la menta, la albahaca, la salvia y el romero.","Su aroma viene de aceites aromáticos, producidos sobre todo por diminutas glándulas en flores y hojas.","Le encantan el sol y los suelos que no retienen demasiada agua."],"wow":"A las abejas y otros polinizadores les encanta visitar sus flores."},{"family":"Rosáceas","facts":["Para la botánica, las «espinas» de la rosa son aguijones: salientes de la parte externa del tallo.","Las rosas silvestres suelen tener solo cinco pétalos.","El escaramujo, la «baya» roja del rosal, guarda sus verdaderos frutos."],"wow":"Las manzanas, peras, fresas y cerezas son de la misma familia que las rosas."},{"family":"Campanuláceas","facts":["El nombre Campanula significa «campanita».","Hay cientos de especies, desde plantitas de roca hasta flores altas de los prados.","La forma de la flor acoge a abejas y otros pequeños polinizadores."],"wow":"El rapónchigo (Campanula rapunculus) recuerda el nombre del cuento de Rapunzel."},{"family":"Cactáceas","facts":["Sus espinas son hojas transformadas.","En muchos cactus es el tallo verde el que hace la fotosíntesis y guarda el agua.","Muchos abren sus poros de noche, cuando hace más fresco, para perder menos agua."],"wow":"Casi todos los cactus son originarios de América."},{"family":"Rosáceas","facts":["La parte roja y dulce es el receptáculo de la flor, que se ha vuelto carnoso.","Los verdaderos frutos son los puntitos de la superficie, llamados aquenios.","Muchas fresas echan estolones: tallos largos que crean nuevas plantitas."],"wow":"Lo que llamamos fresa es, para la botánica, un «falso fruto»."},{"family":"Rosáceas","facts":["Cerezos, almendros y melocotoneros pertenecen al género Prunus.","Muchos florecen antes de echar las hojas: las flores se ven muy bien.","En los anillos del tronco se lee el crecimiento del árbol, sobre todo donde las estaciones son muy marcadas."],"wow":"En Japón, contemplar los cerezos en flor es una tradición llamada hanami."},{"family":"Asteráceas","facts":["La «flor» amarilla es un capítulo formado por muchísimas florecitas.","La bola de pelusa es el conjunto de frutos, cada uno con una semilla y un pequeño paracaídas.","Se llama diente de león por el borde dentado de sus hojas."],"wow":"Cada paracaídas crea sobre sí un pequeño remolino de aire que lo ayuda a seguir volando."},{"family":"Solanáceas","facts":["Para la botánica, el tomate es un fruto, en concreto una baya.","Sus antepasados silvestres vienen de Sudamérica; se cultivó durante mucho tiempo en México.","Es pariente de la patata, el pimiento y la berenjena."],"wow":"Llegó a Europa en el siglo XVI. Su nombre italiano, «manzana de oro», hace pensar en frutos amarillos."},{"family":"Reino de los hongos","facts":["Sorpresa: los hongos no son plantas y no hacen la fotosíntesis.","Lo que vemos es el cuerpo fructífero. El resto vive escondido en una red de filamentos, el micelio.","Muchos hongos se alían con las raíces de las plantas e intercambian nutrientes."],"wow":"Por parentesco, los hongos están más cerca de los animales que de las plantas."},{"family":"Apiáceas","facts":["La parte naranja que conocemos es sobre todo la raíz, llena de reservas.","Suele ser bienal: el primer año acumula energía y el segundo florece.","Sus florecitas forman sombrillas."],"wow":"Las primeras zanahorias cultivadas eran sobre todo moradas o amarillas; las naranjas se impusieron más tarde."},{"family":"Boragináceas","facts":["La Estrellita es una flor imaginaria de tu huerto. En la naturaleza, la borraja tiene flores en forma de estrella.","La borraja tiene cinco pétalos puntiagudos, normalmente azules.","Sus hojas y tallos están cubiertos de pelitos ásperos."],"wow":"Sus flores pueden abrirse rosadas y volverse azules. A las abejas les encantan."}],"de":[{"family":"Korbblütler","facts":["Was wie eine einzige Blüte aussieht, ist ein Köpfchen: viele winzige Blüten dicht beieinander.","Die weißen „Blütenblätter“ sind Zungenblüten, die gelbe Mitte besteht aus winzigen Röhrenblüten.","Das Gänseblümchen öffnet sich bei Licht und schließt sich abends meist wieder."],"wow":"Sein englischer Name daisy stammt von einem alten Ausdruck für „Auge des Tages“."},{"family":"Liliengewächse","facts":["Tulpen wachsen aus einer Zwiebel, einem unter der Erde versteckten Energiespeicher.","Viele Wildarten stammen aus Zentralasien; im Osmanischen Reich waren Tulpen sehr beliebt.","Selbst abgeschnitten wachsen ihre Stängel noch weiter."],"wow":"Im Holland des 17. Jahrhunderts erzielten seltene Zwiebeln enorme Preise: die berühmte „Tulpenmanie“."},{"family":"Korbblütler","facts":["Jung folgt sie der Sonne von Osten nach Westen und dreht sich nachts zurück nach Osten.","Ausgewachsen folgt sie ihr nicht mehr und bleibt meist nach Osten gerichtet.","Jeder Kern entsteht aus einer der vielen kleinen Blüten in der Mitte des Köpfchens."],"wow":"Die Kerne sind in Spiralen angeordnet, oft in Zahlen aus der Fibonacci-Folge."},{"family":"Lippenblütler","facts":["Er ist verwandt mit Minze, Basilikum, Salbei und Rosmarin.","Sein Duft stammt von ätherischen Ölen, vor allem aus winzigen Drüsen an Blüten und Blättern.","Er liebt Sonne und Böden, die nicht zu viel Wasser halten."],"wow":"Seine Blüten werden gern von Bienen und anderen Bestäubern besucht."},{"family":"Rosengewächse","facts":["Botanisch sind die „Dornen“ der Rose Stacheln: Auswüchse der äußeren Schicht des Stängels.","Wildrosen haben oft nur fünf Blütenblätter.","Die Hagebutte, die rote „Beere“ der Rose, enthält ihre eigentlichen Früchte."],"wow":"Äpfel, Birnen, Erdbeeren und Kirschen gehören zur selben Familie wie Rosen."},{"family":"Glockenblumengewächse","facts":["Der Name Campanula bedeutet „kleine Glocke“.","Es gibt Hunderte Arten, von winzigen Felspflanzen bis zu hohen Wiesenblumen.","Die Blütenform lädt Bienen und andere kleine Bestäuber ein."],"wow":"Die Rapunzel-Glockenblume (Campanula rapunculus) erinnert an das Märchen Rapunzel."},{"family":"Kakteengewächse","facts":["Ihre Dornen sind umgewandelte Blätter.","Bei vielen Kakteen betreibt der grüne Stamm Photosynthese und speichert Wasser.","Viele öffnen ihre Poren nachts, wenn es kühler ist, um weniger Wasser zu verlieren."],"wow":"Fast alle Kakteen stammen aus Amerika."},{"family":"Rosengewächse","facts":["Der rote, süße Teil ist der fleischig gewordene Blütenboden.","Die echten Früchte sind die Pünktchen auf der Oberfläche, Nüsschen genannt.","Viele Erdbeeren bilden Ausläufer: lange Triebe, aus denen neue Pflänzchen wachsen."],"wow":"Was wir Erdbeere nennen, ist botanisch eine „Scheinfrucht“."},{"family":"Rosengewächse","facts":["Kirsch-, Mandel- und Pfirsichbäume gehören zur Gattung Prunus.","Viele blühen, bevor die Blätter kommen: So sieht man die Blüten besonders gut.","Jahresringe erzählen vom Wachstum eines Baumes, besonders wo sich die Jahreszeiten deutlich unterscheiden."],"wow":"In Japan ist das Bewundern der Kirschblüte eine Tradition namens Hanami."},{"family":"Korbblütler","facts":["Die gelbe „Blüte“ ist ein Köpfchen aus sehr vielen kleinen Blüten.","Die Pusteblume ist die Gesamtheit der Früchte, jede mit einem Samen und einem kleinen Fallschirm.","Seinen Namen hat er von den gezähnten Blatträndern."],"wow":"Jeder Fallschirm erzeugt über sich einen kleinen Luftwirbel, der ihm hilft, in der Luft zu bleiben."},{"family":"Nachtschattengewächse","facts":["Botanisch ist die Tomate eine Frucht, genauer eine Beere.","Ihre wilden Vorfahren stammen aus Südamerika; in Mexiko wird sie seit Langem angebaut.","Sie ist mit Kartoffel, Paprika und Aubergine verwandt."],"wow":"Im 16. Jahrhundert kam sie nach Europa. Ihr italienischer Name „Goldapfel“ lässt an gelbe Früchte denken."},{"family":"Reich der Pilze","facts":["Überraschung: Pilze sind keine Pflanzen und betreiben keine Photosynthese.","Was wir sehen, ist der Fruchtkörper. Der Rest lebt verborgen als Fadengeflecht, das Myzel.","Viele Pilze verbünden sich mit Pflanzenwurzeln und tauschen Nährstoffe aus."],"wow":"Verwandtschaftlich stehen Pilze den Tieren näher als den Pflanzen."},{"family":"Doldenblütler","facts":["Der orange Teil, den wir kennen, ist vor allem die Wurzel voller Vorräte.","Sie ist meist zweijährig: Im ersten Jahr sammelt sie Energie, im zweiten blüht sie.","Ihre kleinen Blüten bilden Dolden."],"wow":"Die ersten angebauten Möhren waren meist violett oder gelb; orange setzten sich erst später durch."},{"family":"Raublattgewächse","facts":["Das Sternchen ist eine Fantasieblume deines Gartens. In der Natur hat Borretsch sternförmige Blüten.","Borretsch hat fünf spitze, meist blaue Blütenblätter.","Blätter und Stängel sind dicht mit rauen Härchen bedeckt."],"wow":"Seine Blüten können rosa aufgehen und dann blau werden. Bienen lieben sie."}],"zh":[{"family":"菊科","facts":["看起来像一朵花，其实是头状花序：许多小花紧紧挨在一起。","白色的“花瓣”是舌状花，黄色花心由细小的管状花组成。","雏菊见光张开，傍晚往往会合拢。"],"wow":"它的英文名 daisy 来自一个古老说法，意思是“白昼之眼”。"},{"family":"百合科","facts":["郁金香从鳞茎长出，那是藏在地下的能量仓库。","许多野生种来自中亚，在奥斯曼帝国深受喜爱。","即使被剪下来，花茎仍会继续伸长。"],"wow":"17世纪的荷兰，一些稀有鳞茎曾卖到天价，这就是著名的“郁金香热”。"},{"family":"菊科","facts":["幼嫩时它跟着太阳从东转向西，夜里又转回东方。","成熟后就不再追着太阳，通常一直朝向东方。","每一粒种子都来自花盘中央众多小花中的一朵。"],"wow":"种子排成螺旋形，螺旋数目常与斐波那契数列有关。"},{"family":"唇形科","facts":["它是薄荷、罗勒、鼠尾草和迷迭香的亲戚。","香气来自芳香精油，主要由花和叶上的微小腺体产生。","它喜欢阳光，喜欢不太积水的土壤。"],"wow":"它的花很受蜜蜂和其他传粉者欢迎。"},{"family":"蔷薇科","facts":["在植物学上，玫瑰的“刺”是皮刺，由茎的外层长出。","野生蔷薇常常只有五片花瓣。","蔷薇果这个红色“浆果”里面装着真正的果实。"],"wow":"苹果、梨、草莓和樱桃都和玫瑰同属一个科。"},{"family":"桔梗科","facts":["属名 Campanula 的意思是“小铃铛”。","它有几百个种类，从矮小的岩生植物到草地上的高个子花。","花的形状很适合蜜蜂和其他小型传粉者。"],"wow":"有一种匍匐风铃草（Campanula rapunculus），让人想起童话《长发公主》里 Rapunzel 的名字。"},{"family":"仙人掌科","facts":["它的刺是变态的叶子。","许多仙人掌靠绿色的茎进行光合作用并储水。","许多仙人掌在凉爽的夜里打开气孔，以减少水分流失。"],"wow":"几乎所有仙人掌都原产于美洲。"},{"family":"蔷薇科","facts":["红色香甜的部分是膨大多肉的花托。","真正的果实是表面的小点，叫作瘦果。","许多草莓会长出匍匐茎，繁殖出新的小苗。"],"wow":"我们说的草莓，在植物学上是一种“假果”。"},{"family":"蔷薇科","facts":["樱、扁桃和桃都属于李属（Prunus）。","很多种类先开花后长叶，花朵格外醒目。","树干的年轮记录着树的生长，在四季分明的地方尤其清楚。"],"wow":"在日本，赏樱是一项叫作“花见”的传统。"},{"family":"菊科","facts":["黄色的“花”是由许多小花组成的头状花序。","毛茸茸的小球是果实的集合，每个都带着一粒种子和一把小降落伞。","它的英文名意为“狮子的牙齿”，来自锯齿状的叶缘。"],"wow":"每把小伞上方会形成一个小气旋，帮助它停留在空中。"},{"family":"茄科","facts":["在植物学上，番茄是果实，确切地说是浆果。","它的野生祖先来自南美洲，在墨西哥有悠久的栽培历史。","它是马铃薯、甜椒和茄子的亲戚。"],"wow":"它在16世纪传到欧洲。意大利语名字意为“金苹果”，让人联想到黄色的果实。"},{"family":"真菌界","facts":["惊喜：蘑菇不是植物，也不进行光合作用。","我们看到的是子实体，其余部分是藏起来的菌丝网络，叫菌丝体。","许多真菌与植物根系结成伙伴，互相交换养分。"],"wow":"论亲缘关系，真菌离动物比离植物更近。"},{"family":"伞形科","facts":["我们熟悉的橙色部分主要是储满养分的根。","它通常是二年生植物：第一年积蓄能量，第二年开花。","它的小花组成伞状花序。"],"wow":"最早栽培的胡萝卜多为紫色或黄色，橙色品种后来才流行起来。"},{"family":"紫草科","facts":["小星花是你园子里想象出来的花。自然界中，琉璃苣开着星形的花。","琉璃苣有五片尖尖的花瓣，通常是蓝色的。","它的叶和茎长满粗毛。"],"wow":"它的花初开时可能偏粉，之后变蓝。蜜蜂非常喜欢。"}]};
+window.LANG_PLANTS={"fr":[{"family":"Astéracées","facts":["Ce qui ressemble à une seule fleur est un capitule : plein de petites fleurs serrées.","Les « pétales » blancs sont des fleurs en languette ; le cœur jaune est fait de minuscules fleurs en tube.","La pâquerette s'ouvre à la lumière et tend à se refermer le soir."],"wow":"Son nom anglais, daisy, vient d'une ancienne expression signifiant « œil du jour »."},{"family":"Liliacées","facts":["Les tulipes naissent d'un bulbe, une réserve d'énergie cachée sous terre.","Beaucoup d'espèces sauvages viennent d'Asie centrale ; elles étaient très aimées dans l'Empire ottoman.","Même coupées, leurs tiges continuent de s'allonger."],"wow":"Dans la Hollande du XVIIe siècle, certains bulbes rares ont atteint des prix énormes : c'est la célèbre « tulipomanie »."},{"family":"Astéracées","facts":["Jeune, il suit le soleil d'est en ouest, puis la nuit se retourne vers l'est.","Adulte, il cesse de le suivre et reste en général tourné vers l'est.","Chaque graine naît d'une des nombreuses petites fleurs au centre du capitule."],"wow":"Les graines sont disposées en spirales, souvent selon des nombres liés à la suite de Fibonacci."},{"family":"Lamiacées","facts":["Elle est parente de la menthe, du basilic, de la sauge et du romarin.","Son parfum vient d'huiles aromatiques, produites surtout par de minuscules glandes sur les fleurs et les feuilles.","Elle aime le soleil et les sols qui ne retiennent pas trop d'eau."],"wow":"Ses fleurs sont très visitées par les abeilles et d'autres pollinisateurs."},{"family":"Rosacées","facts":["Pour la botanique, les « épines » du rosier sont des aiguillons : des pointes issues de l'extérieur de la tige.","Les roses sauvages n'ont souvent que cinq pétales.","Le cynorhodon, la « baie » rouge du rosier, renferme ses vrais fruits."],"wow":"Les pommes, les poires, les fraises et les cerises sont de la même famille que les roses."},{"family":"Campanulacées","facts":["Le nom Campanula signifie « petite cloche ».","Il en existe des centaines d'espèces, des petites plantes de rocaille aux grandes fleurs des prés.","La forme de la fleur accueille les abeilles et d'autres petits pollinisateurs."],"wow":"La raiponce (Campanula rapunculus) rappelle le nom de l'héroïne du conte Raiponce."},{"family":"Cactacées","facts":["Leurs épines sont des feuilles transformées.","Chez beaucoup de cactus, c'est la tige verte qui fait la photosynthèse et garde l'eau.","Beaucoup ouvrent leurs pores la nuit, quand il fait plus frais, pour perdre moins d'eau."],"wow":"Presque tous les cactus sont originaires des Amériques."},{"family":"Rosacées","facts":["La partie rouge et sucrée est le réceptacle de la fleur, devenu charnu.","Les vrais fruits sont les petits points à la surface, appelés akènes.","Beaucoup de fraisiers font des stolons : de longues tiges qui créent de nouveaux plants."],"wow":"Ce qu'on appelle la fraise est, pour la botanique, un « faux fruit »."},{"family":"Rosacées","facts":["Cerisiers, amandiers et pêchers appartiennent au genre Prunus.","Beaucoup fleurissent avant d'avoir leurs feuilles : on voit très bien les fleurs.","Les cernes du tronc racontent la croissance d'un arbre, surtout là où les saisons sont bien marquées."],"wow":"Au Japon, admirer les cerisiers en fleur est une tradition appelée hanami."},{"family":"Astéracées","facts":["La « fleur » jaune est un capitule formé d'une foule de petites fleurs.","La boule duveteuse est l'ensemble des fruits, chacun avec une graine et un petit parachute.","On l'appelle aussi dent-de-lion, à cause du bord dentelé de ses feuilles."],"wow":"Chaque parachute crée au-dessus de lui un petit tourbillon d'air qui l'aide à rester en vol."},{"family":"Solanacées","facts":["Pour la botanique, la tomate est un fruit, plus précisément une baie.","Ses ancêtres sauvages viennent d'Amérique du Sud ; elle a longtemps été cultivée au Mexique.","Elle est parente de la pomme de terre, du poivron et de l'aubergine."],"wow":"Elle est arrivée en Europe au XVIe siècle. Son nom italien, « pomme d'or », évoque des fruits jaunes."},{"family":"Règne des champignons","facts":["Surprise : les champignons ne sont pas des plantes et ne font pas de photosynthèse.","Ce que l'on voit est le sporophore. Le reste vit caché en un réseau de filaments, le mycélium.","Beaucoup de champignons s'allient aux racines des plantes et échangent des nutriments."],"wow":"Par leur parenté, les champignons sont plus proches des animaux que des plantes."},{"family":"Apiacées","facts":["La partie orange que l'on connaît est surtout la racine, pleine de réserves.","Elle est en général bisannuelle : la première année elle stocke de l'énergie, la seconde elle fleurit.","Ses petites fleurs forment des ombrelles."],"wow":"Les premières carottes cultivées étaient surtout violettes ou jaunes ; les orange se sont imposées plus tard."},{"family":"Boraginacées","facts":["La Petite Étoile est une fleur imaginaire de ton jardin. Dans la nature, la bourrache a des fleurs en étoile.","La bourrache a cinq pétales pointus, généralement bleus.","Ses feuilles et ses tiges sont couvertes de poils rêches."],"wow":"Ses fleurs peuvent s'ouvrir rosées puis devenir bleues. Les abeilles les adorent."},{"family":"Malvacées","facts":["Chaque fleur ne dure souvent qu'un jour : elle s'ouvre le matin et se referme le soir.","La longue colonne au centre porte le pollen au bout, prête pour les abeilles et les colibris.","L'hibiscus est un cousin de la mauve et du cotonnier."],"wow":"L'hibiscus est la fleur nationale de la Malaisie, où on l'appelle bunga raya."},{"family":"Aracées","facts":["C'est une liane tropicale : dans la nature elle grimpe aux arbres grâce à ses racines aériennes.","Les jeunes feuilles sont petites, mais celles qui grimpent peuvent devenir énormes.","C'est une plante d'intérieur célèbre car elle supporte peu de lumière et quelques oublis d'arrosage."],"wow":"En anglais on l'appelle aussi « lierre du diable » : elle est vraiment difficile à tuer."}],"es":[{"family":"Asteráceas","facts":["Lo que parece una sola flor es un capítulo: muchísimas florecitas muy juntas.","Los «pétalos» blancos son flores con forma de lengüeta; el centro amarillo son diminutas flores tubulares.","La margarita se abre con la luz y suele cerrarse al anochecer."],"wow":"Su nombre inglés, daisy, viene de una antigua expresión que significa «ojo del día»."},{"family":"Liliáceas","facts":["Los tulipanes nacen de un bulbo, una reserva de energía escondida bajo tierra.","Muchas especies silvestres vienen de Asia Central; en el Imperio otomano eran muy queridos.","Incluso cortados, sus tallos siguen alargándose."],"wow":"En la Holanda del siglo XVII algunos bulbos raros alcanzaron precios altísimos: la famosa «tulipomanía»."},{"family":"Asteráceas","facts":["De joven sigue al sol de este a oeste y por la noche vuelve a girarse hacia el este.","De adulto deja de seguirlo y normalmente se queda mirando al este.","Cada semilla nace de una de las muchas florecitas del centro del capítulo."],"wow":"Las semillas forman espirales, a menudo en números relacionados con la sucesión de Fibonacci."},{"family":"Lamiáceas","facts":["Es pariente de la menta, la albahaca, la salvia y el romero.","Su aroma viene de aceites aromáticos, producidos sobre todo por diminutas glándulas en flores y hojas.","Le encantan el sol y los suelos que no retienen demasiada agua."],"wow":"A las abejas y otros polinizadores les encanta visitar sus flores."},{"family":"Rosáceas","facts":["Para la botánica, las «espinas» de la rosa son aguijones: salientes de la parte externa del tallo.","Las rosas silvestres suelen tener solo cinco pétalos.","El escaramujo, la «baya» roja del rosal, guarda sus verdaderos frutos."],"wow":"Las manzanas, peras, fresas y cerezas son de la misma familia que las rosas."},{"family":"Campanuláceas","facts":["El nombre Campanula significa «campanita».","Hay cientos de especies, desde plantitas de roca hasta flores altas de los prados.","La forma de la flor acoge a abejas y otros pequeños polinizadores."],"wow":"El rapónchigo (Campanula rapunculus) recuerda el nombre del cuento de Rapunzel."},{"family":"Cactáceas","facts":["Sus espinas son hojas transformadas.","En muchos cactus es el tallo verde el que hace la fotosíntesis y guarda el agua.","Muchos abren sus poros de noche, cuando hace más fresco, para perder menos agua."],"wow":"Casi todos los cactus son originarios de América."},{"family":"Rosáceas","facts":["La parte roja y dulce es el receptáculo de la flor, que se ha vuelto carnoso.","Los verdaderos frutos son los puntitos de la superficie, llamados aquenios.","Muchas fresas echan estolones: tallos largos que crean nuevas plantitas."],"wow":"Lo que llamamos fresa es, para la botánica, un «falso fruto»."},{"family":"Rosáceas","facts":["Cerezos, almendros y melocotoneros pertenecen al género Prunus.","Muchos florecen antes de echar las hojas: las flores se ven muy bien.","En los anillos del tronco se lee el crecimiento del árbol, sobre todo donde las estaciones son muy marcadas."],"wow":"En Japón, contemplar los cerezos en flor es una tradición llamada hanami."},{"family":"Asteráceas","facts":["La «flor» amarilla es un capítulo formado por muchísimas florecitas.","La bola de pelusa es el conjunto de frutos, cada uno con una semilla y un pequeño paracaídas.","Se llama diente de león por el borde dentado de sus hojas."],"wow":"Cada paracaídas crea sobre sí un pequeño remolino de aire que lo ayuda a seguir volando."},{"family":"Solanáceas","facts":["Para la botánica, el tomate es un fruto, en concreto una baya.","Sus antepasados silvestres vienen de Sudamérica; se cultivó durante mucho tiempo en México.","Es pariente de la patata, el pimiento y la berenjena."],"wow":"Llegó a Europa en el siglo XVI. Su nombre italiano, «manzana de oro», hace pensar en frutos amarillos."},{"family":"Reino de los hongos","facts":["Sorpresa: los hongos no son plantas y no hacen la fotosíntesis.","Lo que vemos es el cuerpo fructífero. El resto vive escondido en una red de filamentos, el micelio.","Muchos hongos se alían con las raíces de las plantas e intercambian nutrientes."],"wow":"Por parentesco, los hongos están más cerca de los animales que de las plantas."},{"family":"Apiáceas","facts":["La parte naranja que conocemos es sobre todo la raíz, llena de reservas.","Suele ser bienal: el primer año acumula energía y el segundo florece.","Sus florecitas forman sombrillas."],"wow":"Las primeras zanahorias cultivadas eran sobre todo moradas o amarillas; las naranjas se impusieron más tarde."},{"family":"Boragináceas","facts":["La Estrellita es una flor imaginaria de tu huerto. En la naturaleza, la borraja tiene flores en forma de estrella.","La borraja tiene cinco pétalos puntiagudos, normalmente azules.","Sus hojas y tallos están cubiertos de pelitos ásperos."],"wow":"Sus flores pueden abrirse rosadas y volverse azules. A las abejas les encantan."},{"family":"Malváceas","facts":["Cada flor suele durar un solo día: se abre por la mañana y se cierra por la tarde.","La larga columna del centro lleva el polen en la punta, lista para abejas y colibríes.","El hibisco es pariente de la malva y del algodón."],"wow":"El hibisco es la flor nacional de Malasia, donde se llama bunga raya."},{"family":"Aráceas","facts":["Es una liana tropical: en la naturaleza trepa a los árboles con sus raíces aéreas.","Las hojas jóvenes son pequeñas, pero las que trepan pueden hacerse enormes.","Es famosa como planta de interior porque aguanta poca luz y algún olvido de riego."],"wow":"En inglés la llaman «hiedra del diablo»: es muy difícil de matar."}],"de":[{"family":"Korbblütler","facts":["Was wie eine einzige Blüte aussieht, ist ein Köpfchen: viele winzige Blüten dicht beieinander.","Die weißen „Blütenblätter“ sind Zungenblüten, die gelbe Mitte besteht aus winzigen Röhrenblüten.","Das Gänseblümchen öffnet sich bei Licht und schließt sich abends meist wieder."],"wow":"Sein englischer Name daisy stammt von einem alten Ausdruck für „Auge des Tages“."},{"family":"Liliengewächse","facts":["Tulpen wachsen aus einer Zwiebel, einem unter der Erde versteckten Energiespeicher.","Viele Wildarten stammen aus Zentralasien; im Osmanischen Reich waren Tulpen sehr beliebt.","Selbst abgeschnitten wachsen ihre Stängel noch weiter."],"wow":"Im Holland des 17. Jahrhunderts erzielten seltene Zwiebeln enorme Preise: die berühmte „Tulpenmanie“."},{"family":"Korbblütler","facts":["Jung folgt sie der Sonne von Osten nach Westen und dreht sich nachts zurück nach Osten.","Ausgewachsen folgt sie ihr nicht mehr und bleibt meist nach Osten gerichtet.","Jeder Kern entsteht aus einer der vielen kleinen Blüten in der Mitte des Köpfchens."],"wow":"Die Kerne sind in Spiralen angeordnet, oft in Zahlen aus der Fibonacci-Folge."},{"family":"Lippenblütler","facts":["Er ist verwandt mit Minze, Basilikum, Salbei und Rosmarin.","Sein Duft stammt von ätherischen Ölen, vor allem aus winzigen Drüsen an Blüten und Blättern.","Er liebt Sonne und Böden, die nicht zu viel Wasser halten."],"wow":"Seine Blüten werden gern von Bienen und anderen Bestäubern besucht."},{"family":"Rosengewächse","facts":["Botanisch sind die „Dornen“ der Rose Stacheln: Auswüchse der äußeren Schicht des Stängels.","Wildrosen haben oft nur fünf Blütenblätter.","Die Hagebutte, die rote „Beere“ der Rose, enthält ihre eigentlichen Früchte."],"wow":"Äpfel, Birnen, Erdbeeren und Kirschen gehören zur selben Familie wie Rosen."},{"family":"Glockenblumengewächse","facts":["Der Name Campanula bedeutet „kleine Glocke“.","Es gibt Hunderte Arten, von winzigen Felspflanzen bis zu hohen Wiesenblumen.","Die Blütenform lädt Bienen und andere kleine Bestäuber ein."],"wow":"Die Rapunzel-Glockenblume (Campanula rapunculus) erinnert an das Märchen Rapunzel."},{"family":"Kakteengewächse","facts":["Ihre Dornen sind umgewandelte Blätter.","Bei vielen Kakteen betreibt der grüne Stamm Photosynthese und speichert Wasser.","Viele öffnen ihre Poren nachts, wenn es kühler ist, um weniger Wasser zu verlieren."],"wow":"Fast alle Kakteen stammen aus Amerika."},{"family":"Rosengewächse","facts":["Der rote, süße Teil ist der fleischig gewordene Blütenboden.","Die echten Früchte sind die Pünktchen auf der Oberfläche, Nüsschen genannt.","Viele Erdbeeren bilden Ausläufer: lange Triebe, aus denen neue Pflänzchen wachsen."],"wow":"Was wir Erdbeere nennen, ist botanisch eine „Scheinfrucht“."},{"family":"Rosengewächse","facts":["Kirsch-, Mandel- und Pfirsichbäume gehören zur Gattung Prunus.","Viele blühen, bevor die Blätter kommen: So sieht man die Blüten besonders gut.","Jahresringe erzählen vom Wachstum eines Baumes, besonders wo sich die Jahreszeiten deutlich unterscheiden."],"wow":"In Japan ist das Bewundern der Kirschblüte eine Tradition namens Hanami."},{"family":"Korbblütler","facts":["Die gelbe „Blüte“ ist ein Köpfchen aus sehr vielen kleinen Blüten.","Die Pusteblume ist die Gesamtheit der Früchte, jede mit einem Samen und einem kleinen Fallschirm.","Seinen Namen hat er von den gezähnten Blatträndern."],"wow":"Jeder Fallschirm erzeugt über sich einen kleinen Luftwirbel, der ihm hilft, in der Luft zu bleiben."},{"family":"Nachtschattengewächse","facts":["Botanisch ist die Tomate eine Frucht, genauer eine Beere.","Ihre wilden Vorfahren stammen aus Südamerika; in Mexiko wird sie seit Langem angebaut.","Sie ist mit Kartoffel, Paprika und Aubergine verwandt."],"wow":"Im 16. Jahrhundert kam sie nach Europa. Ihr italienischer Name „Goldapfel“ lässt an gelbe Früchte denken."},{"family":"Reich der Pilze","facts":["Überraschung: Pilze sind keine Pflanzen und betreiben keine Photosynthese.","Was wir sehen, ist der Fruchtkörper. Der Rest lebt verborgen als Fadengeflecht, das Myzel.","Viele Pilze verbünden sich mit Pflanzenwurzeln und tauschen Nährstoffe aus."],"wow":"Verwandtschaftlich stehen Pilze den Tieren näher als den Pflanzen."},{"family":"Doldenblütler","facts":["Der orange Teil, den wir kennen, ist vor allem die Wurzel voller Vorräte.","Sie ist meist zweijährig: Im ersten Jahr sammelt sie Energie, im zweiten blüht sie.","Ihre kleinen Blüten bilden Dolden."],"wow":"Die ersten angebauten Möhren waren meist violett oder gelb; orange setzten sich erst später durch."},{"family":"Raublattgewächse","facts":["Das Sternchen ist eine Fantasieblume deines Gartens. In der Natur hat Borretsch sternförmige Blüten.","Borretsch hat fünf spitze, meist blaue Blütenblätter.","Blätter und Stängel sind dicht mit rauen Härchen bedeckt."],"wow":"Seine Blüten können rosa aufgehen und dann blau werden. Bienen lieben sie."},{"family":"Malvengewächse","facts":["Jede Blüte hält oft nur einen Tag: morgens geht sie auf, abends schließt sie sich.","Die lange Säule in der Mitte trägt an der Spitze den Pollen, bereit für Bienen und Kolibris.","Der Hibiskus ist mit Malve und Baumwolle verwandt."],"wow":"Der Hibiskus ist die Nationalblume Malaysias, wo er bunga raya heißt."},{"family":"Aronstabgewächse","facts":["Sie ist eine tropische Kletterpflanze: In der Natur klettert sie mit Luftwurzeln an Bäumen hoch.","Junge Blätter sind klein, aber kletternde Blätter können riesig werden.","Als Zimmerpflanze ist sie berühmt, weil sie wenig Licht und ein vergessenes Gießen verträgt."],"wow":"Auf Englisch heißt sie auch „Teufelsefeu“: Sie ist wirklich kaum kleinzukriegen."}],"zh":[{"family":"菊科","facts":["看起来像一朵花，其实是头状花序：许多小花紧紧挨在一起。","白色的“花瓣”是舌状花，黄色花心由细小的管状花组成。","雏菊见光张开，傍晚往往会合拢。"],"wow":"它的英文名 daisy 来自一个古老说法，意思是“白昼之眼”。"},{"family":"百合科","facts":["郁金香从鳞茎长出，那是藏在地下的能量仓库。","许多野生种来自中亚，在奥斯曼帝国深受喜爱。","即使被剪下来，花茎仍会继续伸长。"],"wow":"17世纪的荷兰，一些稀有鳞茎曾卖到天价，这就是著名的“郁金香热”。"},{"family":"菊科","facts":["幼嫩时它跟着太阳从东转向西，夜里又转回东方。","成熟后就不再追着太阳，通常一直朝向东方。","每一粒种子都来自花盘中央众多小花中的一朵。"],"wow":"种子排成螺旋形，螺旋数目常与斐波那契数列有关。"},{"family":"唇形科","facts":["它是薄荷、罗勒、鼠尾草和迷迭香的亲戚。","香气来自芳香精油，主要由花和叶上的微小腺体产生。","它喜欢阳光，喜欢不太积水的土壤。"],"wow":"它的花很受蜜蜂和其他传粉者欢迎。"},{"family":"蔷薇科","facts":["在植物学上，玫瑰的“刺”是皮刺，由茎的外层长出。","野生蔷薇常常只有五片花瓣。","蔷薇果这个红色“浆果”里面装着真正的果实。"],"wow":"苹果、梨、草莓和樱桃都和玫瑰同属一个科。"},{"family":"桔梗科","facts":["属名 Campanula 的意思是“小铃铛”。","它有几百个种类，从矮小的岩生植物到草地上的高个子花。","花的形状很适合蜜蜂和其他小型传粉者。"],"wow":"有一种匍匐风铃草（Campanula rapunculus），让人想起童话《长发公主》里 Rapunzel 的名字。"},{"family":"仙人掌科","facts":["它的刺是变态的叶子。","许多仙人掌靠绿色的茎进行光合作用并储水。","许多仙人掌在凉爽的夜里打开气孔，以减少水分流失。"],"wow":"几乎所有仙人掌都原产于美洲。"},{"family":"蔷薇科","facts":["红色香甜的部分是膨大多肉的花托。","真正的果实是表面的小点，叫作瘦果。","许多草莓会长出匍匐茎，繁殖出新的小苗。"],"wow":"我们说的草莓，在植物学上是一种“假果”。"},{"family":"蔷薇科","facts":["樱、扁桃和桃都属于李属（Prunus）。","很多种类先开花后长叶，花朵格外醒目。","树干的年轮记录着树的生长，在四季分明的地方尤其清楚。"],"wow":"在日本，赏樱是一项叫作“花见”的传统。"},{"family":"菊科","facts":["黄色的“花”是由许多小花组成的头状花序。","毛茸茸的小球是果实的集合，每个都带着一粒种子和一把小降落伞。","它的英文名意为“狮子的牙齿”，来自锯齿状的叶缘。"],"wow":"每把小伞上方会形成一个小气旋，帮助它停留在空中。"},{"family":"茄科","facts":["在植物学上，番茄是果实，确切地说是浆果。","它的野生祖先来自南美洲，在墨西哥有悠久的栽培历史。","它是马铃薯、甜椒和茄子的亲戚。"],"wow":"它在16世纪传到欧洲。意大利语名字意为“金苹果”，让人联想到黄色的果实。"},{"family":"真菌界","facts":["惊喜：蘑菇不是植物，也不进行光合作用。","我们看到的是子实体，其余部分是藏起来的菌丝网络，叫菌丝体。","许多真菌与植物根系结成伙伴，互相交换养分。"],"wow":"论亲缘关系，真菌离动物比离植物更近。"},{"family":"伞形科","facts":["我们熟悉的橙色部分主要是储满养分的根。","它通常是二年生植物：第一年积蓄能量，第二年开花。","它的小花组成伞状花序。"],"wow":"最早栽培的胡萝卜多为紫色或黄色，橙色品种后来才流行起来。"},{"family":"紫草科","facts":["小星花是你园子里想象出来的花。自然界中，琉璃苣开着星形的花。","琉璃苣有五片尖尖的花瓣，通常是蓝色的。","它的叶和茎长满粗毛。"],"wow":"它的花初开时可能偏粉，之后变蓝。蜜蜂非常喜欢。"},{"family":"锦葵科","facts":["每朵花往往只开一天：早晨绽放，傍晚合拢。","中间长长的花柱顶端带着花粉，等着蜜蜂和蜂鸟。","扶桑是锦葵和棉花的亲戚。"],"wow":"扶桑是马来西亚的国花，当地称为 bunga raya。"},{"family":"天南星科","facts":["它是热带藤本植物：在自然中靠气生根爬上大树。","幼叶很小，但攀爬的叶子可以长得很大。","它是出名的室内植物，耐阴，偶尔忘了浇水也没关系。"],"wow":"英文里它还叫“魔鬼藤”，因为实在太难养死了。"}]};

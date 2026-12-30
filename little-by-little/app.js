@@ -632,6 +632,8 @@ function renderCalendar() {
         : `<div class="beanDots">${beans.slice(0,4).map(b=>`<span class="miniWrap" data-name="${escapeHTML(view(b).name)}">${miniFit(view(b))}</span>`).join("")}${beans.length>4?`<span>+${beans.length-4}</span>`:""}</div>`;
       const notes=todosOn(key).filter(t=>!t.done && !isLong(t)), spans=spansHTML(lanes,date);
       if(spans.label) cell.classList.add("hasLabel");
+      const holBg=holidayStyle(key);
+      if(holBg) { cell.classList.add("holiday"); cell.style.background=holBg; cell.title=holidaysOn(key).join(", "); }
       cell.innerHTML=`<span class="dayNumber">${n}</span>${notes.length?`<span class="todoMark" title="Cose da fare">${notes.length}</span>`:""}${data.fixedSkipped[key]?.length?`<span class="skipMark" title="Impegno saltato"></span>`:""}${spans.html}
         <div class="fixedLines">${fixedFor(date).slice(0,3).map(f=>
           `<i style="background:${escapeHTML(f.color||"#e9e5d8")}" title="${escapeHTML(f.name)}"></i>`).join("")}</div>
@@ -721,6 +723,21 @@ const HOLIDAYS={
     if(L["8-15"]) out.push([L["8-15"],"中秋节"]);
     return out; }
 };
+const HOL_BG=["#ffd9d9","#ffe6c7","#fff3b8","#dff2bd","#c9efd8","#c4eeec","#cde3fb","#d6d6f9","#e8d3f6","#f8d0e8","#f1dcc6","#dbe6c9"];
+const HOL_DOT=["#e8828f","#f2a65a","#e6c14a","#8fcf8f","#5fbf86","#6fc3c9","#7fa6e0","#9a9be0","#b79be0","#e08fc0","#c9976a","#97b36a"];
+const holNames={};
+function holidayIdx(name) {   // ogni festa del paese ha il suo colore, sempre lo stesso
+  const c=holidayCountry(); holNames[c] ||= (HOLIDAYS[c]?.(2027)||[]).map(x=>x[1]);
+  const i=holNames[c].indexOf(name);
+  if(i>=0) return i%HOL_BG.length;
+  let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))%997; return h%HOL_BG.length;
+}
+const holidayBg=name=>HOL_BG[holidayIdx(name)], holidayDot=name=>HOL_DOT[holidayIdx(name)];
+function holidayStyle(key) {
+  const l=holidaysOn(key); if(!l.length) return "";
+  const cols=l.map(holidayBg);
+  return cols.length===1?cols[0]:`linear-gradient(135deg,${cols.map((c,i)=>`${c} ${Math.round(i/cols.length*100)}% ${Math.round((i+1)/cols.length*100)}%`).join(",")})`;
+}
 const holidayCache={};
 function holidaysOn(key) {
   if(data.holidayOff) return [];
@@ -732,7 +749,7 @@ function setHolidayOn(on) { data.holidayOff=!on; saveData(); renderCalendar(); }
 function setHolidayCountry(v) { data.holidayCountry=v; saveData(); renderCalendar(); }
 function marksOn(key) {
   const list=(data.marks||[]).filter(m=>markHits(m,key));
-  holidaysOn(key).forEach(name=>list.push({id:"h:"+name,kind:"holiday",label:name,color:"#e0786a",virtual:true}));
+  holidaysOn(key).forEach(name=>list.push({id:"h:"+name,kind:"holiday",label:name,color:holidayDot(name),virtual:true}));
   if(data.birthday && data.birthday.slice(5)===key.slice(5) && key>=data.birthday) list.push({id:"me",kind:"birthday",label:"Il tuo compleanno",color:"#f2a0b8",virtual:true});
   return list;
 }
@@ -1148,7 +1165,7 @@ function renderActivities() {
   el("activityList").innerHTML = shown.length ? Object.entries(byCategory).map(([cat,list])=>foldHTML("a:"+cat,catColor(cat),cat,list.length,list.map(actRow).join(""))).join("")
     : `<p class="small">Non hai ${data.activities.length?"attività in corso":"ancora piantato nessuna attività"}.</p>`;
 
-  renderFixedList(); renderArchive(); renderExtraList();
+  renderFixedList(); renderArchive(); renderExtraList(); renderPauseList();
 }
 const openFolds=new Set();
 function foldToggle(key,open) { open?openFolds.add(key):openFolds.delete(key); }
@@ -1189,7 +1206,8 @@ function dayDrain(key) {   // energia consumata in tutto il giorno (programma e 
   activeExtras(key).filter(isDone).forEach(s=>{ net-=energyOf(s,data.ratings["e:"+s.id]); });
   return net;
 }
-const showRest=key=>!!data.restDone?.[key] || (key>=dateKey(new Date()) && dayDrain(key)>=REST_AT);
+const restAt=key=>REST_AT-Math.min(40,Math.round(sleepDeficit(key)*10));   // poco sonno: la soglia si abbassa
+const showRest=key=>!!data.restDone?.[key] || (key>=dateKey(new Date()) && dayDrain(key)>=restAt(key));
 function restHTML(key) {
   const done=!!data.restDone?.[key], canTick=key<=dateKey(new Date());
   return `<div class="activityItem taskCard restCard ${done?"done":"pending"}" onclick="restTap(event)">
@@ -1197,7 +1215,7 @@ function restHTML(key) {
     <div class="activityInfo"><div class="activityName">Riposo</div><div class="activityMeta">${REST_MIN} min</div></div>
     <div class="cardTools">${canTick?tick(done,`toggleRest('${key}')`):""}</div></div>`;
 }
-function restTap(e) { if(e.target.closest("button")) return; showChatter(say("Oggi ti meriti almeno un'ora di riposo.")); playSound("pop"); }
+function restTap(e) { if(e.target.closest("button")) return; showChatter(say(sleepDeficit(dateKey(new Date()))>=1?"Hai dormito poco: oggi ti meriti almeno un'ora di riposo.":"Oggi ti meriti almeno un'ora di riposo.")); playSound("pop"); }
 function toggleRest(key) {
   rememberHistory(); data.restDone ||= {};
   if(data.restDone[key]) delete data.restDone[key]; else data.restDone[key]=true;
@@ -1218,16 +1236,6 @@ function energyLevel() {
   let level=100;
   moves.filter(m=>m.d).sort((p,q)=>p.at-q.at).forEach(m=>{ level=Math.max(0,Math.min(100,level+m.d)); });
   return level;
-}
-function renderEnergy() {
-  const b=el("energyBar"), level=energyLevel(), on=level>0?Math.max(1,Math.round(level/100*6)):0;
-  b.className="energy "+(on>=4?"high":on>=2?"mid":"low");
-  b.setAttribute("aria-label",`Energia ${level}%`);
-  b.innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")+`<b></b>`;
-}
-function energyTap() {
-  const level=energyLevel();
-  showChatter(say(level>=67?`La tua energia di oggi è al ${level}%: sei in forma!`:level>=34?`La tua energia di oggi è al ${level}%: vai con calma.`:`La tua energia di oggi è al ${level}%: concediti una pausa.`)); playSound("tap");
 }
 /* --------------------------------------------------
    DETTARE LE ATTIVITÀ CON LA VOCE
@@ -1848,7 +1856,7 @@ function renderStats() {
       <div class="barCount">${n}</div></div>`;}).join("")
     : `<p class="small">Il tuo mood mensile apparirà qui.</p>`;
 
-  renderExtraPie(); renderGlobalPie(); renderMoodChart(); renderInsights(); renderTrends();
+  renderExtraPie(); renderGlobalPie(); renderMoodChart(); renderInsights(); renderEnergyCard(); renderSleepCard(); renderTrends();
 }
 
 /* ---- grafici a torta ---- */
@@ -2017,6 +2025,206 @@ function insights(range=statRange) {
   }
   return {best,worst,notes:results.flatMap(r=>r.notes),results,trend,moodDays:moodKeys.length};
 }
+
+/* --------------------------------------------------
+   ENERGIA E ABITUDINI: cosa consuma, cosa ricarica, e come le abitudini si legano all'umore
+-------------------------------------------------- */
+const sgn=v=>(v>0?"+":v<0?"−":"")+Math.abs(Math.round(v));
+function energyReport(range=statRange) {
+  const today=dateKey(new Date()), keys=rangeKeys(range).filter(k=>k<=today);
+  const acts={}, days={}, skips={};
+  const note=(id,name,icon)=>acts[id] ||= {id,name,icon,n:0,sum:0,days:new Set()};
+  keys.forEach(key=>{
+    const day=days[key]={key,net:0,hasE:false,ids:new Set(),mood:moodScore(data.moods[key])};
+    const put=(id,name,icon,e)=>{
+      const a=note(id,name,icon); a.days.add(key); day.ids.add(id);
+      if(e) { a.n++; a.sum+=e; day.net+=e; day.hasE=true; }
+    };
+    mergePlanAndLogs(key).filter(x=>x.activityId).forEach(x=>{
+      const a=activityById(x.activityId); if(!a||secretActivity(a)||isHidden(a.id)) return;
+      if(x.status==="done") put(a.id,a.name,a,energyOf(a,data.ratings["a:"+x.id]));
+      else if(x.status==="skipped" && key<today) (skips[a.id] ||= {name:a.name,days:new Set()}).days.add(key);
+    });
+    shownExtras(key).filter(isDone).forEach(s=>put("e:"+nameKey(s.name),s.name,s,energyOf(s,data.ratings["e:"+s.id])));
+  });
+  const list=Object.values(acts), dayList=Object.values(days);
+  const moodOf=ds=>{ const v=ds.map(k=>days[k]?.mood).filter(Boolean); return v; };
+  const tips=[], f1=v=>v.toFixed(1);
+  const withE=dayList.filter(d=>d.hasE), avgNet=ds=>ds.length?mean(ds.map(d=>d.net)):0;
+  // 1. attività insieme nello stesso giorno
+  const pairs={};
+  withE.forEach(d=>{ const ids=[...d.ids]; for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++) (pairs[ids[i]+"|"+ids[j]] ||= []).push(d); });
+  Object.entries(pairs).filter(([,ds])=>ds.length>=MIN_SAMPLES).map(([k,ds])=>{
+    const [a,b]=k.split("|"), rest=withE.filter(d=>!ds.includes(d));
+    return rest.length>=MIN_SAMPLES?{a:acts[a],b:acts[b],mine:avgNet(ds),rest:avgNet(rest)}:null;
+  }).filter(Boolean).map(p=>({...p,diff:p.mine-p.rest})).filter(p=>Math.abs(p.diff)>=15).sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff)).slice(0,2).forEach(p=>
+    tips.push(p.diff<0?`Fare «${p.a.name}» e «${p.b.name}» nello stesso giorno ti consuma di più: il bilancio dell'energia è ${sgn(p.mine)} contro ${sgn(p.rest)} negli altri giorni. Prova a separarle.`
+      :`«${p.a.name}» e «${p.b.name}» nello stesso giorno ti consumano meno: il bilancio dell'energia è ${sgn(p.mine)} contro ${sgn(p.rest)} negli altri giorni. Funzionano bene insieme.`));
+  // 2. giornate piene contro giornate leggere
+  const full=withE.filter(d=>d.ids.size>=4), light=withE.filter(d=>d.ids.size<=2);
+  if(full.length>=MIN_SAMPLES && light.length>=MIN_SAMPLES) {
+    if(avgNet(full)-avgNet(light)<=-15) tips.push(`Nelle giornate piene (4 cose o più) l'energia ne risente: bilancio ${sgn(avgNet(full))} contro ${sgn(avgNet(light))} delle giornate leggere. Prova a distribuire meglio la settimana.`);
+    const mf=moodOf(full.map(d=>d.key)), ml=moodOf(light.map(d=>d.key));
+    if(mf.length>=MIN_SAMPLES && ml.length>=MIN_SAMPLES && Math.abs(mean(mf)-mean(ml))>=.3) tips.push(`Nelle giornate piene l'umore è ${f1(mean(mf))} su 5, contro ${f1(mean(ml))} delle giornate più leggere.`);
+  }
+  // 3. più giorni di fila
+  list.forEach(a=>{
+    const ds=[...a.days].sort(), streak=[], other=[];
+    ds.forEach(k=>{ const p1=dateKey(addDays(parseDate(k),-1)), p2=dateKey(addDays(parseDate(k),-2)); (a.days.has(p1)&&a.days.has(p2)?streak:other).push(k); });
+    const ms=moodOf(streak), mo=moodOf(other);
+    if(ms.length>=2 && mo.length>=2 && Math.abs(mean(ms)-mean(mo))>=.4) a.streak={up:mean(ms)>mean(mo),a:mean(ms),b:mean(mo)};
+  });
+  list.filter(a=>a.streak).slice(0,2).forEach(a=>tips.push(a.streak.up
+    ?`Quando fai «${a.name}» per più giorni di fila l'umore sale: ${f1(a.streak.a)} contro ${f1(a.streak.b)} su 5 negli altri giorni in cui la fai.`
+    :`Quando fai «${a.name}» per più giorni di fila l'umore scende: ${f1(a.streak.a)} contro ${f1(a.streak.b)} su 5 negli altri giorni in cui la fai. Forse conviene alternarla con un giorno di pausa.`));
+  // 4. quante volte a settimana e benessere
+  const weeks=[...new Set(keys.map(k=>dateKey(mondayOf(parseDate(k)))))];
+  list.forEach(a=>{
+    const rows=weeks.map(w=>{ const ds=Array.from({length:7},(_,i)=>dateKey(addDays(parseDate(w),i))).filter(k=>days[k]);
+      const m=moodOf(ds); return {n:ds.filter(k=>a.days.has(k)).length,m:m.length>=2?mean(m):null}; }).filter(r=>r.m!==null);
+    const max=Math.max(0,...rows.map(r=>r.n)); if(max<2) return;
+    const T=Math.max(2,Math.ceil(max/2)), hi=rows.filter(r=>r.n>=T), lo=rows.filter(r=>r.n<T);
+    if(hi.length>=2 && lo.length>=2 && Math.abs(mean(hi.map(r=>r.m))-mean(lo.map(r=>r.m)))>=.3) a.freq={T,up:mean(hi.map(r=>r.m))>mean(lo.map(r=>r.m)),a:mean(hi.map(r=>r.m)),b:mean(lo.map(r=>r.m))};
+  });
+  list.filter(a=>a.freq).slice(0,2).forEach(a=>tips.push(a.freq.up
+    ?`Nelle settimane in cui fai «${a.name}» spesso (${a.freq.T} volte o più) l'umore è più alto: ${f1(a.freq.a)} contro ${f1(a.freq.b)} su 5. Ti fa bene la costanza.`
+    :`Nelle settimane in cui fai «${a.name}» spesso (${a.freq.T} volte o più) l'umore è più basso: ${f1(a.freq.a)} contro ${f1(a.freq.b)} su 5. Forse è meglio farla meno spesso.`));
+  // 5. quando la salti
+  Object.entries(skips).forEach(([id,s])=>{
+    const a=acts[id]; if(!a) return;
+    const ms=moodOf([...s.days].filter(k=>!a.days.has(k))), md=moodOf([...a.days]);
+    if(ms.length>=MIN_SAMPLES && md.length>=MIN_SAMPLES && Math.abs(mean(ms)-mean(md))>=.3) tips.push(mean(ms)<mean(md)
+      ?`Nei giorni in cui salti «${s.name}» l'umore è più basso: ${f1(mean(ms))} contro ${f1(mean(md))} su 5 quando la fai. Sembra che ti manchi.`
+      :`Nei giorni in cui salti «${s.name}» l'umore è più alto: ${f1(mean(ms))} contro ${f1(mean(md))} su 5 quando la fai. Forse ti pesa e puoi alleggerirla.`);
+  });
+  // 6. le pause (su tutto il tempo registrato)
+  const allKeys=rangeKeys("all").filter(k=>k<=today), seenP=new Set();
+  const paused=[...data.activities.filter(a=>!secretActivity(a)),...data.fixed].filter(x=>(x.pauses||[]).length);
+  paused.forEach(item=>{
+    const ref=refOfItem(item); if(seenP.has(ref)) return; seenP.add(ref);
+    const inP=allKeys.filter(k=>itemsOf(ref).some(it=>isPausedOn(it,k))), out=allKeys.filter(k=>!inP.includes(k));
+    const mm=k=>{ const m=moodScore(data.moods[k]); return m||null; };
+    const mi=inP.map(mm).filter(Boolean), mo=out.map(mm).filter(Boolean);
+    if(mi.length>=MIN_SAMPLES && mo.length>=MIN_SAMPLES && Math.abs(mean(mi)-mean(mo))>=.3) tips.push(mean(mi)<mean(mo)
+      ?`Durante la pausa di «${item.name}» l'umore è stato più basso: ${f1(mean(mi))} contro ${f1(mean(mo))} nel resto del tempo. Forse ti mancava.`
+      :`Durante la pausa di «${item.name}» l'umore è stato più alto: ${f1(mean(mi))} contro ${f1(mean(mo))} nel resto del tempo. Forse la pausa ti ha fatto bene.`);
+    const ei=allKeys.filter(k=>inP.includes(k)&&days[k]?.hasE), eo=allKeys.filter(k=>!inP.includes(k)&&days[k]?.hasE);
+    if(ei.length>=MIN_SAMPLES && eo.length>=MIN_SAMPLES && avgNet(ei.map(k=>days[k]))-avgNet(eo.map(k=>days[k]))>=15)
+      tips.push(`Nei giorni di pausa di «${item.name}» hai più energia: bilancio ${sgn(avgNet(ei.map(k=>days[k])))} contro ${sgn(avgNet(eo.map(k=>days[k])))} nel resto del tempo.`);
+  });
+  const avg=a=>a.sum/a.n;
+  return {use:list.filter(a=>a.n&&avg(a)<0).sort((x,y)=>avg(x)-avg(y)).slice(0,5).map(a=>({...a,v:avg(a)})),
+    give:list.filter(a=>a.n&&avg(a)>0).sort((x,y)=>avg(y)-avg(x)).slice(0,5).map(a=>({...a,v:avg(a)})),tips};
+}
+function renderEnergyCard() {
+  if(!el("energyUse")) return;
+  const r=energyReport();
+  const bars=(rows,cls,empty)=>rows.length?rows.map(x=>`<div class="barRow"><div class="barEmoji">${x.icon?iconHTML(x.icon):""}</div>
+    <div class="barName" translate="no">${escapeHTML(x.name)}</div>
+    <div class="barTrack"><div class="barFill ${cls}" style="width:${Math.min(100,Math.abs(x.v))}%"></div></div>
+    <div class="barCount">${sgn(x.v)}</div></div>`).join(""):`<p class="small">${empty}</p>`;
+  el("energyUse").innerHTML=bars(r.use,"use","Non c'è ancora nessuna attività che consuma energia.");
+  el("energyGive").innerHTML=bars(r.give,"give","Non c'è ancora nessuna attività che dà energia.");
+  el("energyTips").innerHTML=r.tips.length?r.tips.map(t=>`<p class="notice">${escapeHTML(t)}</p>`).join("")
+    :`<p class="small">Non ho ancora abbastanza dati: segna come fatte le attività con la loro energia e scegli la faccina del giorno.</p>`;
+}
+
+/* --------------------------------------------------
+   SONNO E USO DEL TELEFONO
+   Dentro l'app Android può esserci il plugin nativo "LittleDevice" (window.Capacitor.Plugins.LittleDevice) con:
+     getSleep({days}) -> {items:[{date:"AAAA-MM-GG",bed:"HH:MM",wake:"HH:MM"}]}   (ultimo schermo spento / prima accensione)
+     getUsage({days,packages}) -> {items:[{date,package,minutes}]}
+     listApps() -> {apps:[{package,label}]}      requestUsageAccess()
+   Dal browser il telefono non lascia leggere questi dati: si usa l'ultima/prima apertura dell'app, o l'orario scritto a mano.
+-------------------------------------------------- */
+const LD=()=>window.Capacitor?.Plugins?.LittleDevice||null;
+const hhmm=d=>`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+function sleepHours(e) { if(!e||!e.bed||!e.wake) return null; let m=toMin(e.wake)-toMin(e.bed); if(m<=0) m+=1440; return Math.round(m/6)/10; }
+const sleepOf=key=>sleepHours((data.sleep||{})[key]);
+const sleepDeficit=key=>{ const h=sleepOf(key); return h===null?0:Math.max(0,7-h); };
+const SEEN_KEY="lbl_last_seen";
+function sleepBeat() { try { localStorage.setItem(SEEN_KEY,String(Date.now())); } catch(e) {} }
+function sleepCheck() {
+  if(data.sleepAuto) {
+    let last=0; try { last=Number(localStorage.getItem(SEEN_KEY)||0); } catch(e) {}
+    const now=Date.now();
+    if(last && now-last>=3*36e5 && now-last<=16*36e5) {
+      const b=new Date(last), w=new Date(now), key=dateKey(w);
+      if((b.getHours()>=20||b.getHours()<5) && w.getHours()>=4 && w.getHours()<14 && !(data.sleep||{})[key]) {
+        (data.sleep ||= {})[key]={bed:hhmm(b),wake:hhmm(w),src:"app"}; saveData(); renderAll();
+      }
+    }
+  }
+  sleepBeat(); syncDevice();
+}
+async function syncDevice() {
+  const d=LD(); if(!d) return;
+  try {
+    if(data.sleepAuto && d.getSleep) { const r=await d.getSleep({days:14}); (r.items||[]).forEach(i=>{ const cur=(data.sleep ||= {})[i.date]; if(!cur||cur.src!=="manual") data.sleep[i.date]={bed:i.bed,wake:i.wake,src:"phone"}; }); }
+    if(data.usageOn && d.getUsage && (data.usageApps||[]).length) { const r=await d.getUsage({days:14,packages:data.usageApps.map(a=>a.pkg)}); data.usage ||= {}; (r.items||[]).forEach(i=>{ (data.usage[i.date] ||= {})[i.package]=i.minutes; }); }
+    saveData(); renderAll();
+  } catch(e) {}
+}
+function setSleepAuto(on) { data.sleepAuto=on; saveData(); if(on) { sleepBeat(); syncDevice(); } renderSleepSettings(); renderAll(); }
+function setUsageOn(on) {
+  if(on && !LD()) { alert("Questa funzione legge i dati del telefono e funziona solo nell'app Android installata, non dal browser."); el("usageOn").checked=false; return; }
+  data.usageOn=on; saveData();
+  if(on) LD().requestUsageAccess?.();
+  renderSleepSettings(); syncDevice();
+}
+async function chooseApps() {
+  if(!LD()) { alert("Questa funzione legge i dati del telefono e funziona solo nell'app Android installata, non dal browser."); return; }
+  try {
+    const r=await LD().listApps(), chosen=new Set((data.usageApps||[]).map(a=>a.pkg));
+    el("usageApps").innerHTML=(r.apps||[]).map(a=>`<label class="pickRow"><input type="checkbox" value="${escapeHTML(a.package)}" data-label="${escapeHTML(a.label)}" ${chosen.has(a.package)?"checked":""} onchange="saveApps()"><span translate="no">${escapeHTML(a.label)}</span></label>`).join("");
+  } catch(e) {}
+}
+function saveApps() { data.usageApps=[...document.querySelectorAll("#usageApps input:checked")].map(c=>({pkg:c.value,label:c.dataset.label})); saveData(); renderAll(); }
+function saveSleepManual() {
+  const bed=el("sleepBed").value, wake=el("sleepWake").value;
+  if(!bed||!wake) { alert("Scrivi entrambi gli orari."); return; }
+  (data.sleep ||= {})[dateKey(new Date())]={bed,wake,src:"manual"}; saveData(); renderSleepSettings(); renderAll(); playSound("save");
+}
+function renderSleepSettings() {
+  if(!el("sleepAuto")) return;
+  el("sleepAuto").checked=!!data.sleepAuto; el("usageOn").checked=!!data.usageOn;
+  const keys=Object.keys(data.sleep||{}).sort(), last=keys[keys.length-1], e=last&&data.sleep[last];
+  el("sleepLast").textContent=e?`${shortDay(last)}: ${e.bed} → ${e.wake} (${sleepOf(last)} h)`:"Non c'è ancora nessuna notte salvata.";
+  if(e) { el("sleepBed").value=e.bed; el("sleepWake").value=e.wake; }
+  if(!(data.usageApps||[]).length || !el("usageApps").querySelector("input")) el("usageApps").innerHTML=(data.usageApps||[]).length
+    ?`<p class="small">App controllate: <span translate="no">${escapeHTML(data.usageApps.map(a=>a.label).join(", "))}</span></p>`:`<p class="small">Nessuna app scelta.</p>`;
+}
+function renderSleepCard() {
+  if(!el("sleepBars")) return;
+  const today=dateKey(new Date()), keys=rangeKeys().filter(k=>k<=today), f1=v=>v.toFixed(1);
+  const nights=keys.filter(k=>sleepOf(k)!==null), hrs=nights.map(sleepOf), tips=[];
+  el("sleepBars").innerHTML=nights.length?`<p class="small">Sonno medio: ${f1(mean(hrs))} ore in ${nights.length} notti</p>`
+    +nights.slice(-7).map(k=>`<div class="barRow"><div class="barName" translate="no">${shortDay(k)}</div><div class="barTrack"><div class="barFill ${sleepOf(k)<6?"use":"give"}" style="width:${Math.min(100,sleepOf(k)/10*100)}%"></div></div><div class="barCount">${sleepOf(k)} h</div></div>`).join("")
+    :`<p class="small">Non ci sono ancora notti salvate: attiva il salvataggio automatico nelle impostazioni o scrivi tu gli orari.</p>`;
+  const mood=k=>moodScore(data.moods[k]), shortN=nights.filter(k=>sleepOf(k)<6&&mood(k)), longN=nights.filter(k=>sleepOf(k)>=7&&mood(k));
+  if(nights.length>=MIN_SAMPLES && mean(hrs)<6.5) tips.push(`Dormi in media ${f1(mean(hrs))} ore a notte: è un po' poco, e lo tengo in conto quando propongo il riposo.`);
+  if(shortN.length>=MIN_SAMPLES && longN.length>=MIN_SAMPLES && mean(shortN.map(mood))<=mean(longN.map(mood))-.3)
+    tips.push(`Dopo una notte corta (meno di 6 ore) l'umore è più basso: ${f1(mean(shortN.map(mood)))} contro ${f1(mean(longN.map(mood)))} su 5 dopo una notte di 7 ore o più. Prova ad andare a letto un po' prima.`);
+  const apps=data.usageApps||[], per=app=>keys.map(k=>({k,m:(data.usage?.[k]||{})[app.pkg]})).filter(x=>x.m!==undefined);
+  const rows=apps.map(a=>({a,list:per(a)})).filter(r=>r.list.length);
+  el("usageBars").innerHTML=rows.length?rows.map(r=>{ const avg=mean(r.list.map(x=>x.m));
+      return `<div class="barRow"><div class="barName" translate="no">${escapeHTML(r.a.label)}</div><div class="barTrack"><div class="barFill use" style="width:${Math.min(100,avg/180*100)}%"></div></div><div class="barCount">${Math.round(avg)} min</div></div>`; }).join("")
+      +`<p class="small">Media al giorno.</p>`
+    :`<p class="small">Non ci sono ancora dati sull'uso delle app: attivali nelle impostazioni (serve l'app Android).</p>`;
+  rows.forEach(r=>{
+    const withMood=r.list.filter(x=>mood(x.k)); if(withMood.length<6) return;
+    const med=mean(withMood.map(x=>x.m));
+    const hi=withMood.filter(x=>x.m>med), lo=withMood.filter(x=>x.m<=med);
+    if(hi.length>=MIN_SAMPLES && lo.length>=MIN_SAMPLES && Math.abs(mean(hi.map(x=>mood(x.k)))-mean(lo.map(x=>mood(x.k))))>=.3) tips.push(mean(hi.map(x=>mood(x.k)))<mean(lo.map(x=>mood(x.k)))
+      ?`Nei giorni in cui usi molto «${r.a.label}» (più di ${Math.round(med)} minuti) l'umore è più basso: ${f1(mean(hi.map(x=>mood(x.k))))} contro ${f1(mean(lo.map(x=>mood(x.k))))} su 5. Magari prova a ridurlo.`
+      :`Nei giorni in cui usi molto «${r.a.label}» (più di ${Math.round(med)} minuti) l'umore è più alto: ${f1(mean(hi.map(x=>mood(x.k))))} contro ${f1(mean(lo.map(x=>mood(x.k))))} su 5.`);
+  });
+  el("sleepTips").innerHTML=tips.length?tips.map(t=>`<p class="notice">${escapeHTML(t)}</p>`).join(""):`<p class="small">Non ho ancora abbastanza dati per dirti qualcosa.</p>`;
+}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) sleepBeat(); else sleepCheck(); });
+window.addEventListener("pagehide",sleepBeat);
+setInterval(()=>{ if(!document.hidden) sleepBeat(); },60000);
+setTimeout(sleepCheck,2000);
 function renderInsights() {
   const r=insights();
   const card=(x,kind)=>{
@@ -2492,7 +2700,7 @@ function openSettings() {
   el("holidayOn").checked=!data.holidayOff; el("holidayCountry").value=data.holidayCountry||"";
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
-  openRoutine();
+  openRoutine(); renderSleepSettings();
   updateSoundButton(); updateMusicButton(); updateVeilButtons(); playSound("tap");
   el("settingsDialog").showModal();
 }
@@ -2683,7 +2891,6 @@ const HELP=[
   [".dragHandle","Gestione orario","Tocca per cambiare orario o fare insieme a un'altra cosa. Oppure trascina: in mezzo per farle insieme, sul bordo di sopra o di sotto per spostarla prima o dopo."],
   [".togetherBox","Fatte insieme","Il tempo si conta una volta sola, quello della più lunga. Con Separa tornano divise."],
   ["#todoCard, #todoTodayCard","Cose da fare in futuro","Promemoria con o senza data. Non occupano tempo nel programma."],
-  ["#ratingCard","Valutazione attività","Tieni premuto un nome per aprire il suo pannello con i grafici a colonne."],
   [".plantLink","La pianta","Qualche curiosità di botanica sulla pianta di questa attività."],
   ["#archiveCard","Archivio","Le cose messe da parte. Non entrano nel programma e puoi ripristinarle."],
   ["[onclick*=openPause], [data-act=pause]","Sospendi","Mette in pausa per un periodo, per esempio per le vacanze."],
@@ -3326,11 +3533,78 @@ const pauseButtons=(item,pause,resume)=>activePause(item) ? resume("▶ Riprendi
   : pause("Sospendi")+(currentPause(item)?resume("Annulla la pausa in programma")
     +`<div class="small pauseNote">Pausa in programma<span translate="no"> · ${shortDay(currentPause(item).from)}${currentPause(item).to?" → "+shortDay(currentPause(item).to):""}</span></div>`:"");
 const shortDay=key=>parseDate(key).toLocaleDateString(locale(),{day:"numeric",month:"short"});
+const refOfItem=item=>data.activities.includes(item)?"a:"+item.id:"f:"+nameKey(item.name);
 function pauseBadge(item) {
-  const p=activePause(item);
-  if(!p) return currentPause(item)?`<span class="pauseBadge soon">Pausa in programma</span>`:"";
-  return `<span class="pauseBadge">${p.to?`In pausa fino al ${shortDay(p.to)}`:"In pausa"}</span>`;
+  const p=activePause(item), attr=`data-pref="${escapeHTML(refOfItem(item))}" title="Tieni premuto per cambiare le date della pausa"`;
+  if(!p) return currentPause(item)?`<span class="pauseBadge soon" ${attr}>Pausa in programma</span>`:"";
+  return `<span class="pauseBadge" ${attr}>${p.to?`In pausa fino al ${shortDay(p.to)}`:"In pausa"}</span>`;
 }
+/* tenendo premuto "In pausa fino al…" (o con la matita nell'elenco) si cambiano le date */
+let editPause=null, pauseHold=null, pauseHeld=false, pauseStart=null;
+function openPauseEdit(refs,from,to) {
+  if(from===undefined) {
+    const item=itemsOf(refs[0])[0], p=item&&currentPause(item); if(!p) return;
+    from=p.from; to=p.to||"";
+  }
+  const today=dateKey(new Date());
+  editPause={refs,from,to:to||""};
+  el("pauseEditFrom").value=from; el("pauseEditFrom").removeAttribute("min"); el("pauseEditFrom").disabled=false;
+  el("pauseEditTo").value=to||"";
+  const names=refs.map(r=>{ const it=itemsOf(r)[0]; return it?it.name:""; }).filter(Boolean);
+  el("pauseEditNames").textContent=names.join(", "); el("pauseEditNames").setAttribute("translate","no");
+  el("pauseEditDialog").showModal(); playSound("tap");
+}
+function matchPause(p) { return p.from===editPause.from && (p.to||"")===editPause.to; }
+function savePauseEdit() {
+  const today=dateKey(new Date()), {refs,from}=editPause, nf=el("pauseEditFrom").value||from, nt=el("pauseEditTo").value;
+  if(nt && nt<nf) { alert("La data di fine deve venire dopo quella di inizio."); return; }
+  rememberHistory();
+  refs.forEach(ref=>{
+    itemsOf(ref).forEach(item=>(item.pauses||[]).forEach(p=>{ if(matchPause(p)) { p.from=nf; p.to=nt; } }));
+    if(ref[0]==="a") dropPendingBetween(ref.slice(2),nf,nt);
+  });
+  el("pauseEditDialog").close(); fixedChanged(); playSound("save");
+}
+function endPauseEdit() {   // riprendi ora: i giorni già passati restano in pausa nella storia
+  const today=dateKey(new Date()), yesterday=dateKey(addDays(new Date(),-1));
+  rememberHistory();
+  editPause.refs.forEach(ref=>itemsOf(ref).forEach(item=>{
+    item.pauses=(item.pauses||[]).map(p=>matchPause(p)?(p.from<=yesterday?{from:p.from,to:yesterday}:null):p).filter(Boolean);
+  }));
+  el("pauseEditDialog").close(); fixedChanged(); playSound("save");
+}
+let pauseGroups=[];
+function renderPauseList() {
+  const box=el("pauseSaved"); if(!box) return;
+  const today=dateKey(new Date()), groups=new Map(), seen=new Set();
+  const add=(ref,item)=>(item.pauses||[]).forEach(p=>{
+    const k=p.from+"|"+(p.to||""), g=groups.get(k)||{from:p.from,to:p.to||"",refs:[],names:[]};
+    if(!g.refs.includes(ref)) { g.refs.push(ref); g.names.push(item.name); }
+    groups.set(k,g);
+  });
+  data.fixed.filter(f=>!f.archived).forEach(f=>{ const r="f:"+nameKey(f.name); if(!seen.has(r)) { seen.add(r); add(r,f); } else add(r,f); });
+  data.activities.filter(a=>!a.archived && !secretActivity(a)).forEach(a=>add("a:"+a.id,a));
+  const all=[...groups.values()].sort((a,b)=>a.from.localeCompare(b.from));
+  const live=all.filter(g=>!g.to||g.to>=today), past=all.filter(g=>g.to&&g.to<today);
+  pauseGroups=live;
+  const row=(g,i,editable)=>`<div class="pauseSavedRow"><div><b translate="no">${shortDay(g.from)}${g.to?" → "+shortDay(g.to):""}</b>
+    <span class="small">${!g.to?"senza fine":""}${g.from<=today&&(!g.to||g.to>=today)?(g.to?"":" · ")+"In corso":""}</span>
+    <div class="small" translate="no">${escapeHTML(g.names.join(", "))}</div></div>
+    ${editable?`<button class="roundEdit" aria-label="Modifica la pausa" onclick="openPauseGroup(${i})">${PENCIL}</button>`:""}</div>`;
+  box.innerHTML=`<h4>Pause salvate</h4>`+(live.length?live.map((g,i)=>row(g,i,true)).join(""):`<p class="small">Nessuna pausa salvata.</p>`)
+    +(past.length?`<details><summary>Pause passate</summary>${past.reverse().map(g=>row(g,0,false)).join("")}</details>`:"");
+}
+function openPauseGroup(i) { const g=pauseGroups[i]; if(g) openPauseEdit(g.refs,g.from,g.to); }
+document.addEventListener("pointerdown",e=>{
+  const b=e.target.closest?.(".pauseBadge[data-pref]"); if(!b || !e.isPrimary) return;
+  pauseStart={x:e.clientX,y:e.clientY}; clearTimeout(pauseHold);
+  pauseHold=setTimeout(()=>{ pauseHeld=true; openPauseEdit([b.dataset.pref]); },550);
+});
+document.addEventListener("pointermove",e=>{ if(pauseStart && Math.hypot(e.clientX-pauseStart.x,e.clientY-pauseStart.y)>10) { clearTimeout(pauseHold); pauseStart=null; } });
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>{ clearTimeout(pauseHold); pauseStart=null; }));
+document.addEventListener("scroll",()=>clearTimeout(pauseHold),true);
+document.addEventListener("click",e=>{ if(pauseHeld && e.target.closest?.(".pauseBadge")) { e.preventDefault(); e.stopPropagation(); } pauseHeld=false; },true);
+document.addEventListener("contextmenu",e=>{ if(e.target.closest?.(".pauseBadge[data-pref]")) e.preventDefault(); });
 function pausable() {   // tutto quello che si può sospendere
   const names=new Map();
   data.fixed.filter(f=>!f.archived).forEach(f=>names.set(nameKey(f.name),f.name));
@@ -4380,18 +4654,6 @@ function deleteExtraGroup() {
   saveData(); el("renameDialog").close(); renderAll(); playSound("pop");
 }
 const plain=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
-function showRateList(on) {
-  el("rateNames").hidden=!on; el("rateToggle").setAttribute("aria-expanded",String(on)); el("rateToggle").classList.toggle("open",on);
-}
-function renderRateNames() {
-  const query=plain(el("rateSearch")?.value||"");
-  const groups=[...chartGroups()].filter(([,g])=>!query || plain(g.name).includes(query));
-  el("rateNames").innerHTML=groups.map(([id,g])=>{
-    const button=`<button class="rateName holdName" translate="no" data-group="${escapeHTML(id)}">${escapeHTML(g.name)}</button>`;
-    return id.startsWith("e:") ? `<span class="rateRow">${button}<button class="rateEdit" aria-label="Cambia nome o icona" data-group="${escapeHTML(id)}" onclick="openRename(this.dataset.group)">✎</button></span>` : button;
-  }).join("")
-    || (query?`<p class="small">Nessuna attività con questo nome.</p>`:`<p class="small">Aggiungi un'attività e valutala: qui comparirà il suo nome.</p>`);
-}
 function openChart(id) {
   if(!chartGroups().has(id)) return;
   chartChoice=id; chartMetric=""; renderActivityChart();
@@ -4442,10 +4704,6 @@ function activityComments(id) {
   }
   return out.length?out:[`Servono ancora qualche valutazione e qualche giornata per dirti qualcosa su «${name}».`];
 }
-el("rateSearch").addEventListener("focus",()=>{ renderRateNames(); showRateList(true); });
-el("rateSearch").addEventListener("input",()=>{ renderRateNames(); showRateList(true); });
-el("rateToggle").addEventListener("click",()=>{ const open=el("rateNames").hidden; if(open) renderRateNames(); showRateList(open); if(!open) el("rateSearch").blur(); });
-document.addEventListener("pointerdown",e=>{ if(!el("rateNames").hidden && !e.target.closest(".rateSearch, #renameDialog")) showRateList(false); });
 let namePress=null;
 function cancelNamePress() { if(namePress) { clearTimeout(namePress.timer); namePress.node.classList.remove("pressing"); namePress=null; } }
 document.addEventListener("pointerdown",e=>{
@@ -4459,7 +4717,6 @@ document.addEventListener("pointerdown",e=>{
 });
 document.addEventListener("pointermove",e=>{ if(namePress && Math.hypot(e.clientX-namePress.x,e.clientY-namePress.y)>12) cancelNamePress(); });
 ["pointerup","pointercancel"].forEach(type=>document.addEventListener(type,()=>{
-  if(namePress && type==="pointerup") { el("rateHint").classList.add("flash"); setTimeout(()=>el("rateHint").classList.remove("flash"),1400); }
   cancelNamePress();
 }));
 document.addEventListener("scroll",cancelNamePress,true);
@@ -5302,7 +5559,7 @@ async function importBackup(input) {
 }
 
 function renderAll() {
-  assignSpots(); renderEnergy(); renderRainbow(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); renderRateNames(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
+  assignSpots(); renderRainbow(); renderToday(); renderDayChart(); renderNotes(); renderTodos(); renderCalendar(); renderActivities(); renderWeek(); renderStats(); if(el("chartDialog").open) renderActivityChart(); renderCat(); renderGarden(); renderDiary(); loadPhotos();
 }
 
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
@@ -6484,6 +6741,74 @@ Riposo|Rest
 Oggi ti meriti almeno un'ora di riposo.|Today you deserve at least an hour of rest.
 Energia ricevuta|Energy received
 Detta|Dictate
+Energia e abitudini|Energy and habits
+Cosa ti consuma, cosa ti ricarica e come le tue abitudini si legano al tuo umore. Sono coincidenze nei tuoi dati, non certezze.|What drains you, what recharges you and how your habits relate to your mood. These are coincidences in your data, not certainties.
+Cosa ti consuma di più|What drains you most
+Cosa ti dà più energia|What gives you the most energy
+Consigli e coincidenze|Tips and patterns
+Non c'è ancora nessuna attività che consuma energia.|There is no activity that uses energy yet.
+Non c'è ancora nessuna attività che dà energia.|There is no activity that gives energy yet.
+Non ho ancora abbastanza dati: segna come fatte le attività con la loro energia e scegli la faccina del giorno.|I don't have enough data yet: mark activities as done with their energy and pick the day's face.
+Fare «¤» e «¤» nello stesso giorno ti consuma di più: il bilancio dell'energia è ¤ contro ¤ negli altri giorni. Prova a separarle.|Doing "¤" and "¤" on the same day drains you more: the energy balance is ¤ versus ¤ on other days. Try separating them.
+«¤» e «¤» nello stesso giorno ti consumano meno: il bilancio dell'energia è ¤ contro ¤ negli altri giorni. Funzionano bene insieme.|"¤" and "¤" on the same day drain you less: the energy balance is ¤ versus ¤ on other days. They work well together.
+Nelle giornate piene (4 cose o più) l'energia ne risente: bilancio ¤ contro ¤ delle giornate leggere. Prova a distribuire meglio la settimana.|On full days (4 things or more) your energy suffers: balance ¤ versus ¤ on lighter days. Try spreading the week out better.
+Nelle giornate piene l'umore è ¤ su 5, contro ¤ delle giornate più leggere.|On full days your mood is ¤ out of 5, versus ¤ on lighter days.
+Quando fai «¤» per più giorni di fila l'umore sale: ¤ contro ¤ su 5 negli altri giorni in cui la fai.|When you do "¤" several days in a row your mood goes up: ¤ versus ¤ out of 5 on the other days you do it.
+Quando fai «¤» per più giorni di fila l'umore scende: ¤ contro ¤ su 5 negli altri giorni in cui la fai. Forse conviene alternarla con un giorno di pausa.|When you do "¤" several days in a row your mood goes down: ¤ versus ¤ out of 5 on the other days you do it. Maybe alternate it with a rest day.
+Nelle settimane in cui fai «¤» spesso (¤ volte o più) l'umore è più alto: ¤ contro ¤ su 5. Ti fa bene la costanza.|In weeks when you do "¤" often (¤ times or more) your mood is higher: ¤ versus ¤ out of 5. Being consistent does you good.
+Nelle settimane in cui fai «¤» spesso (¤ volte o più) l'umore è più basso: ¤ contro ¤ su 5. Forse è meglio farla meno spesso.|In weeks when you do "¤" often (¤ times or more) your mood is lower: ¤ versus ¤ out of 5. Maybe do it less often.
+Nei giorni in cui salti «¤» l'umore è più basso: ¤ contro ¤ su 5 quando la fai. Sembra che ti manchi.|On days when you skip "¤" your mood is lower: ¤ versus ¤ out of 5 when you do it. It seems you miss it.
+Nei giorni in cui salti «¤» l'umore è più alto: ¤ contro ¤ su 5 quando la fai. Forse ti pesa e puoi alleggerirla.|On days when you skip "¤" your mood is higher: ¤ versus ¤ out of 5 when you do it. Maybe it weighs on you and you can lighten it.
+Durante la pausa di «¤» l'umore è stato più basso: ¤ contro ¤ nel resto del tempo. Forse ti mancava.|During the break from "¤" your mood was lower: ¤ versus ¤ the rest of the time. Maybe you missed it.
+Durante la pausa di «¤» l'umore è stato più alto: ¤ contro ¤ nel resto del tempo. Forse la pausa ti ha fatto bene.|During the break from "¤" your mood was higher: ¤ versus ¤ the rest of the time. Maybe the break did you good.
+Nei giorni di pausa di «¤» hai più energia: bilancio ¤ contro ¤ nel resto del tempo.|On the break days from "¤" you have more energy: balance ¤ versus ¤ the rest of the time.
+Tieni premuto per cambiare le date della pausa|Press and hold to change the dates of the break
+Tieni premuto «In pausa fino al…» su un'attività sospesa, oppure tocca la matita qui sotto, per cambiare le date.|Press and hold "On break until…" on a paused activity, or tap the pencil below, to change the dates.
+Pause salvate|Saved breaks
+Nessuna pausa salvata.|No saved breaks.
+Pause passate|Past breaks
+senza fine|no end date
+In corso|Ongoing
+Modifica la pausa|Edit the break
+La pausa è già iniziata: puoi cambiare solo la data di fine.|The break has already started: you can only change the end date.
+Riprendi ora|Resume now
+Sonno e telefono|Sleep and phone
+Salva in automatico quando vado a dormire e quando mi sveglio|Save automatically when I go to bed and when I wake up
+Nell'app installata uso l'ultimo spegnimento dello schermo e la prima accensione. Dal browser uso l'ultima e la prima volta che apri l'app: è un'approssimazione.|In the installed app I use the last screen-off and the first screen-on. In the browser I use the last and first time you open the app: it is an approximation.
+Correggi l'ultima notte|Fix last night
+A letto alle|In bed at
+Sveglia alle|Wake-up at
+Salva la notte|Save the night
+Controlla l'uso delle app|Track app usage
+Scegli tu le app da controllare (per esempio Instagram o WhatsApp). Il telefono me le mostra e io le conto ogni giorno. Funziona solo nell'app Android installata e chiede il permesso speciale «Accesso ai dati di utilizzo».|You choose which apps to track (for example Instagram or WhatsApp). The phone shows them to me and I count them every day. It only works in the installed Android app and asks for the special permission “Usage access”.
+Scegli le app|Choose apps
+Nessuna app scelta.|No apps chosen.
+App controllate: |Tracked apps: 
+Questa funzione legge i dati del telefono e funziona solo nell'app Android installata, non dal browser.|This feature reads phone data and only works in the installed Android app, not from the browser.
+Scrivi entrambi gli orari.|Enter both times.
+Non c'è ancora nessuna notte salvata.|There is no saved night yet.
+Come dormi e quanto usi il telefono, messi accanto al tuo umore. Sono coincidenze nei tuoi dati, non certezze.|How you sleep and how much you use your phone, next to your mood. These are coincidences in your data, not certainties.
+Come dormi|How you sleep
+Uso delle app|App usage
+Media al giorno.|Daily average.
+Non ci sono ancora notti salvate: attiva il salvataggio automatico nelle impostazioni o scrivi tu gli orari.|There are no saved nights yet: turn on automatic saving in settings or write the times yourself.
+Non ci sono ancora dati sull'uso delle app: attivali nelle impostazioni (serve l'app Android).|There is no app usage data yet: turn it on in settings (the Android app is needed).
+Sonno medio: ¤ ore in ¤ notti|Average sleep: ¤ hours over ¤ nights
+Dormi in media ¤ ore a notte: è un po' poco, e lo tengo in conto quando propongo il riposo.|You sleep ¤ hours a night on average: it's a little low, and I take it into account when I suggest rest.
+Dopo una notte corta (meno di 6 ore) l'umore è più basso: ¤ contro ¤ su 5 dopo una notte di 7 ore o più. Prova ad andare a letto un po' prima.|After a short night (under 6 hours) your mood is lower: ¤ versus ¤ out of 5 after a night of 7 hours or more. Try going to bed a bit earlier.
+Nei giorni in cui usi molto «¤» (più di ¤ minuti) l'umore è più basso: ¤ contro ¤ su 5. Magari prova a ridurlo.|On days when you use "¤" a lot (more than ¤ minutes) your mood is lower: ¤ versus ¤ out of 5. Maybe try cutting down.
+Nei giorni in cui usi molto «¤» (più di ¤ minuti) l'umore è più alto: ¤ contro ¤ su 5.|On days when you use "¤" a lot (more than ¤ minutes) your mood is higher: ¤ versus ¤ out of 5.
+Non ho ancora abbastanza dati per dirti qualcosa.|I don't have enough data yet to tell you anything.
+Hai dormito poco: oggi ti meriti almeno un'ora di riposo.|You slept little: today you deserve at least an hour of rest.
+Guida ai pannelli|Guide to the panels
+Qui trovi la giornata: i fagiolini (le attività da coltivare) da spuntare, le attività extra e gli impegni obbligatori. Sotto c'è il grafico del tempo occupato con il conto alla rovescia fino all'ora di dormire. Quando spunti qualcosa il tuo amico annaffia la pianta e puoi dire com'è andata. Se la giornata è molto faticosa compare il riposo.|Here you find the day: the beans (activities to cultivate) to tick off, the extra activities and the fixed commitments. Below is the chart of busy time with a countdown to bedtime. When you tick something your friend waters the plant and you can say how it went. If the day is very tiring, rest appears.
+Il mese con i fagiolini e la faccina di ogni giorno. Tocca un giorno per aprirlo, vedere il programma e aggiungere bollini, compleanni ed eventi, anche ripetuti. Le feste del paese scelto colorano tutto il quadrante. Con la ricerca trovi dove cade un'attività.|The month with the beans and the face of each day. Tap a day to open it, see the schedule and add dots, birthdays and events, even repeating ones. The holidays of the chosen country colour the whole day square. With search you find where an activity falls.
+Qui crei le attività da coltivare, con frequenza, durata, momento della giornata, categoria ed energia (se consumano o danno). Ci sono poi le attività extra, le cose da fare in futuro e gli impegni obbligatori con i loro orari. Puoi sospendere per un periodo, archiviare, e modificare le pause salvate.|Here you create the activities to cultivate, with frequency, duration, time of day, category and energy (whether they use or give it). Then there are the extra activities, things to do in the future and fixed commitments with their times. You can pause for a period, archive, and edit the saved pauses.
+Distribuisce le attività nella settimana tenendo conto degli impegni, della durata e dell'energia, così le giornate restano equilibrate. Puoi ridistribuire tutto, scegliere a mano, vedere il carico di ogni giorno e i prossimi sette giorni, e spostare le attività trascinandole.|It spreads the activities across the week taking into account commitments, duration and energy, so days stay balanced. You can redistribute everything, choose by hand, see each day's load and the next seven days, and move activities by dragging them.
+Le tue statistiche: fagiolini raccolti, giardino (una pianta per attività, che cresce quando la fai, appassisce se la salti a lungo in proporzione al suo ritmo e si congela in pausa), tempo per categoria, umore, best e worst, energia e abitudini, sonno e telefono, panoramica e backup. Tieni premuto un nome nelle barre per vedere i grafici di quell'attività.|Your statistics: beans harvested, garden (one plant per activity, which grows when you do it, wilts if you skip it for long in proportion to its rhythm and freezes during a break), time per category, mood, best and worst, energy and habits, sleep and phone, overview and backup. Press and hold a name in the bars to see that activity's charts.
+Una pagina per ogni giorno, con i tuoi ricordi e le foto. Sfoglia con le frecce o con il dito, tocca la data per andare a un altro giorno. Ogni tanto il tuo amico ti ripropone un ricordo del passato.|A page for each day, with your memories and photos. Browse with the arrows or your finger, tap the date to go to another day. Every now and then your friend brings back a memory from the past.
+Pensieri veloci e liste da spuntare, organizzati in cartelle. Non occupano tempo nel programma.|Quick thoughts and lists to tick off, organised in folders. They don't take up time in the schedule.
+Lingua, dati personali (nome, compleanno, ritmo, backup), il tuo amico e i suoi saluti, musica e suoni, attività riservate, calendario e feste, sonno e telefono, tutorial e feedback.|Language, personal data (name, birthday, rhythm, backup), your friend and their greetings, music and sounds, private activities, calendar and holidays, sleep and phone, tutorial and feedback.
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};

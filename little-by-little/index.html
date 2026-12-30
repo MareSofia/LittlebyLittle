@@ -23,7 +23,6 @@
   <div class="arrows"><button id="backButton" disabled aria-label="Annulla l'ultima modifica" title="Annulla l'ultima modifica" onclick="undo()">↶</button><button id="forwardButton" disabled aria-label="Ripeti la modifica annullata" title="Ripeti la modifica annullata" onclick="redo()">↷</button></div>
   <div>
     <div class="logo">Little by Little <span>🌱</span></div>
-    <button class="energy" id="energyBar" onclick="energyTap()" aria-label="Energia"></button>
     <div class="subtitle">A little structure for a life in bloom.</div>
   </div>
   <div class="headerRight"><div class="headerBean"><img id="headerIcon" alt=""></div><button id="settingsButton" aria-label="Impostazioni" onclick="openSettings()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.5 1.6.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.6 2.5.5v3.4l-2.5.5-.7 1.6 1.4 2.1-2.4 2.4-2.1-1.4-1.6.7-.5 2.5h-3.4l-.5-2.5-1.6-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.6-2.5-.5v-3.4l2.5-.5.7-1.6-1.4-2.1 2.4-2.4 2.1 1.4 1.6-.7z"/><circle cx="12" cy="12.9" r="3.3"/></svg></button></div>
@@ -344,6 +343,8 @@
     <h3>Vacanze o periodi di pausa</h3>
     <p class="small">Sospendi insieme impegni e attività: nel periodo scelto non entrano nel programma.</p>
     <button class="secondary wide" onclick="openPause()">Sospendi più cose insieme</button>
+    <p class="small">Tieni premuto «In pausa fino al…» su un'attività sospesa, oppure tocca la matita qui sotto, per cambiare le date.</p>
+    <div id="pauseSaved"></div>
   </div>
   <div class="card" id="archiveCard" style="display:none">
     <details><summary><b>Archivio</b> <span class="small" id="archiveCount"></span></summary><div id="archiveList"></div></details>
@@ -435,16 +436,6 @@
     <p class="small">Ricordati di annaffiare le tue piantine prima che appassiscano!</p>
   </div>
 
-  <div class="card" id="ratingCard">
-    <h2>Valutazione attività</h2>
-    <p class="small" id="rateHint">Tieni premuto un nome per aprire il suo pannello.</p>
-    <div class="rateSearch">
-      <div class="rateSearchRow"><input id="rateSearch" type="search" placeholder="Cerca un'attività…" aria-label="Cerca un'attività" autocomplete="off">
-        <button type="button" id="rateToggle" class="rateToggle" aria-label="Mostra le attività" aria-expanded="false">▾</button></div>
-      <div id="rateNames" hidden></div>
-    </div>
-  </div>
-
   <div class="card">
     <div class="monthControls" style="margin-bottom:14px">
       <button class="secondary" onclick="changeMonth(-1)">← Mese prima</button>
@@ -497,6 +488,28 @@
     <h3 class="worstTitle">Worst: da tenere d'occhio</h3>
     <div id="insightWorst"></div>
     <div id="insightNotes"></div>
+  </div>
+
+  <div class="card" id="sleepCard">
+    <h2>Sonno e telefono</h2>
+    <p class="small energyHint">Come dormi e quanto usi il telefono, messi accanto al tuo umore. Sono coincidenze nei tuoi dati, non certezze.</p>
+    <h3>Come dormi</h3>
+    <div id="sleepBars" class="energyBars"></div>
+    <h3>Uso delle app</h3>
+    <div id="usageBars" class="energyBars"></div>
+    <h3>Consigli e coincidenze</h3>
+    <div id="sleepTips"></div>
+  </div>
+
+  <div class="card" id="energyCard">
+    <h2>Energia e abitudini</h2>
+    <p class="small energyHint">Cosa ti consuma, cosa ti ricarica e come le tue abitudini si legano al tuo umore. Sono coincidenze nei tuoi dati, non certezze.</p>
+    <h3>Cosa ti consuma di più</h3>
+    <div id="energyUse" class="energyBars"></div>
+    <h3>Cosa ti dà più energia</h3>
+    <div id="energyGive" class="energyBars"></div>
+    <h3>Consigli e coincidenze</h3>
+    <div id="energyTips"></div>
   </div>
 
   <div class="card">
@@ -553,6 +566,17 @@
   <button class="linkButton" onclick="pauseAll()">Seleziona tutto</button>
   <div id="pauseList"></div>
   <button class="primary wide" onclick="savePause()">Sospendi</button>
+</dialog>
+
+<dialog id="pauseEditDialog">
+  <button class="closeX" aria-label="Chiudi" onclick="document.getElementById('pauseEditDialog').close()">×</button>
+  <h2>Modifica la pausa</h2>
+  <p class="small" id="pauseEditNames"></p>
+  <div class="twoCols">
+    <div class="formGroup"><label for="pauseEditFrom">Dal</label><input type="date" id="pauseEditFrom"></div>
+    <div class="formGroup"><label for="pauseEditTo">Fino al (facoltativo)</label><input type="date" id="pauseEditTo"></div></div>
+  <button class="primary wide" onclick="savePauseEdit()">Salva</button>
+  <button class="secondary wide" style="margin-top:8px" onclick="endPauseEdit()">Riprendi ora</button>
 </dialog>
 
 <dialog id="togetherDialog">
@@ -742,9 +766,30 @@
   <label class="checkLine"><input type="checkbox" id="holidayOn" onchange="setHolidayOn(this.checked)"> Mostra le feste sul calendario</label>
   <label for="holidayCountry">Feste di quale paese?</label>
   <select id="holidayCountry" onchange="setHolidayCountry(this.value)"><option value="">Quello della lingua scelta</option><option value="it">Italia</option><option value="fr">Francia</option><option value="es">Spagna</option><option value="de">Germania</option><option value="cn">Cina</option><option value="uk">Regno Unito</option><option value="us">Stati Uniti</option></select>
+  <h3>Sonno e telefono</h3>
+  <label class="checkLine"><input type="checkbox" id="sleepAuto" onchange="setSleepAuto(this.checked)"> Salva in automatico quando vado a dormire e quando mi sveglio</label>
+  <p class="small">Nell'app installata uso l'ultimo spegnimento dello schermo e la prima accensione. Dal browser uso l'ultima e la prima volta che apri l'app: è un'approssimazione.</p>
+  <p class="small" id="sleepLast"></p>
+  <h4 class="subHead">Correggi l'ultima notte</h4>
+  <div class="twoCols"><div class="formGroup"><label for="sleepBed">A letto alle</label><input type="time" id="sleepBed"></div>
+    <div class="formGroup"><label for="sleepWake">Sveglia alle</label><input type="time" id="sleepWake"></div></div>
+  <button class="secondary wide" onclick="saveSleepManual()">Salva la notte</button>
+  <label class="checkLine" style="margin-top:14px"><input type="checkbox" id="usageOn" onchange="setUsageOn(this.checked)"> Controlla l'uso delle app</label>
+  <p class="small">Scegli tu le app da controllare (per esempio Instagram o WhatsApp). Il telefono me le mostra e io le conto ogni giorno. Funziona solo nell'app Android installata e chiede il permesso speciale «Accesso ai dati di utilizzo».</p>
+  <button class="secondary wide" id="usagePick" onclick="chooseApps()">Scegli le app</button>
+  <div id="usageApps"></div>
   <h3>Come funziona</h3>
   <button class="secondary wide" onclick="openTutorial()">Rivedi il tutorial</button>
   <p class="small">Tieni premuto per 3 secondi su qualsiasi pulsante o riquadro: il tuo amico ti spiega a cosa serve.</p>
+  <h4 class="subHead">Guida ai pannelli</h4>
+  <details class="guideItem"><summary>Oggi</summary><p>Qui trovi la giornata: i fagiolini (le attività da coltivare) da spuntare, le attività extra e gli impegni obbligatori. Sotto c'è il grafico del tempo occupato con il conto alla rovescia fino all'ora di dormire. Quando spunti qualcosa il tuo amico annaffia la pianta e puoi dire com'è andata. Se la giornata è molto faticosa compare il riposo.</p></details>
+  <details class="guideItem"><summary>Calendario</summary><p>Il mese con i fagiolini e la faccina di ogni giorno. Tocca un giorno per aprirlo, vedere il programma e aggiungere bollini, compleanni ed eventi, anche ripetuti. Le feste del paese scelto colorano tutto il quadrante. Con la ricerca trovi dove cade un'attività.</p></details>
+  <details class="guideItem"><summary>Attività</summary><p>Qui crei le attività da coltivare, con frequenza, durata, momento della giornata, categoria ed energia (se consumano o danno). Ci sono poi le attività extra, le cose da fare in futuro e gli impegni obbligatori con i loro orari. Puoi sospendere per un periodo, archiviare, e modificare le pause salvate.</p></details>
+  <details class="guideItem"><summary>Planner</summary><p>Distribuisce le attività nella settimana tenendo conto degli impegni, della durata e dell'energia, così le giornate restano equilibrate. Puoi ridistribuire tutto, scegliere a mano, vedere il carico di ogni giorno e i prossimi sette giorni, e spostare le attività trascinandole.</p></details>
+  <details class="guideItem"><summary>Raccolto</summary><p>Le tue statistiche: fagiolini raccolti, giardino (una pianta per attività, che cresce quando la fai, appassisce se la salti a lungo in proporzione al suo ritmo e si congela in pausa), tempo per categoria, umore, best e worst, energia e abitudini, sonno e telefono, panoramica e backup. Tieni premuto un nome nelle barre per vedere i grafici di quell'attività.</p></details>
+  <details class="guideItem"><summary>Diario</summary><p>Una pagina per ogni giorno, con i tuoi ricordi e le foto. Sfoglia con le frecce o con il dito, tocca la data per andare a un altro giorno. Ogni tanto il tuo amico ti ripropone un ricordo del passato.</p></details>
+  <details class="guideItem"><summary>Note</summary><p>Pensieri veloci e liste da spuntare, organizzati in cartelle. Non occupano tempo nel programma.</p></details>
+  <details class="guideItem"><summary>Impostazioni</summary><p>Lingua, dati personali (nome, compleanno, ritmo, backup), il tuo amico e i suoi saluti, musica e suoni, attività riservate, calendario e feste, sonno e telefono, tutorial e feedback.</p></details>
   <h3>Feedback</h3>
   <div id="feedbackBox">
     <p class="small">Cosa ti piace? Cosa cambieresti? Mi piacerebbe tanto saperlo.</p>

@@ -249,17 +249,47 @@ Android WebView:
 
 ## 5. Making a release
 
-1. Create a signing key (keep it safe and **never commit it**; `*.jks` and
+Both authors sign with the **same** key. An update only installs over an app signed
+with the same key.
+
+1. Create the key once (keep a backup and **never commit it**; `*.jks` and
    `*.keystore` are git-ignored):
    ```bash
-   keytool -genkey -v -keystore ~/little-by-little.jks -alias key -keyalg RSA -keysize 2048 -validity 10000
+   keytool -genkeypair -v -keystore ~/little-by-little.jks -alias littlebylittle -keyalg RSA -keysize 4096 -validity 10000
    ```
-2. In Android Studio: **Build → Generate Signed App Bundle / APK**, choose that key.
-3. Or from the terminal: `npm run aab:release` (an `.aab` file for Google Play).
+2. Share the file and its password with the other author over an encrypted channel.
+3. On each computer, create `src-capacitor/android/keystore.properties` (git-ignored):
+   ```properties
+   storeFile=/absolute/path/to/little-by-little.jks
+   storePassword=...
+   keyAlias=littlebylittle
+   keyPassword=...
+   ```
+4. Increase `versionCode` and `versionName` in `android/app/build.gradle`.
+5. Build from `src-capacitor`: `npm run sync && cd android && ./gradlew assembleRelease`
+   for an APK, or `npm run aab:release` for an `.aab` (Google Play).
 
-> The `release` build type currently uses the *debug* signing key
-> (`app/build.gradle`). That is fine for testing, but replace it with a proper
-> signing configuration before publishing.
+> Without `keystore.properties` the release build is **unsigned** (the APK is named
+> `app-release-unsigned.apk`), and `npm run run:android:release` does not work.
+
+### Automatic GitHub release
+
+`.github/workflows/release.yml` builds, signs and publishes the APK when you push a
+version tag.
+
+One-time setup (needs the [GitHub CLI](https://cli.github.com) and admin access to the repo):
+
+```bash
+base64 < ~/little-by-little.jks | gh secret set KEYSTORE_BASE64
+gh secret set KEYSTORE_PASSWORD   # asks for the password
+```
+
+For each release, increase `versionCode` and `versionName`, commit, then:
+
+```bash
+git tag v1.1        # must match versionName
+git push origin main v1.1
+```
 
 See [FDROID_NOTES.md](FDROID_NOTES.md) for the extra steps to publish on F-Droid.
 

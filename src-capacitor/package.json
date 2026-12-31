@@ -7,6 +7,7 @@
     "sync": "npm run build:www && cap sync android",
     "android": "npm run sync && cap open android",
     "run:android": "npm run sync && cap run android",
+    "run:android:release": "npm run sync && cd android && ./gradlew installRelease && adb shell am start -n app.littlebylittle/.MainActivity",
     "assets": "capacitor-assets generate --android --iconBackgroundColor '#f6f4ec'",
     "apk:debug": "npm run sync && cd android && ./gradlew assembleDebug",
     "aab:release": "npm run sync && cd android && ./gradlew bundleRelease"

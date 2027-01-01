@@ -2030,6 +2030,9 @@ function insights(range=statRange) {
    ENERGIA E ABITUDINI: cosa consuma, cosa ricarica, e come le abitudini si legano all'umore
 -------------------------------------------------- */
 const sgn=v=>(v>0?"+":v<0?"−":"")+Math.abs(Math.round(v));
+/* Ogni consiglio ha la stessa forma: che cosa ho notato (due numeri a confronto), su quanti giorni, e cosa provare.
+   Se ne mostrano al massimo 3, uno per tipo, e solo quelli con una differenza netta su abbastanza giorni. */
+const TIP_MIN_DAYS=4, TIP_ENERGY=20, TIP_MOOD=.5, TIP_MAX=3;
 function energyReport(range=statRange) {
   const today=dateKey(new Date()), keys=rangeKeys(range).filter(k=>k<=today);
   const acts={}, days={}, skips={};
@@ -2048,73 +2051,77 @@ function energyReport(range=statRange) {
     shownExtras(key).filter(isDone).forEach(s=>put("e:"+nameKey(s.name),s.name,s,energyOf(s,data.ratings["e:"+s.id])));
   });
   const list=Object.values(acts), dayList=Object.values(days);
-  const moodOf=ds=>{ const v=ds.map(k=>days[k]?.mood).filter(Boolean); return v; };
-  const tips=[], f1=v=>v.toFixed(1);
+  const moodOf=ds=>ds.map(k=>days[k]?.mood).filter(Boolean);
   const withE=dayList.filter(d=>d.hasE), avgNet=ds=>ds.length?mean(ds.map(d=>d.net)):0;
-  // 1. attività insieme nello stesso giorno
+  const cands=[];   // {kind,title,rows:[[label,value-A,value-B]...],days,advice,strength}
+  const E=(a,b)=>[ "Energia",sgn(a),sgn(b) ], M=(a,b)=>[ "Umore",a.toFixed(1)+"/5",b.toFixed(1)+"/5" ];
+  const strength=(dE,dM,n)=>Math.max(Math.abs(dE)/50,Math.abs(dM)/1.5)*Math.min(1,n/8);
+
+  // attività insieme nello stesso giorno
   const pairs={};
   withE.forEach(d=>{ const ids=[...d.ids]; for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++) (pairs[ids[i]+"|"+ids[j]] ||= []).push(d); });
-  Object.entries(pairs).filter(([,ds])=>ds.length>=MIN_SAMPLES).map(([k,ds])=>{
-    const [a,b]=k.split("|"), rest=withE.filter(d=>!ds.includes(d));
-    return rest.length>=MIN_SAMPLES?{a:acts[a],b:acts[b],mine:avgNet(ds),rest:avgNet(rest)}:null;
-  }).filter(Boolean).map(p=>({...p,diff:p.mine-p.rest})).filter(p=>Math.abs(p.diff)>=15).sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff)).slice(0,2).forEach(p=>
-    tips.push(p.diff<0?`Fare «${p.a.name}» e «${p.b.name}» nello stesso giorno ti consuma di più: il bilancio dell'energia è ${sgn(p.mine)} contro ${sgn(p.rest)} negli altri giorni. Prova a separarle.`
-      :`«${p.a.name}» e «${p.b.name}» nello stesso giorno ti consumano meno: il bilancio dell'energia è ${sgn(p.mine)} contro ${sgn(p.rest)} negli altri giorni. Funzionano bene insieme.`));
-  // 2. giornate piene contro giornate leggere
-  const full=withE.filter(d=>d.ids.size>=4), light=withE.filter(d=>d.ids.size<=2);
-  if(full.length>=MIN_SAMPLES && light.length>=MIN_SAMPLES) {
-    if(avgNet(full)-avgNet(light)<=-15) tips.push(`Nelle giornate piene (4 cose o più) l'energia ne risente: bilancio ${sgn(avgNet(full))} contro ${sgn(avgNet(light))} delle giornate leggere. Prova a distribuire meglio la settimana.`);
-    const mf=moodOf(full.map(d=>d.key)), ml=moodOf(light.map(d=>d.key));
-    if(mf.length>=MIN_SAMPLES && ml.length>=MIN_SAMPLES && Math.abs(mean(mf)-mean(ml))>=.3) tips.push(`Nelle giornate piene l'umore è ${f1(mean(mf))} su 5, contro ${f1(mean(ml))} delle giornate più leggere.`);
-  }
-  // 3. più giorni di fila
-  list.forEach(a=>{
-    const ds=[...a.days].sort(), streak=[], other=[];
-    ds.forEach(k=>{ const p1=dateKey(addDays(parseDate(k),-1)), p2=dateKey(addDays(parseDate(k),-2)); (a.days.has(p1)&&a.days.has(p2)?streak:other).push(k); });
-    const ms=moodOf(streak), mo=moodOf(other);
-    if(ms.length>=2 && mo.length>=2 && Math.abs(mean(ms)-mean(mo))>=.4) a.streak={up:mean(ms)>mean(mo),a:mean(ms),b:mean(mo)};
+  Object.entries(pairs).filter(([,ds])=>ds.length>=TIP_MIN_DAYS).forEach(([k,ds])=>{
+    const [a,b]=k.split("|"), rest=withE.filter(d=>!ds.includes(d)); if(rest.length<TIP_MIN_DAYS) return;
+    const dE=avgNet(ds)-avgNet(rest); if(Math.abs(dE)<TIP_ENERGY) return;
+    cands.push({kind:"together",title:`${acts[a].name} + ${acts[b].name}`,labels:["Insieme","Altri giorni"],rows:[E(avgNet(ds),avgNet(rest))],days:ds.length,
+      advice:dE<0?"Prova a metterle in giorni diversi.":"Funzionano bene insieme: puoi abbinarle.",strength:strength(dE,0,ds.length)});
   });
-  list.filter(a=>a.streak).slice(0,2).forEach(a=>tips.push(a.streak.up
-    ?`Quando fai «${a.name}» per più giorni di fila l'umore sale: ${f1(a.streak.a)} contro ${f1(a.streak.b)} su 5 negli altri giorni in cui la fai.`
-    :`Quando fai «${a.name}» per più giorni di fila l'umore scende: ${f1(a.streak.a)} contro ${f1(a.streak.b)} su 5 negli altri giorni in cui la fai. Forse conviene alternarla con un giorno di pausa.`));
-  // 4. quante volte a settimana e benessere
+  // giornate piene
+  const full=withE.filter(d=>d.ids.size>=4), light=withE.filter(d=>d.ids.size<=2);
+  if(full.length>=TIP_MIN_DAYS && light.length>=TIP_MIN_DAYS) {
+    const dE=avgNet(full)-avgNet(light), mf=moodOf(full.map(d=>d.key)), ml=moodOf(light.map(d=>d.key));
+    const dM=mf.length>=TIP_MIN_DAYS&&ml.length>=TIP_MIN_DAYS?mean(mf)-mean(ml):0;
+    if(dE<=-TIP_ENERGY || dM<=-TIP_MOOD) cands.push({kind:"full",title:"4 cose o più in un giorno",labels:["Giornate piene","Giornate leggere"],
+      rows:[E(avgNet(full),avgNet(light)),...(dM?[M(mean(mf),mean(ml))]:[])],days:full.length,advice:"Prova a distribuire meglio la settimana.",strength:strength(dE,dM,full.length)});
+  }
+  // più giorni di fila, quante volte a settimana
   const weeks=[...new Set(keys.map(k=>dateKey(mondayOf(parseDate(k)))))];
   list.forEach(a=>{
+    const streak=[], other=[];
+    [...a.days].sort().forEach(k=>{ const p1=dateKey(addDays(parseDate(k),-1)), p2=dateKey(addDays(parseDate(k),-2)); (a.days.has(p1)&&a.days.has(p2)?streak:other).push(k); });
+    const ms=moodOf(streak), mo=moodOf(other);
+    if(ms.length>=TIP_MIN_DAYS && mo.length>=TIP_MIN_DAYS && Math.abs(mean(ms)-mean(mo))>=TIP_MOOD) cands.push({kind:"streak",title:a.name,labels:["Giorni di fila","Altri giorni"],
+      rows:[M(mean(ms),mean(mo))],days:ms.length,advice:mean(ms)>mean(mo)?"Tenere il ritmo ti fa bene.":"Prova ad alternarla con un giorno di pausa.",strength:strength(0,mean(ms)-mean(mo),ms.length)});
     const rows=weeks.map(w=>{ const ds=Array.from({length:7},(_,i)=>dateKey(addDays(parseDate(w),i))).filter(k=>days[k]);
-      const m=moodOf(ds); return {n:ds.filter(k=>a.days.has(k)).length,m:m.length>=2?mean(m):null}; }).filter(r=>r.m!==null);
+      const m=moodOf(ds); return {n:ds.filter(k=>a.days.has(k)).length,m:m.length>=3?mean(m):null}; }).filter(r=>r.m!==null);
     const max=Math.max(0,...rows.map(r=>r.n)); if(max<2) return;
     const T=Math.max(2,Math.ceil(max/2)), hi=rows.filter(r=>r.n>=T), lo=rows.filter(r=>r.n<T);
-    if(hi.length>=2 && lo.length>=2 && Math.abs(mean(hi.map(r=>r.m))-mean(lo.map(r=>r.m)))>=.3) a.freq={T,up:mean(hi.map(r=>r.m))>mean(lo.map(r=>r.m)),a:mean(hi.map(r=>r.m)),b:mean(lo.map(r=>r.m))};
+    if(hi.length>=3 && lo.length>=3 && Math.abs(mean(hi.map(r=>r.m))-mean(lo.map(r=>r.m)))>=TIP_MOOD) {
+      const up=mean(hi.map(r=>r.m))>mean(lo.map(r=>r.m));
+      cands.push({kind:"freq",title:a.name,labels:[`${T} volte a settimana o più`,"Meno spesso"],rows:[M(mean(hi.map(r=>r.m)),mean(lo.map(r=>r.m)))],days:hi.length*7,
+        advice:up?"Ti fa bene la costanza.":"Forse è meglio farla meno spesso.",strength:strength(0,mean(hi.map(r=>r.m))-mean(lo.map(r=>r.m)),hi.length*3)});
+    }
   });
-  list.filter(a=>a.freq).slice(0,2).forEach(a=>tips.push(a.freq.up
-    ?`Nelle settimane in cui fai «${a.name}» spesso (${a.freq.T} volte o più) l'umore è più alto: ${f1(a.freq.a)} contro ${f1(a.freq.b)} su 5. Ti fa bene la costanza.`
-    :`Nelle settimane in cui fai «${a.name}» spesso (${a.freq.T} volte o più) l'umore è più basso: ${f1(a.freq.a)} contro ${f1(a.freq.b)} su 5. Forse è meglio farla meno spesso.`));
-  // 5. quando la salti
+  // quando la salti
   Object.entries(skips).forEach(([id,s])=>{
     const a=acts[id]; if(!a) return;
     const ms=moodOf([...s.days].filter(k=>!a.days.has(k))), md=moodOf([...a.days]);
-    if(ms.length>=MIN_SAMPLES && md.length>=MIN_SAMPLES && Math.abs(mean(ms)-mean(md))>=.3) tips.push(mean(ms)<mean(md)
-      ?`Nei giorni in cui salti «${s.name}» l'umore è più basso: ${f1(mean(ms))} contro ${f1(mean(md))} su 5 quando la fai. Sembra che ti manchi.`
-      :`Nei giorni in cui salti «${s.name}» l'umore è più alto: ${f1(mean(ms))} contro ${f1(mean(md))} su 5 quando la fai. Forse ti pesa e puoi alleggerirla.`);
+    if(ms.length>=TIP_MIN_DAYS && md.length>=TIP_MIN_DAYS && Math.abs(mean(ms)-mean(md))>=TIP_MOOD) cands.push({kind:"skip",title:s.name,labels:["Quando la salti","Quando la fai"],
+      rows:[M(mean(ms),mean(md))],days:ms.length,advice:mean(ms)<mean(md)?"Sembra che ti manchi: proteggi questo momento.":"Forse ti pesa: prova ad alleggerirla.",strength:strength(0,mean(ms)-mean(md),ms.length)});
   });
-  // 6. le pause (su tutto il tempo registrato)
+  // le pause (su tutto il tempo registrato)
   const allKeys=rangeKeys("all").filter(k=>k<=today), seenP=new Set();
-  const paused=[...data.activities.filter(a=>!secretActivity(a)),...data.fixed].filter(x=>(x.pauses||[]).length);
-  paused.forEach(item=>{
+  [...data.activities.filter(a=>!secretActivity(a)),...data.fixed].filter(x=>(x.pauses||[]).length).forEach(item=>{
     const ref=refOfItem(item); if(seenP.has(ref)) return; seenP.add(ref);
     const inP=allKeys.filter(k=>itemsOf(ref).some(it=>isPausedOn(it,k))), out=allKeys.filter(k=>!inP.includes(k));
-    const mm=k=>{ const m=moodScore(data.moods[k]); return m||null; };
-    const mi=inP.map(mm).filter(Boolean), mo=out.map(mm).filter(Boolean);
-    if(mi.length>=MIN_SAMPLES && mo.length>=MIN_SAMPLES && Math.abs(mean(mi)-mean(mo))>=.3) tips.push(mean(mi)<mean(mo)
-      ?`Durante la pausa di «${item.name}» l'umore è stato più basso: ${f1(mean(mi))} contro ${f1(mean(mo))} nel resto del tempo. Forse ti mancava.`
-      :`Durante la pausa di «${item.name}» l'umore è stato più alto: ${f1(mean(mi))} contro ${f1(mean(mo))} nel resto del tempo. Forse la pausa ti ha fatto bene.`);
-    const ei=allKeys.filter(k=>inP.includes(k)&&days[k]?.hasE), eo=allKeys.filter(k=>!inP.includes(k)&&days[k]?.hasE);
-    if(ei.length>=MIN_SAMPLES && eo.length>=MIN_SAMPLES && avgNet(ei.map(k=>days[k]))-avgNet(eo.map(k=>days[k]))>=15)
-      tips.push(`Nei giorni di pausa di «${item.name}» hai più energia: bilancio ${sgn(avgNet(ei.map(k=>days[k])))} contro ${sgn(avgNet(eo.map(k=>days[k])))} nel resto del tempo.`);
+    const mi=inP.map(k=>moodScore(data.moods[k])).filter(Boolean), mo=out.map(k=>moodScore(data.moods[k])).filter(Boolean);
+    if(mi.length>=TIP_MIN_DAYS && mo.length>=TIP_MIN_DAYS && Math.abs(mean(mi)-mean(mo))>=TIP_MOOD) cands.push({kind:"pause",title:item.name,labels:["In pausa","Nel resto del tempo"],
+      rows:[M(mean(mi),mean(mo))],days:mi.length,advice:mean(mi)<mean(mo)?"Forse ti mancava: valuta di riprenderla.":"La pausa ti ha fatto bene: puoi tenerla più leggera.",strength:strength(0,mean(mi)-mean(mo),mi.length)});
   });
+  // i più solidi, uno per tipo
+  const tips=[], used=new Set();
+  cands.sort((x,y)=>y.strength-x.strength).forEach(c=>{ if(tips.length<TIP_MAX && !used.has(c.kind)) { used.add(c.kind); tips.push(c); } });
   const avg=a=>a.sum/a.n;
   return {use:list.filter(a=>a.n&&avg(a)<0).sort((x,y)=>avg(x)-avg(y)).slice(0,5).map(a=>({...a,v:avg(a)})),
     give:list.filter(a=>a.n&&avg(a)>0).sort((x,y)=>avg(y)-avg(x)).slice(0,5).map(a=>({...a,v:avg(a)})),tips};
+}
+const TIP_KINDS={together:"Attività insieme",full:"Giornate piene",streak:"Giorni di fila",freq:"Quante volte a settimana",skip:"Quando la salti",pause:"Durante una pausa"};
+function tipHTML(t) {
+  return `<div class="tipCard"><div class="tipKind">${TIP_KINDS[t.kind]||""}</div><div class="tipTitle" translate="no">${escapeHTML(t.title)}</div>
+    <div class="tipCmp"><span></span><b>${t.labels[0]}</b><b>${t.labels[1]}</b></div>
+    ${t.rows.map(r=>`<div class="tipCmp"><span>${r[0]}</span><i>${r[1]}</i><i>${r[2]}</i></div>`).join("")}
+    <p class="tipDays">Basato su ${t.days} giorni</p>
+    <p class="tipAdvice"><b>Cosa provare:</b> ${t.advice}</p></div>`;
 }
 function renderEnergyCard() {
   if(!el("energyUse")) return;
@@ -2125,9 +2132,117 @@ function renderEnergyCard() {
     <div class="barCount">${sgn(x.v)}</div></div>`).join(""):`<p class="small">${empty}</p>`;
   el("energyUse").innerHTML=bars(r.use,"use","Non c'è ancora nessuna attività che consuma energia.");
   el("energyGive").innerHTML=bars(r.give,"give","Non c'è ancora nessuna attività che dà energia.");
-  el("energyTips").innerHTML=r.tips.length?r.tips.map(t=>`<p class="notice">${escapeHTML(t)}</p>`).join("")
-    :`<p class="small">Non ho ancora abbastanza dati: segna come fatte le attività con la loro energia e scegli la faccina del giorno.</p>`;
+  el("energyTips").innerHTML=r.tips.length?r.tips.map(tipHTML).join("")
+    :`<p class="small">Non ho ancora trovato niente di chiaro: servono più giorni di dati. Meglio pochi consigli solidi che tanti casuali.</p>`;
 }
+
+
+
+/* --------------------------------------------------
+   TEMI: STAGIONI (colori dell'app e giardino) E TEMA NOTTURNO
+-------------------------------------------------- */
+function seasonOf(date=new Date()) {
+  const v=(date.getMonth()+1)*100+date.getDate();
+  return v>=1221||v<320 ? "inverno" : v<621 ? "primavera" : v<923 ? "estate" : "autunno";
+}
+const currentSeason=()=>{ const t=data.theme||"standard"; return t==="auto"?seasonOf():t; };
+const SEASON_UI={   // tonalità verso cui spostare i verdi dell'app, e sfondo
+  primavera:{hue:338,cream:"#fcf1f4",bar:"#fcf1f4"},
+  estate:{hue:192,cream:"#eef7f8",bar:"#eef7f8"},
+  autunno:{hue:24,cream:"#f9efe2",bar:"#f9efe2"},
+  inverno:{hue:224,cream:"#eef2f8",bar:"#eef2f8"}};
+function toHSL(r,g,b) {
+  r/=255; g/=255; b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2; let h=0, s=0;
+  if(mx!==mn) { const d=mx-mn; s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; h*=60; }
+  return [h,s,l];
+}
+function fromHSL(h,s,l) {
+  const f=n=>{ const k=(n+h/30)%12, a=s*Math.min(l,1-l); return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))); };
+  return [f(0),f(8),f(4)];
+}
+function shiftColor(str,target) {
+  return str.replace(/#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|rgba?\([^)]*\)/gi,m=>{
+    let r,g,b,a=null;
+    if(m[0]==="#") { let x=m.slice(1); if(x.length===3) x=[...x].map(c=>c+c).join(""); r=parseInt(x.slice(0,2),16); g=parseInt(x.slice(2,4),16); b=parseInt(x.slice(4,6),16); if(x.length===8) a=parseInt(x.slice(6,8),16)/255; }
+    else { const n=m.match(/[\d.]+/g).map(Number); [r,g,b]=n; if(n.length>3) a=n[3]; }
+    const [h,s,l]=toHSL(r,g,b);
+    if(s<.1 || h<60 || h>200) return m;
+    const [nr,ng,nb]=fromHSL((target+(h-140)*.45+360)%360,s,l);
+    return a===null?`rgb(${nr},${ng},${nb})`:`rgba(${nr},${ng},${nb},${a.toFixed(3)})`;
+  });
+}
+let themeProps=null, themeApplied="standard";
+function collectThemeProps() {
+  const out=[];
+  const walk=rules=>[...rules].forEach(r=>{
+    if(r.cssRules) walk(r.cssRules);
+    if(r.style) for(let i=0;i<r.style.length;i++) {
+      const p=r.style[i], v=r.style.getPropertyValue(p);
+      if(/#[0-9a-f]{3,8}\b|rgba?\(/i.test(v)) out.push([r.style,p,v,r.style.getPropertyPriority(p)]);
+    }
+  });
+  [...document.styleSheets].forEach(ss=>{ try { if(!ss.href || ss.href.startsWith(location.origin)) walk(ss.cssRules); } catch(e) {} });
+  return out;
+}
+function applyTheme() {
+  const season=currentSeason(), ui=SEASON_UI[season];
+  document.documentElement.dataset.season=season;
+  if(season!==themeApplied) {
+    themeProps ||= collectThemeProps();
+    themeProps.forEach(([st,p,v,pr])=>st.setProperty(p,ui?shiftColor(v,ui.hue):v,pr));
+    themeApplied=season;
+  }
+  document.documentElement.style.setProperty("--cream",ui?ui.cream:"#f6f4ec");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",nightOn()?"#1a1a1a":(ui?ui.bar:"#f6f4ec"));
+  if(el("themeSel")) { el("themeSel").value=data.theme||"standard"; el("nightSel").value=data.night||"off"; }
+}
+const nightOn=()=>{ const n=data.night||"off"; if(n==="on") return true; if(n!=="auto") return false; const h=new Date().getHours(); return h>=20||h<5; };
+function applyNight() {
+  document.documentElement.classList.toggle("night",nightOn());
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",nightOn()?"#1a1a1a":(SEASON_UI[currentSeason()]?.bar||"#f6f4ec"));
+}
+function setTheme(v) { data.theme=v; saveData(); applyTheme(); renderGarden(); }
+function setNight(v) { data.night=v; saveData(); applyNight(); }
+setInterval(()=>{ applyNight(); if(themeApplied!==currentSeason()) { applyTheme(); renderGarden(); } },60000);
+
+/* il giardino segue la stagione */
+const GARDEN_SEASONS={
+  primavera:{sky:["#bfe3f7","#f3fbf0"],hill:"#b4d98a",ground:"#b5dc84",patch:"#c4e695",tuft:"#78a850",leaf:"#a6d17a",leafS:"#74a252",fruit:"#f7b6cb",flakes:["#f9c6d6","#ffe3ec","#ffffff"],flakeN:1.6},
+  estate:{sky:["#8fd0f2","#e9f7f6"],hill:"#98c46c",ground:"#9cc866",patch:"#aad474",tuft:"#5f9a3f",leaf:"#6fae4c",leafS:"#4a8236",fruit:"#f5707a",flakes:["#fff3a8","#ffe27a"],flakeN:.6},
+  autunno:{sky:["#d9c3b0","#fbe7cc"],hill:"#cfa85a",ground:"#c9b062",patch:"#d6bd74",tuft:"#a8803a",leaf:"#e08a3c",leafS:"#b5602a",fruit:"#c9552e",flakes:["#e5893c","#c7552b","#e8b04a"],flakeN:1.8},
+  inverno:{sky:["#b9cadf","#eef3f8"],hill:"#dfe9ef",ground:"#eaf1f5",patch:"#f7fafc",tuft:"#9fb4bf",leaf:"#a7c3b3",leafS:"#7c9a8b",fruit:"#ffffff",flakes:["#ffffff","#e4f0fa"],flakeN:1.6}};
+let GS=null;
+
+/* --------------------------------------------------
+   ASPETTO: GRANDEZZA DEI TESTI E FONT
+-------------------------------------------------- */
+const FONTS={
+  nunito:`"Nunito",ui-rounded,"SF Pro Rounded","Trebuchet MS",sans-serif`,
+  atkinson:`"Atkinson Hyperlegible","Nunito",ui-rounded,Verdana,sans-serif`,
+  lora:`"Lora",Georgia,"Times New Roman",serif`,
+  hand:`"Patrick Hand","Comic Sans MS","Segoe Print",cursive`,
+  system:`system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`};
+let scaleStyle=null;
+function buildScaleRules() {   // tutti i font-size in px del foglio di stile, moltiplicati per --fs
+  const out=[];
+  const walk=(rules,wrap)=>[...rules].forEach(r=>{
+    if(r.cssRules && r.media) { const inner=[]; walk(r.cssRules,x=>inner.push(x)); if(inner.length) out.push(`@media ${r.media.mediaText}{${inner.join("")}}`); }
+    else if(r.style && r.selectorText && /^[\d.]+px$/.test(r.style.fontSize)) wrap(`${r.selectorText}{font-size:calc(${r.style.fontSize} * var(--fs,1)) !important}`);
+  });
+  [...document.styleSheets].forEach(ss=>{ try { if(ss.cssRules && !ss.href?.startsWith("http")) walk(ss.cssRules,x=>out.push(x)); } catch(e) {} });
+  return out.join("\n");
+}
+function applyAppearance() {
+  const root=document.documentElement, sc=(data.fontScale||100)/100;
+  root.style.setProperty("--fs",String(sc));
+  root.style.setProperty("--ff",FONTS[data.fontFamily]||FONTS.nunito);
+  if(sc!==1 && !scaleStyle) { scaleStyle=document.createElement("style"); scaleStyle.textContent=buildScaleRules(); document.head.appendChild(scaleStyle); }
+  document.body.style.fontSize=`calc(16px * ${sc})`;
+  if(el("fontScale")) { el("fontScale").value=data.fontScale||100; el("fontScaleVal").textContent=(data.fontScale||100)+"%"; el("fontFamily").value=data.fontFamily||"nunito"; }
+}
+function setFontScale(v) { data.fontScale=Math.max(85,Math.min(130,Number(v)||100)); saveData(); applyAppearance(); }
+function setFontFamily(v) { data.fontFamily=FONTS[v]?v:"nunito"; saveData(); applyAppearance(); }
 
 /* --------------------------------------------------
    SONNO E USO DEL TELEFONO
@@ -2700,7 +2815,7 @@ function openSettings() {
   el("holidayOn").checked=!data.holidayOff; el("holidayCountry").value=data.holidayCountry||"";
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
-  openRoutine(); renderSleepSettings();
+  openRoutine(); renderSleepSettings(); applyAppearance(); applyTheme();
   updateSoundButton(); updateMusicButton(); updateVeilButtons(); playSound("tap");
   el("settingsDialog").showModal();
 }
@@ -3223,7 +3338,7 @@ function plantSVG(p,a) {
 const INK="#7a5a3c";
 // il vento passa come un'onda: ogni ciuffo si piega un attimo dopo quello alla sua sinistra
 const windy=(shape,x,i=0)=>`<g class="sway" style="animation-delay:${(x/260+noise(i)*.35-12).toFixed(2)}s">${shape}</g>`;
-const tuft=(x,y)=>`<path d="M${x-9} ${y} l3 -9 3 8 3 -13 3 13 4 -8 2 9" fill="none" stroke="#6f9a4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+const tuft=(x,y)=>`<path d="M${x-9} ${y} l3 -9 3 8 3 -13 3 13 4 -8 2 9" fill="none" stroke="${GS?.tuft||"#6f9a4d"}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 const stone=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.58}" fill="#c9bfa6" stroke="#8f8068" stroke-width="2"/>`;
 const daisy=(x,y,c)=>[[0,-5],[5,0],[0,5],[-5,0]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="4" fill="${c}"/>`).join("")+`<circle cx="${x}" cy="${y}" r="3" fill="#f6c84c"/>`;
 const mushroom=(x,y)=>`<path d="M${x-5} ${y} v12 q5 4 10 0 v-12z" fill="#fff1d8" stroke="${INK}" stroke-width="2"/><path d="M${x-15} ${y+1} q2 -17 15 -17 q13 0 15 17 q-15 6 -30 0z" fill="#e58b70" stroke="${INK}" stroke-width="2"/><circle cx="${x-5}" cy="${y-7}" r="2.5" fill="#fff1d8"/><circle cx="${x+6}" cy="${y-4}" r="2" fill="#fff1d8"/>`;
@@ -3231,9 +3346,9 @@ const fence=(x,y,n)=>`<path d="M${x} ${y+9} h${(n-1)*24} M${x} ${y+22} h${(n-1)*
   +Array.from({length:n},(_,i)=>`<path d="M${x+i*24-5} ${y+34} v-30 l5 -7 5 7 v30z" fill="#dfb37f" stroke="${INK}" stroke-width="2"/>`).join("");
 const pond=(x,y)=>`<path d="M${x-52} ${y} q4 -30 48 -27 q52 -4 56 24 q-4 30 -52 28 q-50 3 -52 -25z" fill="#a9d8dc" stroke="#8f8068" stroke-width="5"/><path d="M${x-28} ${y-7} q10 -6 20 0 M${x+4} ${y+11} q11 -6 22 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="${x+20}" cy="${y-8}" rx="13" ry="7" fill="#8cc665" stroke="#5f9448" stroke-width="2"/>${daisy(x+22,y-11,"#f6c1d0")}`;
 const bushyTree=(x,y)=>`<path d="M${x-9} ${y+22} q5 34 -9 56 h38 q-14 -22 -9 -56z" fill="#c4905f" stroke="${INK}" stroke-width="3"/>`
-  +[[-34,12,30],[34,12,30],[0,22,34],[-18,-18,32],[20,-18,32],[0,-30,28]].map(([a,b,r])=>`<circle cx="${x+a}" cy="${y+b}" r="${r}" fill="#85b55c" stroke="#5c8442" stroke-width="3"/>`).join("")
-  +`<circle cx="${x}" cy="${y-2}" r="35" fill="#85b55c"/>`
-  +[[-28,2],[18,-22],[30,20],[-6,24]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="6" fill="#f59a73" stroke="${INK}" stroke-width="2"/>`).join("");
+  +[[-34,12,30],[34,12,30],[0,22,34],[-18,-18,32],[20,-18,32],[0,-30,28]].map(([a,b,r])=>`<circle cx="${x+a}" cy="${y+b}" r="${r}" fill="${GS?.leaf||"#85b55c"}" stroke="${GS?.leafS||"#5c8442"}" stroke-width="3"/>`).join("")
+  +`<circle cx="${x}" cy="${y-2}" r="35" fill="${GS?.leaf||"#85b55c"}"/>`
+  +[[-28,2],[18,-22],[30,20],[-6,24]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="6" fill="${GS?.fruit||"#f59a73"}" stroke="${INK}" stroke-width="2"/>`).join("");
 const lamp=(x,y)=>`<circle cx="${x}" cy="${y}" r="38" fill="#ffeaa0" opacity=".35"/><path d="M${x-22} ${y+27} h44 l-5 22 h-34z" fill="#c4905f" stroke="${INK}" stroke-width="3"/><path d="M${x-13} ${y-15} q13 -24 26 0" fill="none" stroke="${INK}" stroke-width="3"/><rect x="${x-14}" y="${y-13}" width="28" height="36" rx="9" fill="#fff0b8" stroke="${INK}" stroke-width="3"/><path d="M${x-17} ${y-13} h34 M${x-17} ${y+24} h34" stroke="#7f9c94" stroke-width="7" stroke-linecap="round"/><path d="M${x} ${y-3} q10 12 0 17 q-10 -5 0 -17z" fill="#f5a94f"/>`;
 const basket=(x,y)=>[-17,0,17].map(a=>`<path d="M${x+a} ${y-20} l-5 -15 M${x+a} ${y-20} l6 -16" stroke="#5f9448" stroke-width="5" stroke-linecap="round"/><path d="M${x+a-9} ${y-21} q9 -7 18 0 l-9 33z" fill="#f19a58" stroke="${INK}" stroke-width="2.5"/>`).join("")+`<path d="M${x-36} ${y-5} h72 l-10 33 h-52z" fill="#d6a873" stroke="${INK}" stroke-width="3"/><path d="M${x-31} ${y+9} h62" stroke="${INK}" stroke-width="2"/>`;
 const shorten=s=>[...s].length>13?[...s].slice(0,12).join("")+"…":s;
@@ -3287,18 +3402,20 @@ function gardenScene(light) {
   const list=data.activities.filter(a=>!isHidden(a.id)), n=list.length;
   const plots=list.map(a=>({a,place:spotOf(a)})).concat(offshoots());
   const far=Math.max(0,...plots.map(p=>spotXY(p.place).x));
+  GS=GARDEN_SEASONS[currentSeason()]||null; gardenSeasonId=currentSeason();
+  const sky=GS&&light.id==="giorno"?GS.sky:light.sky, hillCol=GS?GS.hill:light.hill;
   const W=Math.max(1500,far+280), H=WORLD_H, uid_="sky"+Math.random().toString(36).slice(2,7);
-  let svg=`<defs><linearGradient id="${uid_}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light.sky[0]}"/><stop offset="1" stop-color="${light.sky[1]}"/></linearGradient></defs>
+  let svg=`<defs><linearGradient id="${uid_}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
     <rect width="${W}" height="230" fill="url(#${uid_})"/>`;
   if(light.sun) svg+=`<circle cx="${light.sun[0]}" cy="${light.sun[1]}" r="54" fill="${light.sun[2]}" opacity=".35"/><circle cx="${light.sun[0]}" cy="${light.sun[1]}" r="34" fill="${light.sun[2]}"/>`;
   if(light.id!=="notte") for(let x=480,i=0;x<W;x+=470,i++) svg+=`<g fill="#fff" opacity=".85" class="cloud"><ellipse cx="${x}" cy="${62+i%3*24}" rx="52" ry="18"/><circle cx="${x-14}" cy="${50+i%3*24}" r="21"/><circle cx="${x+20}" cy="${54+i%3*24}" r="15"/></g>`;
   let hills=`M0 190`;
   for(let x=0,i=0;x<W;x+=260,i++) hills+=` Q${x+130} ${112+noise(i)*50} ${x+260} 190`;
-  svg+=`<path d="${hills} V240 H0Z" fill="${light.hill}"/><rect y="188" width="${W}" height="${H-188}" fill="#a9c978"/>`;
+  svg+=`<path d="${hills} V240 H0Z" fill="${hillCol}"/><rect y="188" width="${W}" height="${H-188}" fill="${GS?.ground||"#a9c978"}"/>`;
   // prato: chiazze, erbetta e fiorellini sparsi
   for(let i=0;i<Math.round(W/9);i++) {
     const x=noise(i+1)*W, y=215+noise(i+501)*(H-225);
-    svg+= i%5===0 ? `<ellipse cx="${x}" cy="${y}" rx="${26+noise(i)*30}" ry="${11+noise(i)*10}" fill="#b7d488" opacity=".65"/>`
+    svg+= i%5===0 ? `<ellipse cx="${x}" cy="${y}" rx="${26+noise(i)*30}" ry="${11+noise(i)*10}" fill="${GS?.patch||"#b7d488"}" opacity=".65"/>`
       : windy(i%7===0 ? daisy(x,y,["#fff8e8","#f6c1d0","#cdb9ee"][i%3]) : tuft(x,y),x,i);
   }
   svg+=fence(10,176,Math.floor((W-20)/24)+1);
@@ -3314,7 +3431,7 @@ function gardenScene(light) {
 
   // folate di vento, petali che volano, lucine e cerchi nell'acqua
   for(let i=0;i<Math.round(W/520);i++) svg+=`<path class="gust" style="animation-delay:${(i*2.3-9).toFixed(1)}s" d="M${i*520+60} ${268+noise(i+3)*330} q40 -16 80 0 t80 -4 q18 -4 10 -16 q-12 -6 -14 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
-  for(let i=0;i<Math.round(W/170);i++) svg+=`<ellipse class="petal" style="animation-delay:-${(noise(i+71)*14).toFixed(1)}s" cx="${noise(i+13)*W}" cy="${180+noise(i+29)*250}" rx="6" ry="3.4" fill="${["#f6c1d0","#fff3dc","#c9e19a","#f8d77a"][i%4]}" pointer-events="none"/>`;
+  for(let i=0;i<Math.round(W/170*(GS?.flakeN||1));i++) svg+=`<ellipse class="petal" style="animation-delay:-${(noise(i+71)*14).toFixed(1)}s" cx="${noise(i+13)*W}" cy="${180+noise(i+29)*250}" rx="6" ry="3.4" fill="${(GS?.flakes||["#f6c1d0","#fff3dc","#c9e19a","#f8d77a"])[i%(GS?.flakes.length||4)]}" pointer-events="none"/>`;
   if(light.id!=="notte") for(let i=0;i<Math.round(W/150);i++) svg+=`<path class="mote" style="animation-delay:-${(noise(i+101)*7).toFixed(1)}s" transform="translate(${noise(i+53)*W} ${235+noise(i+89)*430})" d="M0 -7 Q1 -1 7 0 Q1 1 0 7 Q-1 1 -7 0 Q-1 -1 0 -7Z" fill="#fffbe0" pointer-events="none"/>`;
   for(let x=95+590;x<W;x+=1580) svg+=[0,1.6].map(d=>`<ellipse class="ripple" style="animation-delay:${d}s" cx="${x-14}" cy="262" rx="22" ry="9" fill="none" stroke="#fff" stroke-width="2" pointer-events="none"/>`).join("");
 
@@ -3327,7 +3444,7 @@ function gardenScene(light) {
   }
   return {W,H,sky:uid_,svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Il tuo giardino con ${n} piante">${svg}</svg>`};
 }
-let gardenZoom=1, gardenPlot=null, gardenLight="";
+let gardenZoom=1, gardenPlot=null, gardenLight="", gardenSeasonId="";
 function renderGarden() {
   const light=lightNow(), scene=gardenScene(light);
   gardenLight=light.id;
@@ -5484,9 +5601,9 @@ function travelInTime(from,to) {
   if(!from.length) return;
   to.push(JSON.stringify(data));
   // quello che è nascosto resta nascosto, e la lingua non cambia
-  const veil=data.veil, language=data.lang, hiddenIds=new Set(data.activities.filter(a=>a.private).map(a=>a.id));
+  const veil=data.veil, language=data.lang, fontScale=data.fontScale, fontFamily=data.fontFamily, themeKeep=data.theme, nightKeep=data.night, hiddenIds=new Set(data.activities.filter(a=>a.private).map(a=>a.id));
   data={...defaultData(),...JSON.parse(from.pop())};
-  data.veil=veil; data.lang=language;
+  data.veil=veil; data.lang=language; data.fontScale=fontScale; data.fontFamily=fontFamily; data.theme=themeKeep; data.night=nightKeep;
   data.activities.forEach(a=>{ if(hiddenIds.has(a.id)) a.private=true; });
   migrate(); applyRoutine();
   armed=false;
@@ -6809,6 +6926,57 @@ Le tue statistiche: fagiolini raccolti, giardino (una pianta per attività, che 
 Una pagina per ogni giorno, con i tuoi ricordi e le foto. Sfoglia con le frecce o con il dito, tocca la data per andare a un altro giorno. Ogni tanto il tuo amico ti ripropone un ricordo del passato.|A page for each day, with your memories and photos. Browse with the arrows or your finger, tap the date to go to another day. Every now and then your friend brings back a memory from the past.
 Pensieri veloci e liste da spuntare, organizzati in cartelle. Non occupano tempo nel programma.|Quick thoughts and lists to tick off, organised in folders. They don't take up time in the schedule.
 Lingua, dati personali (nome, compleanno, ritmo, backup), il tuo amico e i suoi saluti, musica e suoni, attività riservate, calendario e feste, sonno e telefono, tutorial e feedback.|Language, personal data (name, birthday, rhythm, backup), your friend and their greetings, music and sounds, private activities, calendar and holidays, sleep and phone, tutorial and feedback.
+Cosa ho notato|What I noticed
+Non ho ancora trovato niente di chiaro: servono più giorni di dati. Meglio pochi consigli solidi che tanti casuali.|I haven't found anything clear yet: more days of data are needed. Better a few solid tips than many random ones.
+Attività insieme|Activities together
+Giornate piene|Full days
+Giorni di fila|Days in a row
+Quante volte a settimana|Times per week
+Quando la salti|When you skip it
+Quando la fai|When you do it
+Durante una pausa|During a break
+Altri giorni|Other days
+Giornate leggere|Light days
+¤ volte a settimana o più|¤ times a week or more
+Meno spesso|Less often
+Nel resto del tempo|The rest of the time
+Umore|Mood
+Basato su ¤ giorni|Based on ¤ days
+Cosa provare:|What to try:
+Prova a metterle in giorni diversi.|Try putting them on different days.
+Funzionano bene insieme: puoi abbinarle.|They work well together: you can pair them.
+Prova a distribuire meglio la settimana.|Try spreading the week out better.
+Tenere il ritmo ti fa bene.|Keeping the rhythm does you good.
+Prova ad alternarla con un giorno di pausa.|Try alternating it with a rest day.
+Ti fa bene la costanza.|Being consistent does you good.
+Forse è meglio farla meno spesso.|Maybe it's better to do it less often.
+Sembra che ti manchi: proteggi questo momento.|It seems you miss it: protect this time.
+Forse ti pesa: prova ad alleggerirla.|Maybe it weighs on you: try making it lighter.
+Forse ti mancava: valuta di riprenderla.|Maybe you missed it: consider restarting it.
+La pausa ti ha fatto bene: puoi tenerla più leggera.|The break did you good: you can keep it lighter.
+4 cose o più in un giorno|4 things or more in a day
+Aspetto|Appearance
+Grandezza dei testi|Text size
+Predefinita|Default
+Font|Font
+Nunito (predefinito)|Nunito (default)
+Leggibile (Atkinson Hyperlegible)|Easy to read (Atkinson Hyperlegible)
+Con grazie (Lora)|With serifs (Lora)
+A mano (Patrick Hand)|Handwritten (Patrick Hand)
+Di sistema|System font
+Così si leggono i tuoi testi.|This is how your texts look.
+I caratteri si scaricano la prima volta che sei online; senza connessione l'app usa un carattere simile.|Fonts download the first time you're online; without a connection the app uses a similar one.
+Tema|Theme
+Automatico (cambia con la stagione)|Automatic (changes with the season)
+Primavera|Spring
+Estate|Summer
+Autunno|Autumn
+Inverno|Winter
+Con «Automatico» i colori e il giardino cambiano da soli con la stagione: primavera dal 20 marzo, estate dal 21 giugno, autunno dal 23 settembre, inverno dal 21 dicembre. Il tema standard resta quello di sempre.|With "Automatic" the colours and the garden change by themselves with the season: spring from 20 March, summer from 21 June, autumn from 23 September, winter from 21 December. The standard theme stays the one you know.
+Tema notturno|Night theme
+Spento|Off
+Automatico (la sera e la notte)|Automatic (evening and night)
+Sempre acceso|Always on
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};
@@ -6995,13 +7163,14 @@ document.addEventListener("keydown",e=>{
 });
 
 migrate();
+applyAppearance(); applyTheme(); applyNight();
 setupCards();
 startTranslation();
 
 // All'apertura (e quando torni sull'app) completa da solo i giorni che mancano
 function refresh() { rememberHistory(); upgradePlan(); showPlanMessage(buildPlan(false)); saveData(); renderAll(); }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) { refresh(); checkReminders(); } });
-setInterval(()=>{ renderCat(); if(lightNow().id!==gardenLight) renderGarden(); },5*60*1000);
+setInterval(()=>{ renderCat(); if(lightNow().id!==gardenLight||currentSeason()!==gardenSeasonId) renderGarden(); },5*60*1000);
 dragScroll(el("gardenMini").parentElement,e=>{ openGarden(e.target.closest(".plot")?.dataset.id||null); });
 dragScroll(el("gardenBig").parentElement);
 scheduleButterfly(4000);

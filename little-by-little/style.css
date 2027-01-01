@@ -740,7 +740,7 @@ dialog::backdrop{background:rgba(35,55,40,.35)}
 .catButton img{position:relative;transform:translateY(-6px);filter:none}
 @media (max-width:700px){.catButton{width:88px;height:88px}}
 
-body,button,input,select,textarea{font-family:"Nunito",ui-rounded,"SF Pro Rounded","Trebuchet MS",sans-serif}
+body,button,input,select,textarea{font-family:var(--ff,"Nunito",ui-rounded,"SF Pro Rounded","Trebuchet MS",sans-serif)}
 .nav button{font-weight:800}
 .fixedGroup{border:1px solid var(--border);border-radius:14px;margin:10px 0;padding:0 12px}
 .fixedGroup summary{display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;list-style:none}
@@ -1207,7 +1207,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .langChoices{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 #langDialog img{width:80px;height:80px}
 .langButtons{flex-wrap:wrap}
-:lang(zh-CN){font-family:Nunito,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+:lang(zh-CN){font-family:var(--ff,Nunito),"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
 .langChoices button{white-space:nowrap;padding-left:4px!important;padding-right:4px!important;font-size:16px!important}
 
 /* tre puntini */
@@ -1470,3 +1470,24 @@ body.rainbow .card{box-shadow:0 0 0 2px rgba(255,255,255,.8),0 6px 20px rgba(150
 .guideItem{margin:6px 0;border:1px solid var(--border);border-radius:12px;padding:8px 12px;background:#fafcf8}
 .guideItem summary{cursor:pointer;font-weight:700;color:var(--green)}
 .guideItem p{margin:8px 0 2px;font-size:14px;line-height:1.45}
+
+/* --- v31: consigli strutturati --- */
+.tipCard{background:#fafcf8;border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin:8px 0}
+.tipKind{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#3f6d4f}
+.tipTitle{font-weight:800;font-size:16px;margin:2px 0 6px;overflow-wrap:anywhere}
+.tipCmp{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px;align-items:center;font-size:13px;padding:2px 0}
+.tipCmp b{font-size:11px;color:#6b7a6a;line-height:1.2}
+.tipCmp i{font-style:normal;font-weight:800;font-size:16px}
+.tipDays{margin:6px 0 2px;font-size:12px;color:#7a8878}
+.tipAdvice{margin:4px 0 0;font-size:14px}
+
+.sizeRow{display:flex;align-items:center;gap:10px;margin:6px 0}
+.sizeRow input{flex:1;width:auto}
+.sizeA.small{font-size:12px}.sizeA.big{font-size:22px}
+#fontScaleVal{min-width:46px;text-align:right}
+.fontSample{background:#fafcf8;border:1px dashed var(--border);border-radius:12px;padding:10px 12px;margin:8px 0}
+
+/* --- tema notturno: inverte i colori, ma non le immagini e il giardino --- */
+html{background:#fff}
+html.night,html.night dialog{filter:invert(.9) hue-rotate(180deg)}
+html.night img,html.night video,html.night canvas,html.night #gardenMini svg,html.night #gardenBig svg,html.night .confettiCanvas{filter:invert(1) hue-rotate(180deg)}

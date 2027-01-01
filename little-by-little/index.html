@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#f6f4ec">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lora:wght@400;600;700&family=Patrick+Hand&display=swap" crossorigin>
 <link rel="icon" href="icon-192-v15.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v15.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -508,7 +509,7 @@
     <div id="energyUse" class="energyBars"></div>
     <h3>Cosa ti dà più energia</h3>
     <div id="energyGive" class="energyBars"></div>
-    <h3>Consigli e coincidenze</h3>
+    <h3>Cosa ho notato</h3>
     <div id="energyTips"></div>
   </div>
 
@@ -744,6 +745,36 @@
   <div class="groupButtons"><button class="secondary" onclick="playSound('meow')">Ascolta</button>
     <button class="secondary" onclick="document.getElementById('meowFile').click()">Usa un mio audio</button>
     <button class="secondary" onclick="resetMeow()">Torna a quello dell'app</button></div>
+  <h3>Aspetto</h3>
+  <h4 class="subHead">Grandezza dei testi</h4>
+  <div class="sizeRow"><span class="sizeA small">A</span><input type="range" id="fontScale" min="85" max="130" step="5" aria-label="Grandezza dei testi" oninput="setFontScale(this.value)"><span class="sizeA big">A</span><b id="fontScaleVal">100%</b></div>
+  <button class="secondary wide" onclick="setFontScale(100)">Predefinita</button>
+  <h4 class="subHead">Font</h4>
+  <select id="fontFamily" aria-label="Font" onchange="setFontFamily(this.value)">
+    <option value="nunito">Nunito (predefinito)</option>
+    <option value="atkinson">Leggibile (Atkinson Hyperlegible)</option>
+    <option value="lora">Con grazie (Lora)</option>
+    <option value="hand">A mano (Patrick Hand)</option>
+    <option value="system">Di sistema</option>
+  </select>
+  <h4 class="subHead">Tema</h4>
+  <select id="themeSel" aria-label="Tema" onchange="setTheme(this.value)">
+    <option value="standard">Standard</option>
+    <option value="auto">Automatico (cambia con la stagione)</option>
+    <option value="primavera">Primavera</option>
+    <option value="estate">Estate</option>
+    <option value="autunno">Autunno</option>
+    <option value="inverno">Inverno</option>
+  </select>
+  <p class="small">Con «Automatico» i colori e il giardino cambiano da soli con la stagione: primavera dal 20 marzo, estate dal 21 giugno, autunno dal 23 settembre, inverno dal 21 dicembre. Il tema standard resta quello di sempre.</p>
+  <h4 class="subHead">Tema notturno</h4>
+  <select id="nightSel" aria-label="Tema notturno" onchange="setNight(this.value)">
+    <option value="off">Spento</option>
+    <option value="auto">Automatico (la sera e la notte)</option>
+    <option value="on">Sempre acceso</option>
+  </select>
+  <p class="fontSample" id="fontSample">Così si leggono i tuoi testi.</p>
+  <p class="small">I caratteri si scaricano la prima volta che sei online; senza connessione l'app usa un carattere simile.</p>
   <h3>Musica e suoni</h3>
   <div class="soundRow"><button class="secondary" id="musicButton" onclick="toggleMusic()">Musica</button>
     <button class="secondary" id="soundButton" onclick="toggleSound()">Suoni</button></div>

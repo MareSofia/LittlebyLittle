@@ -1222,6 +1222,57 @@ Tes statistiques : haricots récoltés, jardin (une plante par activité, qui po
 Une page pour chaque jour, avec tes souvenirs et tes photos. Feuillette avec les flèches ou avec le doigt, touche la date pour aller à un autre jour. De temps en temps, ton ami te ressort un souvenir du passé.
 Des pensées rapides et des listes à cocher, organisées en dossiers. Elles ne prennent pas de temps dans le programme.
 Langue, données personnelles (nom, anniversaire, rythme, sauvegarde), ton ami et ses salutations, musique et sons, activités réservées, calendrier et fêtes, sommeil et téléphone, tutoriel et retour d'expérience.
+Ce que j'ai remarqué
+Je n'ai encore rien trouvé de net : il faut plus de jours de données. Mieux vaut peu de conseils solides que beaucoup au hasard.
+Activités ensemble
+Journées bien remplies
+Jours de suite
+Combien de fois par semaine
+Quand tu la sautes
+Quand tu la fais
+Pendant une pause
+Autres jours
+Journées légères
+¤ fois par semaine ou plus
+Moins souvent
+Le reste du temps
+Humeur
+Basé sur ¤ jours
+À essayer :
+Essaie de les mettre sur des jours différents.
+Elles vont bien ensemble : tu peux les associer.
+Essaie de mieux répartir la semaine.
+Garder le rythme te fait du bien.
+Essaie de l'alterner avec un jour de pause.
+La régularité te fait du bien.
+Il vaut peut-être mieux la faire moins souvent.
+On dirait qu'elle te manque : protège ce moment.
+Peut-être qu'elle te pèse : essaie de l'alléger.
+Peut-être qu'elle te manquait : pense à la reprendre.
+La pause t'a fait du bien : tu peux la garder plus légère.
+4 choses ou plus dans une journée
+Apparence
+Taille du texte
+Par défaut
+Police
+Nunito (par défaut)
+Lisible (Atkinson Hyperlegible)
+Avec empattements (Lora)
+Écriture manuscrite (Patrick Hand)
+Police du système
+Voilà à quoi ressemblent tes textes.
+Les polices se téléchargent la première fois que tu es en ligne ; sans connexion, l'appli utilise une police similaire.
+Thème
+Automatique (change avec la saison)
+Printemps
+Été
+Automne
+Hiver
+Avec « Automatique », les couleurs et le jardin changent tout seuls avec la saison : printemps dès le 20 mars, été dès le 21 juin, automne dès le 23 septembre, hiver dès le 21 décembre. Le thème standard reste celui de toujours.
+Thème de nuit
+Désactivé
+Automatique (le soir et la nuit)
+Toujours activé
 `,
 es:`
 Volver
@@ -2445,6 +2496,57 @@ Tus estadísticas: frijolitos cosechados, jardín (una planta por actividad, que
 Una página para cada día, con tus recuerdos y fotos. Hojea con las flechas o con el dedo, toca la fecha para ir a otro día. De vez en cuando tu amigo te recuerda algo del pasado.
 Pensamientos rápidos y listas para marcar, organizados en carpetas. No ocupan tiempo en el programa.
 Idioma, datos personales (nombre, cumpleaños, ritmo, copia de seguridad), tu amigo y sus saludos, música y sonidos, actividades reservadas, calendario y fiestas, sueño y teléfono, tutorial y comentarios.
+Lo que he notado
+Aún no he encontrado nada claro: hacen falta más días de datos. Mejor pocos consejos sólidos que muchos al azar.
+Actividades juntas
+Días llenos
+Días seguidos
+Cuántas veces por semana
+Cuando te la saltas
+Cuando la haces
+Durante una pausa
+Otros días
+Días ligeros
+¤ veces por semana o más
+Con menos frecuencia
+El resto del tiempo
+Ánimo
+Basado en ¤ días
+Qué probar:
+Prueba a ponerlas en días distintos.
+Funcionan bien juntas: puedes combinarlas.
+Prueba a repartir mejor la semana.
+Mantener el ritmo te sienta bien.
+Prueba a alternarla con un día de descanso.
+Te hace bien la constancia.
+Quizá sea mejor hacerla menos a menudo.
+Parece que la echas de menos: protege ese momento.
+Quizá te pesa: prueba a aligerarla.
+Quizá la echabas de menos: valora retomarla.
+La pausa te sentó bien: puedes mantenerla más ligera.
+4 cosas o más en un día
+Aspecto
+Tamaño del texto
+Predeterminada
+Fuente
+Nunito (predeterminada)
+Legible (Atkinson Hyperlegible)
+Con serifas (Lora)
+A mano (Patrick Hand)
+Fuente del sistema
+Así se ven tus textos.
+Las fuentes se descargan la primera vez que estás en línea; sin conexión la app usa una parecida.
+Tema
+Automático (cambia con la estación)
+Primavera
+Verano
+Otoño
+Invierno
+Con «Automático» los colores y el jardín cambian solos con la estación: primavera desde el 20 de marzo, verano desde el 21 de junio, otoño desde el 23 de septiembre, invierno desde el 21 de diciembre. El tema estándar sigue siendo el de siempre.
+Tema nocturno
+Apagado
+Automático (por la tarde-noche)
+Siempre activado
 `,
 de:`
 Zurück
@@ -3668,6 +3770,57 @@ Deine Statistiken: geerntete Bohnen, Garten (eine Pflanze pro Aktivität, sie w�
 Eine Seite für jeden Tag, mit deinen Erinnerungen und Fotos. Blättere mit den Pfeilen oder dem Finger, tippe auf das Datum, um zu einem anderen Tag zu gehen. Ab und zu holt dein Freund eine Erinnerung aus der Vergangenheit hervor.
 Schnelle Gedanken und Listen zum Abhaken, in Ordnern organisiert. Sie belegen keine Zeit im Programm.
 Sprache, persönliche Daten (Name, Geburtstag, Rhythmus, Backup), dein Freund und seine Begrüßungen, Musik und Töne, private Aktivitäten, Kalender und Feiertage, Schlaf und Handy, Tutorial und Feedback.
+Was mir aufgefallen ist
+Ich habe noch nichts Eindeutiges gefunden: es braucht mehr Tage an Daten. Lieber wenige solide Tipps als viele zufällige.
+Aktivitäten zusammen
+Volle Tage
+Tage hintereinander
+Wie oft pro Woche
+Wenn du sie auslässt
+Wenn du sie machst
+Während einer Pause
+Andere Tage
+Leichte Tage
+¤ Mal pro Woche oder mehr
+Seltener
+Die übrige Zeit
+Stimmung
+Basierend auf ¤ Tagen
+Was du probieren kannst:
+Versuch, sie auf verschiedene Tage zu legen.
+Sie passen gut zusammen: du kannst sie kombinieren.
+Versuch, die Woche besser zu verteilen.
+Den Rhythmus zu halten tut dir gut.
+Versuch, sie mit einem freien Tag abzuwechseln.
+Regelmäßigkeit tut dir gut.
+Vielleicht machst du sie besser seltener.
+Sie scheint dir zu fehlen: schütze diese Zeit.
+Vielleicht belastet sie dich: versuch, sie leichter zu machen.
+Vielleicht hat sie dir gefehlt: überleg, sie wieder aufzunehmen.
+Die Pause hat dir gutgetan: du kannst sie leichter halten.
+4 Dinge oder mehr an einem Tag
+Aussehen
+Textgröße
+Standard
+Schriftart
+Nunito (Standard)
+Gut lesbar (Atkinson Hyperlegible)
+Mit Serifen (Lora)
+Handschrift (Patrick Hand)
+Systemschrift
+So sehen deine Texte aus.
+Die Schriften werden beim ersten Mal online geladen; ohne Verbindung nutzt die App eine ähnliche.
+Design
+Automatisch (wechselt mit der Jahreszeit)
+Frühling
+Sommer
+Herbst
+Winter
+Bei „Automatisch“ ändern sich Farben und Garten von selbst mit der Jahreszeit: Frühling ab 20. März, Sommer ab 21. Juni, Herbst ab 23. September, Winter ab 21. Dezember. Das Standard-Design bleibt wie immer.
+Nachtmodus
+Aus
+Automatisch (abends und nachts)
+Immer an
 `,
 zh:`
 返回
@@ -4891,6 +5044,57 @@ Little by little 是怎么诞生的？
 每天一页，记录你的回忆和照片。用箭头或手指翻页，点日期可以跳到另一天。朋友偶尔会带你回顾过去的一段回忆。
 随手记下的想法和可打勾的清单，按文件夹整理。它们不会占用日程中的时间。
 语言、个人资料（名字、生日、作息、备份）、你的朋友及其问候、音乐和声音、私密活动、日历和节日、睡眠与手机、教程和反馈。
+我的发现
+还没有发现明确的规律：需要更多天的数据。宁可少而可靠，也不要多而随意。
+一起做的活动
+排得满的日子
+连续几天
+每周次数
+跳过它的时候
+做了它的时候
+暂停期间
+其他日子
+轻松的日子
+每周 ¤ 次或更多
+较少做
+其余时间
+心情
+基于 ¤ 天
+可以试试：
+试着把它们放在不同的日子。
+它们搭配得很好：可以放在一起。
+试着把一周安排得更均衡。
+保持节奏对你有好处。
+试着隔一天休息一下。
+坚持对你有好处。
+也许少做一点更好。
+看来你会想念它：守住这段时间。
+也许它让你有负担：试着减轻一点。
+也许你想念它：考虑重新开始。
+暂停对你有好处：可以把它保持得轻松些。
+一天4件事或更多
+外观
+文字大小
+默认
+字体
+Nunito（默认）
+易读（Atkinson Hyperlegible）
+衬线体（Lora）
+手写体（Patrick Hand）
+系统字体
+你的文字看起来是这样的。
+字体会在你第一次联网时下载；没有网络时，应用会使用相近的字体。
+主题
+自动（随季节变化）
+春天
+夏天
+秋天
+冬天
+选择“自动”后，颜色和花园会随季节自动变化：3月20日起为春天，6月21日起为夏天，9月23日起为秋天，12月21日起为冬天。标准主题保持原样。
+夜间主题
+关闭
+自动（晚上和夜间）
+始终开启
 `,
 };
 window.LANG_PLANTS={"fr":[{"family":"Astéracées","facts":["Ce qui ressemble à une seule fleur est un capitule : plein de petites fleurs serrées.","Les « pétales » blancs sont des fleurs en languette ; le cœur jaune est fait de minuscules fleurs en tube.","La pâquerette s'ouvre à la lumière et tend à se refermer le soir."],"wow":"Son nom anglais, daisy, vient d'une ancienne expression signifiant « œil du jour »."},{"family":"Liliacées","facts":["Les tulipes naissent d'un bulbe, une réserve d'énergie cachée sous terre.","Beaucoup d'espèces sauvages viennent d'Asie centrale ; elles étaient très aimées dans l'Empire ottoman.","Même coupées, leurs tiges continuent de s'allonger."],"wow":"Dans la Hollande du XVIIe siècle, certains bulbes rares ont atteint des prix énormes : c'est la célèbre « tulipomanie »."},{"family":"Astéracées","facts":["Jeune, il suit le soleil d'est en ouest, puis la nuit se retourne vers l'est.","Adulte, il cesse de le suivre et reste en général tourné vers l'est.","Chaque graine naît d'une des nombreuses petites fleurs au centre du capitule."],"wow":"Les graines sont disposées en spirales, souvent selon des nombres liés à la suite de Fibonacci."},{"family":"Lamiacées","facts":["Elle est parente de la menthe, du basilic, de la sauge et du romarin.","Son parfum vient d'huiles aromatiques, produites surtout par de minuscules glandes sur les fleurs et les feuilles.","Elle aime le soleil et les sols qui ne retiennent pas trop d'eau."],"wow":"Ses fleurs sont très visitées par les abeilles et d'autres pollinisateurs."},{"family":"Rosacées","facts":["Pour la botanique, les « épines » du rosier sont des aiguillons : des pointes issues de l'extérieur de la tige.","Les roses sauvages n'ont souvent que cinq pétales.","Le cynorhodon, la « baie » rouge du rosier, renferme ses vrais fruits."],"wow":"Les pommes, les poires, les fraises et les cerises sont de la même famille que les roses."},{"family":"Campanulacées","facts":["Le nom Campanula signifie « petite cloche ».","Il en existe des centaines d'espèces, des petites plantes de rocaille aux grandes fleurs des prés.","La forme de la fleur accueille les abeilles et d'autres petits pollinisateurs."],"wow":"La raiponce (Campanula rapunculus) rappelle le nom de l'héroïne du conte Raiponce."},{"family":"Cactacées","facts":["Leurs épines sont des feuilles transformées.","Chez beaucoup de cactus, c'est la tige verte qui fait la photosynthèse et garde l'eau.","Beaucoup ouvrent leurs pores la nuit, quand il fait plus frais, pour perdre moins d'eau."],"wow":"Presque tous les cactus sont originaires des Amériques."},{"family":"Rosacées","facts":["La partie rouge et sucrée est le réceptacle de la fleur, devenu charnu.","Les vrais fruits sont les petits points à la surface, appelés akènes.","Beaucoup de fraisiers font des stolons : de longues tiges qui créent de nouveaux plants."],"wow":"Ce qu'on appelle la fraise est, pour la botanique, un « faux fruit »."},{"family":"Rosacées","facts":["Cerisiers, amandiers et pêchers appartiennent au genre Prunus.","Beaucoup fleurissent avant d'avoir leurs feuilles : on voit très bien les fleurs.","Les cernes du tronc racontent la croissance d'un arbre, surtout là où les saisons sont bien marquées."],"wow":"Au Japon, admirer les cerisiers en fleur est une tradition appelée hanami."},{"family":"Astéracées","facts":["La « fleur » jaune est un capitule formé d'une foule de petites fleurs.","La boule duveteuse est l'ensemble des fruits, chacun avec une graine et un petit parachute.","On l'appelle aussi dent-de-lion, à cause du bord dentelé de ses feuilles."],"wow":"Chaque parachute crée au-dessus de lui un petit tourbillon d'air qui l'aide à rester en vol."},{"family":"Solanacées","facts":["Pour la botanique, la tomate est un fruit, plus précisément une baie.","Ses ancêtres sauvages viennent d'Amérique du Sud ; elle a longtemps été cultivée au Mexique.","Elle est parente de la pomme de terre, du poivron et de l'aubergine."],"wow":"Elle est arrivée en Europe au XVIe siècle. Son nom italien, « pomme d'or », évoque des fruits jaunes."},{"family":"Règne des champignons","facts":["Surprise : les champignons ne sont pas des plantes et ne font pas de photosynthèse.","Ce que l'on voit est le sporophore. Le reste vit caché en un réseau de filaments, le mycélium.","Beaucoup de champignons s'allient aux racines des plantes et échangent des nutriments."],"wow":"Par leur parenté, les champignons sont plus proches des animaux que des plantes."},{"family":"Apiacées","facts":["La partie orange que l'on connaît est surtout la racine, pleine de réserves.","Elle est en général bisannuelle : la première année elle stocke de l'énergie, la seconde elle fleurit.","Ses petites fleurs forment des ombrelles."],"wow":"Les premières carottes cultivées étaient surtout violettes ou jaunes ; les orange se sont imposées plus tard."},{"family":"Boraginacées","facts":["La Petite Étoile est une fleur imaginaire de ton jardin. Dans la nature, la bourrache a des fleurs en étoile.","La bourrache a cinq pétales pointus, généralement bleus.","Ses feuilles et ses tiges sont couvertes de poils rêches."],"wow":"Ses fleurs peuvent s'ouvrir rosées puis devenir bleues. Les abeilles les adorent."},{"family":"Malvacées","facts":["Chaque fleur ne dure souvent qu'un jour : elle s'ouvre le matin et se referme le soir.","La longue colonne au centre porte le pollen au bout, prête pour les abeilles et les colibris.","L'hibiscus est un cousin de la mauve et du cotonnier."],"wow":"L'hibiscus est la fleur nationale de la Malaisie, où on l'appelle bunga raya."},{"family":"Aracées","facts":["C'est une liane tropicale : dans la nature elle grimpe aux arbres grâce à ses racines aériennes.","Les jeunes feuilles sont petites, mais celles qui grimpent peuvent devenir énormes.","C'est une plante d'intérieur célèbre car elle supporte peu de lumière et quelques oublis d'arrosage."],"wow":"En anglais on l'appelle aussi « lierre du diable » : elle est vraiment difficile à tuer."}],"es":[{"family":"Asteráceas","facts":["Lo que parece una sola flor es un capítulo: muchísimas florecitas muy juntas.","Los «pétalos» blancos son flores con forma de lengüeta; el centro amarillo son diminutas flores tubulares.","La margarita se abre con la luz y suele cerrarse al anochecer."],"wow":"Su nombre inglés, daisy, viene de una antigua expresión que significa «ojo del día»."},{"family":"Liliáceas","facts":["Los tulipanes nacen de un bulbo, una reserva de energía escondida bajo tierra.","Muchas especies silvestres vienen de Asia Central; en el Imperio otomano eran muy queridos.","Incluso cortados, sus tallos siguen alargándose."],"wow":"En la Holanda del siglo XVII algunos bulbos raros alcanzaron precios altísimos: la famosa «tulipomanía»."},{"family":"Asteráceas","facts":["De joven sigue al sol de este a oeste y por la noche vuelve a girarse hacia el este.","De adulto deja de seguirlo y normalmente se queda mirando al este.","Cada semilla nace de una de las muchas florecitas del centro del capítulo."],"wow":"Las semillas forman espirales, a menudo en números relacionados con la sucesión de Fibonacci."},{"family":"Lamiáceas","facts":["Es pariente de la menta, la albahaca, la salvia y el romero.","Su aroma viene de aceites aromáticos, producidos sobre todo por diminutas glándulas en flores y hojas.","Le encantan el sol y los suelos que no retienen demasiada agua."],"wow":"A las abejas y otros polinizadores les encanta visitar sus flores."},{"family":"Rosáceas","facts":["Para la botánica, las «espinas» de la rosa son aguijones: salientes de la parte externa del tallo.","Las rosas silvestres suelen tener solo cinco pétalos.","El escaramujo, la «baya» roja del rosal, guarda sus verdaderos frutos."],"wow":"Las manzanas, peras, fresas y cerezas son de la misma familia que las rosas."},{"family":"Campanuláceas","facts":["El nombre Campanula significa «campanita».","Hay cientos de especies, desde plantitas de roca hasta flores altas de los prados.","La forma de la flor acoge a abejas y otros pequeños polinizadores."],"wow":"El rapónchigo (Campanula rapunculus) recuerda el nombre del cuento de Rapunzel."},{"family":"Cactáceas","facts":["Sus espinas son hojas transformadas.","En muchos cactus es el tallo verde el que hace la fotosíntesis y guarda el agua.","Muchos abren sus poros de noche, cuando hace más fresco, para perder menos agua."],"wow":"Casi todos los cactus son originarios de América."},{"family":"Rosáceas","facts":["La parte roja y dulce es el receptáculo de la flor, que se ha vuelto carnoso.","Los verdaderos frutos son los puntitos de la superficie, llamados aquenios.","Muchas fresas echan estolones: tallos largos que crean nuevas plantitas."],"wow":"Lo que llamamos fresa es, para la botánica, un «falso fruto»."},{"family":"Rosáceas","facts":["Cerezos, almendros y melocotoneros pertenecen al género Prunus.","Muchos florecen antes de echar las hojas: las flores se ven muy bien.","En los anillos del tronco se lee el crecimiento del árbol, sobre todo donde las estaciones son muy marcadas."],"wow":"En Japón, contemplar los cerezos en flor es una tradición llamada hanami."},{"family":"Asteráceas","facts":["La «flor» amarilla es un capítulo formado por muchísimas florecitas.","La bola de pelusa es el conjunto de frutos, cada uno con una semilla y un pequeño paracaídas.","Se llama diente de león por el borde dentado de sus hojas."],"wow":"Cada paracaídas crea sobre sí un pequeño remolino de aire que lo ayuda a seguir volando."},{"family":"Solanáceas","facts":["Para la botánica, el tomate es un fruto, en concreto una baya.","Sus antepasados silvestres vienen de Sudamérica; se cultivó durante mucho tiempo en México.","Es pariente de la patata, el pimiento y la berenjena."],"wow":"Llegó a Europa en el siglo XVI. Su nombre italiano, «manzana de oro», hace pensar en frutos amarillos."},{"family":"Reino de los hongos","facts":["Sorpresa: los hongos no son plantas y no hacen la fotosíntesis.","Lo que vemos es el cuerpo fructífero. El resto vive escondido en una red de filamentos, el micelio.","Muchos hongos se alían con las raíces de las plantas e intercambian nutrientes."],"wow":"Por parentesco, los hongos están más cerca de los animales que de las plantas."},{"family":"Apiáceas","facts":["La parte naranja que conocemos es sobre todo la raíz, llena de reservas.","Suele ser bienal: el primer año acumula energía y el segundo florece.","Sus florecitas forman sombrillas."],"wow":"Las primeras zanahorias cultivadas eran sobre todo moradas o amarillas; las naranjas se impusieron más tarde."},{"family":"Boragináceas","facts":["La Estrellita es una flor imaginaria de tu huerto. En la naturaleza, la borraja tiene flores en forma de estrella.","La borraja tiene cinco pétalos puntiagudos, normalmente azules.","Sus hojas y tallos están cubiertos de pelitos ásperos."],"wow":"Sus flores pueden abrirse rosadas y volverse azules. A las abejas les encantan."},{"family":"Malváceas","facts":["Cada flor suele durar un solo día: se abre por la mañana y se cierra por la tarde.","La larga columna del centro lleva el polen en la punta, lista para abejas y colibríes.","El hibisco es pariente de la malva y del algodón."],"wow":"El hibisco es la flor nacional de Malasia, donde se llama bunga raya."},{"family":"Aráceas","facts":["Es una liana tropical: en la naturaleza trepa a los árboles con sus raíces aéreas.","Las hojas jóvenes son pequeñas, pero las que trepan pueden hacerse enormes.","Es famosa como planta de interior porque aguanta poca luz y algún olvido de riego."],"wow":"En inglés la llaman «hiedra del diablo»: es muy difícil de matar."}],"de":[{"family":"Korbblütler","facts":["Was wie eine einzige Blüte aussieht, ist ein Köpfchen: viele winzige Blüten dicht beieinander.","Die weißen „Blütenblätter“ sind Zungenblüten, die gelbe Mitte besteht aus winzigen Röhrenblüten.","Das Gänseblümchen öffnet sich bei Licht und schließt sich abends meist wieder."],"wow":"Sein englischer Name daisy stammt von einem alten Ausdruck für „Auge des Tages“."},{"family":"Liliengewächse","facts":["Tulpen wachsen aus einer Zwiebel, einem unter der Erde versteckten Energiespeicher.","Viele Wildarten stammen aus Zentralasien; im Osmanischen Reich waren Tulpen sehr beliebt.","Selbst abgeschnitten wachsen ihre Stängel noch weiter."],"wow":"Im Holland des 17. Jahrhunderts erzielten seltene Zwiebeln enorme Preise: die berühmte „Tulpenmanie“."},{"family":"Korbblütler","facts":["Jung folgt sie der Sonne von Osten nach Westen und dreht sich nachts zurück nach Osten.","Ausgewachsen folgt sie ihr nicht mehr und bleibt meist nach Osten gerichtet.","Jeder Kern entsteht aus einer der vielen kleinen Blüten in der Mitte des Köpfchens."],"wow":"Die Kerne sind in Spiralen angeordnet, oft in Zahlen aus der Fibonacci-Folge."},{"family":"Lippenblütler","facts":["Er ist verwandt mit Minze, Basilikum, Salbei und Rosmarin.","Sein Duft stammt von ätherischen Ölen, vor allem aus winzigen Drüsen an Blüten und Blättern.","Er liebt Sonne und Böden, die nicht zu viel Wasser halten."],"wow":"Seine Blüten werden gern von Bienen und anderen Bestäubern besucht."},{"family":"Rosengewächse","facts":["Botanisch sind die „Dornen“ der Rose Stacheln: Auswüchse der äußeren Schicht des Stängels.","Wildrosen haben oft nur fünf Blütenblätter.","Die Hagebutte, die rote „Beere“ der Rose, enthält ihre eigentlichen Früchte."],"wow":"Äpfel, Birnen, Erdbeeren und Kirschen gehören zur selben Familie wie Rosen."},{"family":"Glockenblumengewächse","facts":["Der Name Campanula bedeutet „kleine Glocke“.","Es gibt Hunderte Arten, von winzigen Felspflanzen bis zu hohen Wiesenblumen.","Die Blütenform lädt Bienen und andere kleine Bestäuber ein."],"wow":"Die Rapunzel-Glockenblume (Campanula rapunculus) erinnert an das Märchen Rapunzel."},{"family":"Kakteengewächse","facts":["Ihre Dornen sind umgewandelte Blätter.","Bei vielen Kakteen betreibt der grüne Stamm Photosynthese und speichert Wasser.","Viele öffnen ihre Poren nachts, wenn es kühler ist, um weniger Wasser zu verlieren."],"wow":"Fast alle Kakteen stammen aus Amerika."},{"family":"Rosengewächse","facts":["Der rote, süße Teil ist der fleischig gewordene Blütenboden.","Die echten Früchte sind die Pünktchen auf der Oberfläche, Nüsschen genannt.","Viele Erdbeeren bilden Ausläufer: lange Triebe, aus denen neue Pflänzchen wachsen."],"wow":"Was wir Erdbeere nennen, ist botanisch eine „Scheinfrucht“."},{"family":"Rosengewächse","facts":["Kirsch-, Mandel- und Pfirsichbäume gehören zur Gattung Prunus.","Viele blühen, bevor die Blätter kommen: So sieht man die Blüten besonders gut.","Jahresringe erzählen vom Wachstum eines Baumes, besonders wo sich die Jahreszeiten deutlich unterscheiden."],"wow":"In Japan ist das Bewundern der Kirschblüte eine Tradition namens Hanami."},{"family":"Korbblütler","facts":["Die gelbe „Blüte“ ist ein Köpfchen aus sehr vielen kleinen Blüten.","Die Pusteblume ist die Gesamtheit der Früchte, jede mit einem Samen und einem kleinen Fallschirm.","Seinen Namen hat er von den gezähnten Blatträndern."],"wow":"Jeder Fallschirm erzeugt über sich einen kleinen Luftwirbel, der ihm hilft, in der Luft zu bleiben."},{"family":"Nachtschattengewächse","facts":["Botanisch ist die Tomate eine Frucht, genauer eine Beere.","Ihre wilden Vorfahren stammen aus Südamerika; in Mexiko wird sie seit Langem angebaut.","Sie ist mit Kartoffel, Paprika und Aubergine verwandt."],"wow":"Im 16. Jahrhundert kam sie nach Europa. Ihr italienischer Name „Goldapfel“ lässt an gelbe Früchte denken."},{"family":"Reich der Pilze","facts":["Überraschung: Pilze sind keine Pflanzen und betreiben keine Photosynthese.","Was wir sehen, ist der Fruchtkörper. Der Rest lebt verborgen als Fadengeflecht, das Myzel.","Viele Pilze verbünden sich mit Pflanzenwurzeln und tauschen Nährstoffe aus."],"wow":"Verwandtschaftlich stehen Pilze den Tieren näher als den Pflanzen."},{"family":"Doldenblütler","facts":["Der orange Teil, den wir kennen, ist vor allem die Wurzel voller Vorräte.","Sie ist meist zweijährig: Im ersten Jahr sammelt sie Energie, im zweiten blüht sie.","Ihre kleinen Blüten bilden Dolden."],"wow":"Die ersten angebauten Möhren waren meist violett oder gelb; orange setzten sich erst später durch."},{"family":"Raublattgewächse","facts":["Das Sternchen ist eine Fantasieblume deines Gartens. In der Natur hat Borretsch sternförmige Blüten.","Borretsch hat fünf spitze, meist blaue Blütenblätter.","Blätter und Stängel sind dicht mit rauen Härchen bedeckt."],"wow":"Seine Blüten können rosa aufgehen und dann blau werden. Bienen lieben sie."},{"family":"Malvengewächse","facts":["Jede Blüte hält oft nur einen Tag: morgens geht sie auf, abends schließt sie sich.","Die lange Säule in der Mitte trägt an der Spitze den Pollen, bereit für Bienen und Kolibris.","Der Hibiskus ist mit Malve und Baumwolle verwandt."],"wow":"Der Hibiskus ist die Nationalblume Malaysias, wo er bunga raya heißt."},{"family":"Aronstabgewächse","facts":["Sie ist eine tropische Kletterpflanze: In der Natur klettert sie mit Luftwurzeln an Bäumen hoch.","Junge Blätter sind klein, aber kletternde Blätter können riesig werden.","Als Zimmerpflanze ist sie berühmt, weil sie wenig Licht und ein vergessenes Gießen verträgt."],"wow":"Auf Englisch heißt sie auch „Teufelsefeu“: Sie ist wirklich kaum kleinzukriegen."}],"zh":[{"family":"菊科","facts":["看起来像一朵花，其实是头状花序：许多小花紧紧挨在一起。","白色的“花瓣”是舌状花，黄色花心由细小的管状花组成。","雏菊见光张开，傍晚往往会合拢。"],"wow":"它的英文名 daisy 来自一个古老说法，意思是“白昼之眼”。"},{"family":"百合科","facts":["郁金香从鳞茎长出，那是藏在地下的能量仓库。","许多野生种来自中亚，在奥斯曼帝国深受喜爱。","即使被剪下来，花茎仍会继续伸长。"],"wow":"17世纪的荷兰，一些稀有鳞茎曾卖到天价，这就是著名的“郁金香热”。"},{"family":"菊科","facts":["幼嫩时它跟着太阳从东转向西，夜里又转回东方。","成熟后就不再追着太阳，通常一直朝向东方。","每一粒种子都来自花盘中央众多小花中的一朵。"],"wow":"种子排成螺旋形，螺旋数目常与斐波那契数列有关。"},{"family":"唇形科","facts":["它是薄荷、罗勒、鼠尾草和迷迭香的亲戚。","香气来自芳香精油，主要由花和叶上的微小腺体产生。","它喜欢阳光，喜欢不太积水的土壤。"],"wow":"它的花很受蜜蜂和其他传粉者欢迎。"},{"family":"蔷薇科","facts":["在植物学上，玫瑰的“刺”是皮刺，由茎的外层长出。","野生蔷薇常常只有五片花瓣。","蔷薇果这个红色“浆果”里面装着真正的果实。"],"wow":"苹果、梨、草莓和樱桃都和玫瑰同属一个科。"},{"family":"桔梗科","facts":["属名 Campanula 的意思是“小铃铛”。","它有几百个种类，从矮小的岩生植物到草地上的高个子花。","花的形状很适合蜜蜂和其他小型传粉者。"],"wow":"有一种匍匐风铃草（Campanula rapunculus），让人想起童话《长发公主》里 Rapunzel 的名字。"},{"family":"仙人掌科","facts":["它的刺是变态的叶子。","许多仙人掌靠绿色的茎进行光合作用并储水。","许多仙人掌在凉爽的夜里打开气孔，以减少水分流失。"],"wow":"几乎所有仙人掌都原产于美洲。"},{"family":"蔷薇科","facts":["红色香甜的部分是膨大多肉的花托。","真正的果实是表面的小点，叫作瘦果。","许多草莓会长出匍匐茎，繁殖出新的小苗。"],"wow":"我们说的草莓，在植物学上是一种“假果”。"},{"family":"蔷薇科","facts":["樱、扁桃和桃都属于李属（Prunus）。","很多种类先开花后长叶，花朵格外醒目。","树干的年轮记录着树的生长，在四季分明的地方尤其清楚。"],"wow":"在日本，赏樱是一项叫作“花见”的传统。"},{"family":"菊科","facts":["黄色的“花”是由许多小花组成的头状花序。","毛茸茸的小球是果实的集合，每个都带着一粒种子和一把小降落伞。","它的英文名意为“狮子的牙齿”，来自锯齿状的叶缘。"],"wow":"每把小伞上方会形成一个小气旋，帮助它停留在空中。"},{"family":"茄科","facts":["在植物学上，番茄是果实，确切地说是浆果。","它的野生祖先来自南美洲，在墨西哥有悠久的栽培历史。","它是马铃薯、甜椒和茄子的亲戚。"],"wow":"它在16世纪传到欧洲。意大利语名字意为“金苹果”，让人联想到黄色的果实。"},{"family":"真菌界","facts":["惊喜：蘑菇不是植物，也不进行光合作用。","我们看到的是子实体，其余部分是藏起来的菌丝网络，叫菌丝体。","许多真菌与植物根系结成伙伴，互相交换养分。"],"wow":"论亲缘关系，真菌离动物比离植物更近。"},{"family":"伞形科","facts":["我们熟悉的橙色部分主要是储满养分的根。","它通常是二年生植物：第一年积蓄能量，第二年开花。","它的小花组成伞状花序。"],"wow":"最早栽培的胡萝卜多为紫色或黄色，橙色品种后来才流行起来。"},{"family":"紫草科","facts":["小星花是你园子里想象出来的花。自然界中，琉璃苣开着星形的花。","琉璃苣有五片尖尖的花瓣，通常是蓝色的。","它的叶和茎长满粗毛。"],"wow":"它的花初开时可能偏粉，之后变蓝。蜜蜂非常喜欢。"},{"family":"锦葵科","facts":["每朵花往往只开一天：早晨绽放，傍晚合拢。","中间长长的花柱顶端带着花粉，等着蜜蜂和蜂鸟。","扶桑是锦葵和棉花的亲戚。"],"wow":"扶桑是马来西亚的国花，当地称为 bunga raya。"},{"family":"天南星科","facts":["它是热带藤本植物：在自然中靠气生根爬上大树。","幼叶很小，但攀爬的叶子可以长得很大。","它是出名的室内植物，耐阴，偶尔忘了浇水也没关系。"],"wow":"英文里它还叫“魔鬼藤”，因为实在太难养死了。"}]};

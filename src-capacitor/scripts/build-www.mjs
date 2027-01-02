@@ -31,5 +31,7 @@ for (const [re, to] of edits) {
   if (!re.test(html)) throw new Error("Modifica non applicata (l'HTML è cambiato?): " + re);
   html = html.replace(re, to);
 }
+// Remove any other remote font links (extra font choices): the native app must not need the network.
+html = html.replace(/<link[^>]*(fonts\.googleapis\.com|fonts\.gstatic\.com)[^>]*>\s*/g, "");
 writeFileSync(resolve(out, "index.html"), html);
 console.log("www/ pronta");

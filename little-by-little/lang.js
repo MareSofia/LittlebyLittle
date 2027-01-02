@@ -1273,6 +1273,108 @@ Thème de nuit
 Désactivé
 Automatique (le soir et la nuit)
 Toujours activé
+Haricots : les activités à cultiver aujourd'hui. Coche-les quand tu les fais : ton ami arrose la plante et tu gagnes un haricot.
+Obligations : les horaires fixes de la semaine, comme le travail ou l'école. Tu peux les déplacer seulement pour aujourd'hui sans toucher aux autres jours.
+Activités en plus : ce que tu fais sans l'avoir prévu. Ajoute-les depuis « Activités en plus du jour » ; elles comptent dans le temps de la journée.
+Ligne de la journée : plus elle se colore, plus la journée est remplie. Vert foncé obligations, vert moyen activités, vert clair extras, doré trajets. Elle devient rouge si la journée est très chargée.
+Comment ça s'est passé : curseurs facultatifs de 0 à 100 (bien-être, stress, énergie et autres) après chaque activité. Je ne garde que ceux que tu bouges ; ils alimentent statistiques et conseils.
+Frimousse du jour : l'humeur d'aujourd'hui de 1 à 5. Avec le temps, elle devient le graphique d'humeur et aide à comprendre ce qui te fait du bien.
+Le mois : chaque jour montre la frimousse, les haricots récoltés et des points pour les obligations et les activités en plus.
+Jour ouvert : touche un jour pour voir son programme, changer l'état des activités et ajouter pastilles, anniversaires et événements, même répétés.
+Fêtes : les jours fériés des pays choisis dans les réglages colorent toute la case, chacun avec sa couleur. Tu peux garder plusieurs calendriers ensemble.
+Pauses : les jours où une activité est en pause ne comptent pas comme sautés. Si tu modifies le début ou la fin d'une pause, le calendrier se met à jour.
+Recherche : écris le nom d'une activité et le calendrier met en évidence les jours où elle tombe.
+Activités à cultiver : choisis fréquence, durée, moment de la journée, catégorie et énergie (si elle consomme ou donne de l'énergie). Chacune a sa plante dans le jardin.
+Obligations : activités fixes avec leur horaire, répétées chaque semaine. Le planificateur s'organise autour.
+Extras et à-faire : les activités en plus sont déjà faites ou occasionnelles. Les choses à faire plus tard sont des rappels qui ne prennent pas de temps dans le programme.
+Pause, archive et horaires : suspends pour un temps (par exemple les vacances), archive pour retirer sans supprimer. Les pauses enregistrées se modifient, y compris la date de début.
+Activités réservées : dans les réglages, tu peux les masquer quand tu montres l'app à quelqu'un.
+Répartition : place les activités dans la semaine en tenant compte des obligations, de la durée, du moment préféré et de l'énergie, pour équilibrer les journées.
+Charge quotidienne et 7 prochains jours : montrent à quel point chaque journée est remplie. Les activités se glissent ou se déplacent à la main.
+Faire ensemble : deux activités peuvent se chevaucher. Le temps compte une seule fois (la plus longue) et l'app observe si les faire ensemble te fait du bien ou non.
+Ta récolte : les chiffres de la période choisie : haricots récoltés, activités en plus et jours actifs.
+Jardin : une plante par activité. Elle pousse quand tu la fais, se fane si tu la sautes longtemps par rapport à son rythme et gèle pendant une pause. Il change avec les saisons.
+Activités cultivées : combien de fois tu as fait chaque activité par rapport au prévu. Maintiens un nom pour voir le graphique de cette activité.
+Temps par catégorie et Tout ton temps : graphiques circulaires de la répartition du temps entre catégories (extras) ou entre tout ce que tu fais.
+Graphique d'humeur : la moyenne des frimousses de 1 à 5 dans le temps. « Sur cette période » résume en une phrase comment tu as été.
+Best et worst : les activités au bien-être moyen le plus haut et le plus bas dans tes évaluations. Il faut quelques évaluations pour chacune.
+Sommeil et téléphone : heures de sommeil moyennes, nuits courtes et longues face à l'humeur, et usage des apps choisies face à l'humeur.
+Énergie et habitudes : ce qui te fatigue le plus et ce qui t'en donne le plus, d'après tes évaluations. « Ce que j'ai remarqué » montre quelques conseils bien faits, chacun avec les chiffres comparés. Ils n'apparaissent qu'avec assez de jours de données et des écarts nets.
+Aperçu et données : à chaque changement de trimestre tu trouves un récapitulatif. Dans « Tes données » tu enregistres et restaures la sauvegarde, photos comprises.
+Pages : une page par jour, avec souvenirs et photos. Feuillette avec les flèches ou le doigt et touche la date pour aller à un autre jour.
+Photos : elles sont copiées dans l'app, donc elles restent même si tu les déplaces ou les supprimes du téléphone. Elles sont incluses dans la sauvegarde.
+Souvenirs du passé : de temps en temps ton ami te ressort un souvenir d'un autre jour.
+Notes et listes : pensées rapides et listes à cocher, rangées en dossiers. Elles ne prennent pas de temps dans le programme.
+Données personnelles : prénom, anniversaire, ton rythme (réveil, sommeil et plages sans activité), sommeil automatique, calendrier et fêtes, et sauvegarde.
+Activités : les curseurs s'ouvrent seuls ou non, catégories, activités réservées et usage du téléphone (choisis les apps à suivre ; il faut l'app Android et une autorisation spéciale à donner à la main).
+Apparence et sons : taille du texte, police, thème des saisons ou automatique, thème nocturne, musique et sons. Pendant les fêtes, l'app se décore toute seule.
+Explications : maintiens 2 secondes n'importe quel bouton ou cadre et ton ami t'explique à quoi il sert.
+Maintiens 2 secondes n'importe quel bouton ou cadre : ton ami t'explique à quoi il sert.
+Ce qui te fatigue : les activités au score d'énergie le plus bas dans tes évaluations, en heures et en poids.
+Ce qui te donne de l'énergie : celles au score le plus haut.
+Ce que j'ai remarqué : quelques conseils, chacun avec les chiffres comparés. Ils viennent de paires faites ensemble, de jours consécutifs, de pauses et d'activités souvent sautées.
+Ce sont des coïncidences dans tes données, pas forcément des causes : il faut au moins 4 jours de données et un écart net.
+Sommeil : les barres montrent les heures des dernières nuits ; sous 6 heures elles deviennent orange.
+Usage des apps : les minutes moyennes par jour des apps choisies.
+Conseils : je compare l'humeur après des nuits courtes et longues et les jours d'usage fort ou faible d'une app.
+Best : les activités au bien-être moyen le plus haut dans tes évaluations.
+Worst : celles au bien-être moyen le plus bas, à surveiller.
+Il faut quelques évaluations par activité. Ce sont des coïncidences dans tes données, pas forcément des causes.
+Échelle : de 0, pas du tout, à 100, énormément.
+Enregistrement : je ne garde que les curseurs que tu bouges, les autres restent vides.
+À quoi elles servent : elles alimentent Best et worst, Énergie et habitudes et les conseils sur les activités.
+Plantes : chaque activité est une plante ; fais défiler pour explorer et touche une plante pour la connaître.
+Croissance : chaque Fait l'arrose et la fait pousser. Si tu la sautes longtemps par rapport à son rythme, elle se fane.
+Pause et saisons : en pause la plante gèle et ne se fane pas. Le jardin change avec les saisons.
+Ce que c'est : des jours où les activités choisies sont en pause. Elles ne comptent pas comme sautées et les plantes ne se fanent pas.
+Les modifier : touche une pause pour changer début et fin, ou reprendre tout de suite. Le calendrier et le programme se mettent à jour.
+Périodes de pause
+Comment la lire : plus la ligne se colore, plus la journée est remplie.
+Couleurs : vert foncé obligations, vert moyen activités à cultiver, vert clair activités en plus, doré trajets.
+Rouge : la journée est très chargée. Presque vide : c'est une journée détente.
+Temps réservé : je mets déjà de côté le temps pour dormir et manger.
+Usage du téléphone
+Sommeil
+Tu peux garder plusieurs calendriers ensemble : coche tous les pays que tu veux. Si tu n'en choisis aucun, j'utilise celui de la langue.
+Décorer l'app pendant les fêtes (Noël, Pâques, Nouvel An avec feux d'artifice...)
+Chercher une app
+L'app installée sur ton téléphone est une ancienne version et n'a pas encore cette fonction. Installe la dernière version de l'app et réessaie.
+L'autorisation « Accès aux données d'utilisation » manque. Elle s'active à la main : dans les réglages d'Android cherche Little by Little et active l'autorisation, puis reviens ici.
+Je n'ai pas réussi à lire les données du téléphone. Réessaie dans un instant.
+Android veut que tu donnes l'autorisation à la main : la page « Accès aux données d'utilisation » s'ouvre. Cherche Little by Little, active l'interrupteur puis reviens dans l'app. Les données restent uniquement sur ton téléphone.
+Tu la sautes souvent
+Faite
+Fois
+matin
+après-midi
+soir
+Je n'ai pas encore tes évaluations de cette activité : après l'avoir faite, bouge les curseurs de Comment ça s'est passé, pour que je comprenne si elle te fait du bien.
+Quand tu la fais, ton bien-être moyen est de ¤ sur 100 : ça vaut la peine de lui réserver un peu de temps.
+Je ne vois pas de raison claire dans les données : demande-toi ce qui te la fait sauter (fatigue, manque de temps, autre chose) et essaie de lui donner une plage fixe.
+Quand tu la fais, ton bien-être moyen n'est que de ¤ sur 100 : peut-être qu'elle te pèse. Essaie de l'alléger, avec moins de fois ou moins de temps.
+Les jours où il y a aussi « ¤ », tu la sautes plus souvent (¤ % contre ¤ %) : essaie de les garder sur des jours différents.
+Tu la sautes surtout les jours chargés (en moyenne ¤ activités contre ¤ quand tu la fais) : essaie de la placer un jour plus calme.
+Tu la sautes surtout le ¤ (¤ % des fois) : essaie de la placer un autre jour de la semaine.
+Tu la sautes surtout le § : essaie de la mettre à un autre moment de la journée ; d'habitude tu la fais le §.
+Les jours où tu fais aussi « ¤ », tu te sens mieux (bien-être ¤ contre ¤ sur 100) : essaie de les associer.
+Les jours où tu fais aussi « ¤ », le bien-être baisse (¤ contre ¤ sur 100) : mieux vaut les garder à des moments différents.
+Elles te manquaient peut-être : envisage de les reprendre.
+La pause t'a fait du bien : tu peux les garder plus légères.
+Tu sautes souvent « ¤ » : dans Énergie et habitudes tu trouveras des pistes pour comprendre pourquoi.
+Envoyer le retour
+Envoi en cours...
+Merci ! Ton message est bien arrivé.
+Je n'ai pas réussi à l'envoyer : vérifie ta connexion et réessaie, ou utilise Copier le message.
+Ici je ne peux pas l'envoyer toute seule : utilise Copier le message et écris-moi.
+Le message nous arrive directement, signé d'un numéro anonyme : pas besoin de ton e-mail.
+Doux (Quicksand)
+Rond et joueur (Fredoka)
+Arrondi (Comfortaa)
+Moderne (Poppins)
+Style livre (Merriweather)
+Élégant (Playfair Display)
+Écriture rapide (Caveat)
+Cursive (Dancing Script)
 `,
 es:`
 Volver
@@ -2547,6 +2649,108 @@ Tema nocturno
 Apagado
 Automático (por la tarde-noche)
 Siempre activado
+Judías: las actividades por cultivar de hoy. Márcalas cuando las hagas: tu amigo riega la planta y ganas una judía.
+Compromisos: los horarios fijos de la semana, como trabajo o escuela. Puedes moverlos solo por hoy sin cambiar los demás días.
+Actividades extra: lo que haces sin haberlo planeado. Añádelas desde «Actividades extra del día»; cuentan en el tiempo del día.
+Línea del día: cuanto más se colorea, más llena está la jornada. Verde oscuro compromisos, verde medio actividades, verde claro extras, dorado viajes. Se pone roja si está muy llena.
+Cómo fue: barras opcionales de 0 a 100 (bienestar, estrés, energía y más) tras cada actividad. Solo guardo las que mueves y alimentan estadísticas y consejos.
+Carita del día: el ánimo de hoy de 1 a 5. Con el tiempo forma el gráfico de ánimo y ayuda a entender qué te hace sentir mejor.
+El mes: cada día muestra la carita, las judías recogidas y puntos de compromisos y actividades extra.
+Día abierto: toca un día para ver su programa, cambiar el estado de las actividades y añadir marcas, cumpleaños y eventos, incluso repetidos.
+Fiestas: las fiestas de los países que eliges en ajustes colorean todo el cuadro, cada una con su color. Puedes tener varios calendarios a la vez.
+Pausas: los días en que una actividad está en pausa no cuentan como saltados. Si cambias el inicio o el fin de una pausa, el calendario se actualiza.
+Búsqueda: escribe el nombre de una actividad y el calendario resalta los días en que cae.
+Actividades por cultivar: elige frecuencia, duración, momento del día, categoría y energía (si consume o da energía). Cada una tiene su planta en el jardín.
+Compromisos: actividades fijas con su horario, repetidas cada semana. El planificador se organiza a su alrededor.
+Extras y pendientes: las actividades extra son cosas ya hechas u ocasionales. Las cosas por hacer son recordatorios que no ocupan tiempo en el programa.
+Pausa, archivo y horarios: suspende por un tiempo (por ejemplo las vacaciones), archiva para quitarla sin borrar. Las pausas guardadas se pueden editar, también la fecha de inicio.
+Actividades reservadas: en ajustes puedes ocultarlas cuando muestres la app a alguien.
+Distribución: coloca las actividades en la semana según compromisos, duración, momento preferido y energía, para equilibrar los días.
+Carga diaria y próximos 7 días: muestran lo llena que está cada jornada. Las actividades se pueden arrastrar o mover a mano.
+Hacer juntas: dos actividades pueden solaparse. El tiempo cuenta una vez (el de la más larga) y la app observa si hacerlas juntas te sienta mejor o peor.
+Tu cosecha: los números del periodo elegido: judías recogidas, actividades extra y días activos.
+Jardín: una planta por actividad. Crece cuando la haces, se marchita si la saltas mucho respecto a su ritmo y se congela en pausa. Cambia con las estaciones.
+Actividades cultivadas: cuántas veces hiciste cada actividad frente a lo previsto. Mantén pulsado un nombre para ver su gráfico.
+Tiempo por categoría y Todo tu tiempo: gráficos circulares de cómo repartes el tiempo entre categorías (extras) o todo lo que haces.
+Gráfico de ánimo: la media de las caritas de 1 a 5 en el tiempo. «En este periodo» resume en una frase cómo has estado.
+Best y worst: las actividades con el bienestar medio más alto y más bajo en tus valoraciones. Hacen falta varias valoraciones de cada una.
+Sueño y teléfono: horas medias de sueño, noches cortas y largas frente al ánimo, y cuánto usas las apps elegidas frente a tu ánimo.
+Energía y hábitos: qué te gasta más y qué te da más energía, según tus valoraciones. «Lo que he notado» muestra pocos consejos bien hechos, cada uno con las cifras comparadas. Solo aparecen con suficientes días de datos y diferencias claras.
+Panorama y datos: en cada cambio de trimestre encuentras un resumen. En «Tus datos» guardas y restauras la copia, fotos incluidas.
+Páginas: una página por día, con recuerdos y fotos. Hojea con las flechas o con el dedo y toca la fecha para ir a otro día.
+Fotos: se copian dentro de la app, así que permanecen aunque las muevas o borres del teléfono. Van incluidas en la copia.
+Recuerdos del pasado: de vez en cuando tu amigo te propone un recuerdo de otro día.
+Notas y listas: ideas rápidas y listas para marcar, organizadas en carpetas. No ocupan tiempo en el programa.
+Datos personales: nombre, cumpleaños, tu ritmo (despertar, sueño y franjas sin actividad), sueño automático, calendario y fiestas, y copia de seguridad.
+Actividades: las barras se abren solas o no, categorías, actividades reservadas y uso del teléfono (elige las apps a controlar; hace falta la app Android y un permiso especial que das a mano).
+Aspecto y sonidos: tamaño del texto, fuente, tema de estaciones o automático, tema nocturno, música y sonidos. En las fiestas la app se decora sola.
+Explicaciones: mantén pulsado 2 segundos cualquier botón o cuadro y tu amigo te explica para qué sirve.
+Mantén pulsado 2 segundos cualquier botón o cuadro: tu amigo te explica para qué sirve.
+Qué te gasta: las actividades con menor puntuación de energía en tus valoraciones, en horas y en peso.
+Qué te da energía: las de puntuación más alta.
+Lo que he notado: pocos consejos, cada uno con las cifras comparadas. Vienen de parejas hechas juntas, días seguidos, pausas y actividades que se saltan a menudo.
+Son coincidencias en tus datos, no necesariamente causas: hacen falta al menos 4 días de datos y una diferencia clara.
+Sueño: las barras muestran las horas de las últimas noches; por debajo de 6 horas se vuelven naranjas.
+Uso de apps: los minutos medios diarios de las apps elegidas.
+Consejos: comparo el ánimo tras noches cortas y largas y en días de uso alto o bajo de una app.
+Best: las actividades con el bienestar medio más alto en tus valoraciones.
+Worst: las de bienestar medio más bajo, para vigilar.
+Hacen falta varias valoraciones por actividad. Son coincidencias en tus datos, no necesariamente causas.
+Escala: de 0, nada, a 100, muchísimo.
+Guardado: solo guardo las barras que mueves, las demás quedan vacías.
+Para qué sirven: alimentan Best y worst, Energía y hábitos y los consejos sobre actividades.
+Plantas: cada actividad es una planta; desliza para explorar y toca una planta para conocerla.
+Crecimiento: cada Hecho la riega y la hace crecer. Si la saltas mucho respecto a su ritmo, se marchita.
+Pausa y estaciones: en pausa la planta se congela y no se marchita. El jardín cambia con las estaciones.
+Qué son: días en que las actividades elegidas están en pausa. No cuentan como saltadas y las plantas no se marchitan.
+Editarlas: toca una pausa para cambiar inicio y fin, o reanudar ya. El calendario y el programa se actualizan.
+Periodos de pausa
+Cómo se lee: cuanto más se colorea la línea, más llena está la jornada.
+Colores: verde oscuro compromisos, verde medio actividades por cultivar, verde claro actividades extra, dorado viajes.
+Roja: el día está muy lleno. Casi vacía: es un día de relax.
+Tiempo reservado: ya aparto el tiempo para dormir y comer.
+Uso del teléfono
+Sueño
+Puedes tener varios calendarios a la vez: marca todos los países que quieras. Si no eliges ninguno, uso el del idioma.
+Decorar la app en las fiestas (Navidad, Pascua, Año Nuevo con fuegos artificiales...)
+Buscar una app
+La app instalada en tu teléfono es una versión antigua y aún no tiene esta función. Instala la última versión de la app e inténtalo de nuevo.
+Falta el permiso «Acceso a datos de uso». Se activa a mano: en los ajustes de Android busca Little by Little y activa el permiso, luego vuelve aquí.
+No he podido leer los datos del teléfono. Inténtalo de nuevo en un momento.
+Android quiere que des el permiso a mano: se abre la página «Acceso a datos de uso». Busca Little by Little, activa el interruptor y vuelve a la app. Los datos se quedan solo en tu teléfono.
+La saltas a menudo
+Hecha
+Veces
+mañana
+tarde
+noche
+Aún no tengo tus valoraciones de esta actividad: después de hacerla, mueve las barras de Cómo fue, así entiendo si te hace sentir bien.
+Cuando la haces tu bienestar medio es ¤ sobre 100: vale la pena sacarle un rato.
+No veo un motivo claro en los datos: pregúntate qué te hace saltarla (cansancio, poco tiempo, otra cosa) y prueba a darle un hueco fijo.
+Cuando la haces tu bienestar medio es solo ¤ sobre 100: quizá te pesa. Prueba a aligerarla, con menos veces o menos tiempo.
+Los días en que también está «¤» la saltas más a menudo (¤% frente a ¤%): prueba a tenerlas en días distintos.
+La saltas sobre todo en días llenos (de media ¤ actividades frente a ¤ cuando la haces): prueba a ponerla en un día más tranquilo.
+La saltas sobre todo el ¤ (el ¤% de las veces): prueba a ponerla otro día de la semana.
+La saltas sobre todo por la §: prueba a ponerla en otro momento del día; normalmente la haces por la §.
+Los días en que haces también «¤» te sientes mejor (bienestar ¤ frente a ¤ sobre 100): prueba a combinarlas.
+Los días en que haces también «¤» el bienestar baja (¤ frente a ¤ sobre 100): mejor tenerlas en momentos distintos.
+Quizá las echabas de menos: valora retomarlas.
+La pausa te sentó bien: puedes mantenerlas más ligeras.
+Te pasa a menudo saltarte «¤»: en Energía y hábitos encontrarás pistas sobre el porqué.
+Enviar el comentario
+Enviando...
+¡Gracias! Tu mensaje ha llegado.
+No he podido enviarlo: revisa la conexión e inténtalo de nuevo, o usa Copiar el mensaje.
+Aquí no puedo enviarlo sola: usa Copiar el mensaje y escríbeme.
+El mensaje nos llega directamente, firmado con un número anónimo: no hace falta tu correo.
+Suave (Quicksand)
+Redondo y juguetón (Fredoka)
+Redondeado (Comfortaa)
+Moderno (Poppins)
+De libro (Merriweather)
+Elegante (Playfair Display)
+Escritura rápida (Caveat)
+Cursiva (Dancing Script)
 `,
 de:`
 Zurück
@@ -3821,6 +4025,108 @@ Nachtmodus
 Aus
 Automatisch (abends und nachts)
 Immer an
+Bohnen: die Aktivitäten zum Kultivieren von heute. Hake sie ab, wenn du sie machst: dein Freund gießt die Pflanze und du bekommst eine Bohne.
+Feste Termine: die festen Zeiten deiner Woche, etwa Arbeit oder Schule. Du kannst sie nur für heute verschieben, ohne andere Tage zu ändern.
+Zusatzaktivitäten: Dinge, die du ungeplant tust. Füge sie unter «Zusatzaktivitäten des Tages» hinzu; sie zählen zur Zeit des Tages.
+Tageslinie: je farbiger, desto voller der Tag. Dunkelgrün feste Termine, mittelgrün Aktivitäten, hellgrün Extras, gold Wege. Sie wird rot, wenn der Tag sehr voll ist.
+Wie war's: optionale Regler von 0 bis 100 (Wohlbefinden, Stress, Energie u. a.) nach jeder Aktivität. Ich speichere nur die, die du bewegst; sie speisen Statistiken und Tipps.
+Tages-Smiley: die Stimmung von heute von 1 bis 5. Mit der Zeit wird daraus das Stimmungsdiagramm, das zeigt, was dir guttut.
+Der Monat: jeder Tag zeigt den Smiley, die geernteten Bohnen und Punkte für Termine und Zusatzaktivitäten.
+Geöffneter Tag: tippe auf einen Tag, um sein Programm zu sehen, den Status der Aktivitäten zu ändern und Markierungen, Geburtstage und Ereignisse, auch wiederkehrende, hinzuzufügen.
+Feiertage: die Feiertage der in den Einstellungen gewählten Länder färben das ganze Feld, jeder in seiner Farbe. Du kannst mehrere Kalender gleichzeitig haben.
+Pausen: Tage, an denen eine Aktivität pausiert, zählen nicht als ausgelassen. Änderst du Beginn oder Ende einer Pause, wird der Kalender aktualisiert.
+Suche: gib den Namen einer Aktivität ein, und der Kalender hebt die Tage hervor, an denen sie liegt.
+Aktivitäten zum Kultivieren: wähle Häufigkeit, Dauer, Tageszeit, Kategorie und Energie (ob sie Energie kostet oder gibt). Jede hat ihre eigene Pflanze im Garten.
+Feste Termine: feste Aktivitäten mit Uhrzeit, jede Woche wiederholt. Der Planer plant um sie herum.
+Extras und To-dos: Zusatzaktivitäten sind bereits erledigte oder gelegentliche Dinge. Künftige To-dos sind Erinnerungen, die keine Zeit im Programm belegen.
+Pause, Archiv und Zeiten: pausiere für eine Weile (z. B. Urlaub) oder archiviere, um etwas zu entfernen, ohne es zu löschen. Gespeicherte Pausen lassen sich bearbeiten, auch das Startdatum.
+Private Aktivitäten: in den Einstellungen kannst du sie ausblenden, wenn du die App jemandem zeigst.
+Verteilung: legt Aktivitäten unter Berücksichtigung von Terminen, Dauer, bevorzugter Zeit und Energie über die Woche, damit die Tage ausgewogen bleiben.
+Tageslast und nächste 7 Tage: zeigen, wie voll jeder Tag ist. Aktivitäten lassen sich ziehen oder von Hand verschieben.
+Zusammen machen: zwei Aktivitäten können sich überschneiden. Die Zeit zählt nur einmal (die der längeren), und die App beobachtet, ob es dir zusammen besser oder schlechter geht.
+Deine Ernte: die Zahlen des gewählten Zeitraums: geerntete Bohnen, Zusatzaktivitäten und aktive Tage.
+Garten: eine Pflanze pro Aktivität. Sie wächst, wenn du die Aktivität machst, welkt, wenn du sie im Verhältnis zu ihrem Rhythmus lange auslässt, und friert in der Pause ein. Er ändert sich mit den Jahreszeiten.
+Kultivierte Aktivitäten: wie oft du jede Aktivität gemacht hast, verglichen mit dem Plan. Halte einen Namen gedrückt, um das Diagramm dieser Aktivität zu sehen.
+Zeit pro Kategorie und Deine ganze Zeit: Kreisdiagramme, wie du die Zeit auf Kategorien (Extras) oder alles, was du tust, verteilst.
+Stimmungsdiagramm: der Durchschnitt der Smileys von 1 bis 5 im Zeitverlauf. «In diesem Zeitraum» fasst in einem Satz zusammen, wie es dir ging.
+Best und Worst: die Aktivitäten mit dem höchsten und niedrigsten durchschnittlichen Wohlbefinden in deinen Bewertungen. Für jede braucht es einige Bewertungen.
+Schlaf und Handy: durchschnittliche Schlafstunden, kurze gegenüber langen Nächten im Vergleich zur Stimmung und wie viel du die gewählten Apps im Vergleich zur Stimmung nutzt.
+Energie und Gewohnheiten: was dich am meisten kostet und was dir am meisten Energie gibt, nach deinen Bewertungen. «Was mir aufgefallen ist» zeigt wenige gut gemachte Tipps, jeweils mit den verglichenen Zahlen. Sie erscheinen nur bei genug Datentagen und klaren Unterschieden.
+Überblick und Daten: bei jedem Quartalswechsel gibt es eine Zusammenfassung. Unter «Deine Daten» sicherst und stellst du das Backup wieder her, Fotos inklusive.
+Seiten: eine Seite pro Tag, mit Erinnerungen und Fotos. Blättere mit den Pfeilen oder dem Finger und tippe aufs Datum, um zu einem anderen Tag zu springen.
+Fotos: sie werden in die App kopiert und bleiben auch erhalten, wenn du sie vom Handy verschiebst oder löschst. Sie sind im Backup enthalten.
+Erinnerungen aus der Vergangenheit: ab und zu zeigt dir dein Freund eine Erinnerung von einem anderen Tag.
+Notizen und Listen: schnelle Gedanken und Abhaklisten, in Ordnern geordnet. Sie belegen keine Zeit im Programm.
+Persönliche Daten: Name, Geburtstag, dein Rhythmus (Aufstehen, Schlaf und ruhige Zeiten), automatischer Schlaf, Kalender und Feiertage sowie Backup.
+Aktivitäten: Regler öffnen sich von selbst oder nicht, Kategorien, private Aktivitäten und Handynutzung (wähle die zu beobachtenden Apps; nötig sind die Android-App und eine Sonderberechtigung, die du von Hand erteilst).
+Aussehen und Töne: Textgröße, Schriftart, Jahreszeiten- oder automatisches Thema, Nachtthema, Musik und Töne. An Feiertagen schmückt sich die App von selbst.
+Erklärungen: halte 2 Sekunden lang eine beliebige Schaltfläche oder ein Feld gedrückt, und dein Freund erklärt dir, wozu es dient.
+Halte 2 Sekunden lang eine beliebige Schaltfläche oder ein Feld gedrückt: dein Freund erklärt dir, wozu es dient.
+Was dich kostet: die Aktivitäten mit dem niedrigsten Energiewert in deinen Bewertungen, in Stunden und Gewicht.
+Was dir Energie gibt: die mit dem höchsten Wert.
+Was mir aufgefallen ist: wenige Tipps, jeweils mit den verglichenen Zahlen. Sie stammen aus gemeinsam gemachten Paaren, aufeinanderfolgenden Tagen, Pausen und oft ausgelassenen Aktivitäten.
+Es sind Zufälle in deinen Daten, nicht unbedingt Ursachen: es braucht mindestens 4 Tage Daten und einen klaren Unterschied.
+Schlaf: die Balken zeigen die Stunden der letzten Nächte; unter 6 Stunden werden sie orange.
+App-Nutzung: die durchschnittlichen Minuten pro Tag der gewählten Apps.
+Tipps: ich vergleiche die Stimmung nach kurzen und langen Nächten und an Tagen mit hoher oder niedriger App-Nutzung.
+Best: die Aktivitäten mit dem höchsten durchschnittlichen Wohlbefinden in deinen Bewertungen.
+Worst: die mit dem niedrigsten durchschnittlichen Wohlbefinden, die man im Auge behalten sollte.
+Für jede Aktivität braucht es einige Bewertungen. Es sind Zufälle in deinen Daten, nicht unbedingt Ursachen.
+Skala: von 0, gar nicht, bis 100, sehr stark.
+Speichern: ich speichere nur die Regler, die du bewegst; die anderen bleiben leer.
+Wofür sie da sind: sie speisen Best und Worst, Energie und Gewohnheiten und die Tipps zu Aktivitäten.
+Pflanzen: jede Aktivität ist eine Pflanze; scrolle zum Erkunden und tippe auf eine Pflanze, um mehr zu erfahren.
+Wachstum: jedes Erledigt gießt sie und lässt sie wachsen. Lässt du sie im Verhältnis zu ihrem Rhythmus lange aus, welkt sie.
+Pause und Jahreszeiten: in der Pause friert die Pflanze ein und welkt nicht. Der Garten ändert sich mit den Jahreszeiten.
+Was sie sind: Tage, an denen die gewählten Aktivitäten pausieren. Sie zählen nicht als ausgelassen und die Pflanzen welken nicht.
+Bearbeiten: tippe auf eine Pause, um Beginn und Ende zu ändern oder sofort fortzusetzen. Kalender und Programm werden aktualisiert.
+Pausenzeiträume
+So liest du sie: je farbiger die Linie, desto voller der Tag.
+Farben: dunkelgrün feste Termine, mittelgrün Aktivitäten, hellgrün Zusatzaktivitäten, gold Wege.
+Rot: der Tag ist sehr voll. Fast leer: es ist ein entspannter Tag.
+Reservierte Zeit: die Zeit zum Schlafen und Essen halte ich schon frei.
+Handynutzung
+Schlaf
+Du kannst mehrere Kalender gleichzeitig haben: hake alle gewünschten Länder an. Wählst du keins, nehme ich das der Sprache.
+Die App an Feiertagen schmücken (Weihnachten, Ostern, Silvester mit Feuerwerk...)
+App suchen
+Die auf deinem Handy installierte App ist eine alte Version und hat diese Funktion noch nicht. Installiere die neueste Version der App und versuche es erneut.
+Die Berechtigung «Zugriff auf Nutzungsdaten» fehlt. Sie wird von Hand aktiviert: suche in den Android-Einstellungen Little by Little und schalte die Berechtigung ein, dann komm hierher zurück.
+Ich konnte die Daten des Handys nicht lesen. Versuche es gleich noch einmal.
+Android möchte, dass du die Berechtigung von Hand erteilst: die Seite «Zugriff auf Nutzungsdaten» öffnet sich. Suche Little by Little, schalte den Schalter ein und kehre zur App zurück. Die Daten bleiben nur auf deinem Handy.
+Du lässt sie oft aus
+Erledigt
+Mal
+Morgen
+Nachmittag
+Abend
+Ich habe noch keine Bewertungen von dir zu dieser Aktivität: bewege nach dem Machen die Regler bei Wie war's, damit ich sehe, ob sie dir guttut.
+Wenn du sie machst, liegt dein durchschnittliches Wohlbefinden bei ¤ von 100: es lohnt sich, ihr etwas Zeit freizuhalten.
+In den Daten sehe ich keinen klaren Grund: frag dich, was dich dazu bringt, sie auszulassen (Müdigkeit, wenig Zeit, etwas anderes), und versuche, ihr einen festen Platz zu geben.
+Wenn du sie machst, liegt dein durchschnittliches Wohlbefinden nur bei ¤ von 100: vielleicht belastet sie dich. Versuche, sie zu erleichtern, mit weniger Malen oder weniger Zeit.
+An Tagen, an denen auch «¤» ansteht, lässt du sie öfter aus (¤ % gegenüber ¤ %): versuche, sie auf verschiedene Tage zu legen.
+Du lässt sie vor allem an vollen Tagen aus (im Schnitt ¤ Aktivitäten gegenüber ¤, wenn du sie machst): versuche, sie auf einen ruhigeren Tag zu legen.
+Du lässt sie vor allem am ¤ aus (¤ % der Fälle): versuche, sie auf einen anderen Wochentag zu legen.
+Du lässt sie vor allem am § aus: versuche, sie auf eine andere Tageszeit zu legen; meistens machst du sie am §.
+An Tagen, an denen du auch «¤» machst, fühlst du dich besser (Wohlbefinden ¤ gegenüber ¤ von 100): versuche, sie zu kombinieren.
+An Tagen, an denen du auch «¤» machst, sinkt das Wohlbefinden (¤ gegenüber ¤ von 100): besser, sie zu verschiedenen Zeiten zu legen.
+Vielleicht haben sie dir gefehlt: überlege, sie wieder aufzunehmen.
+Die Pause hat dir gutgetan: du kannst sie leichter halten.
+Du lässt «¤» oft aus: unter Energie und Gewohnheiten findest du Hinweise, woran das liegt.
+Feedback senden
+Wird gesendet...
+Danke! Deine Nachricht ist angekommen.
+Ich konnte es nicht senden: prüfe die Verbindung und versuche es erneut oder nutze Nachricht kopieren.
+Hier kann ich es nicht selbst senden: nutze Nachricht kopieren und schreib mir.
+Die Nachricht kommt direkt bei uns an, mit einer anonymen Nummer signiert: deine E-Mail brauchen wir nicht.
+Weich (Quicksand)
+Rund und verspielt (Fredoka)
+Abgerundet (Comfortaa)
+Modern (Poppins)
+Buchschrift (Merriweather)
+Elegant (Playfair Display)
+Schnelle Handschrift (Caveat)
+Schreibschrift (Dancing Script)
 `,
 zh:`
 返回
@@ -5095,6 +5401,108 @@ Nunito（默认）
 关闭
 自动（晚上和夜间）
 始终开启
+豆子：今天要培养的活动。完成后打勾：你的朋友会给植物浇水，你也会得到一颗豆子。
+固定安排：每周固定的时间，比如工作或上学。你可以只把今天的挪一下，不影响其他日子。
+额外活动：你没有计划却做了的事。在“当天的额外活动”里添加，它们会计入当天的时间。
+日程线：颜色越多，这一天越满。深绿是固定安排，中绿是活动，浅绿是额外活动，金色是路上时间。太满时会变红。
+进展如何：每项活动后可选的 0 到 100 滑块（心情、压力、精力等）。我只保存你动过的滑块，它们会用于统计和建议。
+今日表情：今天的心情，1 到 5。日积月累就成了心情图表，帮你看出什么让你感觉更好。
+月历：每天显示表情、收获的豆子，以及固定安排和额外活动的小点。
+打开某天：点一天可以查看日程、修改活动状态，并添加标记、生日和事件（可重复）。
+节日：你在设置中选择的国家的节日会给整格上色，每个节日一种颜色。可以同时使用多个日历。
+暂停：活动暂停的日子不算漏掉。修改暂停的开始或结束日期后，日历会随之更新。
+搜索：输入活动名称，日历会高亮它所在的日子。
+要培养的活动：选择频率、时长、时段、类别和精力（耗费还是带来精力）。每项活动在花园里都有自己的植物。
+固定安排：有固定时间、每周重复的活动。规划器会围绕它们安排。
+额外活动与待办：额外活动是已经做过或偶尔做的事。以后要做的事只是提醒，不占用日程时间。
+暂停、归档与时间：可以暂停一段时间（比如假期），归档则是移除但不删除。已保存的暂停可以修改，包括开始日期。
+隐私活动：给别人看应用时，可以在设置里把它们隐藏起来。
+分配：会综合固定安排、时长、偏好时段和精力，把活动排进一周，让每天保持平衡。
+每日负荷和未来 7 天：显示每天有多满。活动可以拖动或手动调整。
+一起做：两项活动可以重叠。时间只算一次（取较长的那项），应用还会观察一起做是让你感觉更好还是更糟。
+你的收成：所选时间段的数据，包括收获的豆子、额外活动和活跃天数。
+花园：每项活动一株植物。你做了它就会生长，相对于它的节奏长期不做就会枯萎，暂停时会冻结。花园会随季节变化。
+已培养的活动：每项活动实际完成次数与计划次数的对比。长按名称可查看该活动的图表。
+按类别的时间与你的全部时间：饼图，显示你的时间在各类别（额外活动）或全部事项之间如何分配。
+心情图表：随时间变化的表情平均值（1 到 5）。“这段时间”用一句话总结你的状态。
+最佳与最差：在你的评价中平均心情最高和最低的活动。每项需要有几次评价才会出现。
+睡眠与手机：平均睡眠时长、短夜与长夜对心情的影响，以及你所选应用的使用时长与心情的关系。
+精力与习惯：根据你的评价，看什么最耗精力、什么最带来精力。“我注意到”只显示少数精心整理的建议，每条都附有对比数字。只有数据天数足够、差异明显时才会出现。
+概览与数据：每个季度更替时会有一份总结。在“你的数据”里可以保存和恢复备份（包含照片）。
+页面：每天一页，有回忆和照片。用箭头或手指翻页，点日期可跳到另一天。
+照片：照片会被复制到应用内，所以即使你在手机上移动或删除原图，它们依然保留。备份中也包含照片。
+往日回忆：你的朋友偶尔会给你看另一天的回忆。
+笔记与清单：快速记下想法和可勾选的清单，按文件夹整理。它们不占用日程时间。
+个人资料：名字、生日、你的作息（起床、睡觉和免打扰时段）、自动睡眠、日历与节日，以及备份。
+活动：滑块是否自动弹出、类别、隐私活动和手机使用情况（选择要监测的应用；需要安卓应用和你手动授予的特殊权限）。
+外观与声音：文字大小、字体、季节或自动主题、夜间主题、音乐和声音。节日期间应用会自动装饰。
+说明：长按任意按钮或方框 2 秒，你的朋友就会告诉你它的用途。
+长按任意按钮或方框 2 秒：你的朋友会告诉你它的用途。
+耗费精力的事：在你的评价中精力分最低的活动，按时长和负担排序。
+带来精力的事：得分最高的活动。
+我注意到：少数建议，每条都附有对比数字。来源包括一起做的组合、连续几天、暂停以及经常漏掉的活动。
+这些只是你数据中的巧合，不一定是原因：至少需要 4 天数据和明显差异。
+睡眠：柱条显示最近几晚的睡眠时长，不到 6 小时会变成橙色。
+应用使用：你所选应用的每日平均使用分钟数。
+建议：我会比较短夜与长夜之后的心情，以及某个应用使用多或少的日子里的心情。
+最佳：在你的评价中平均心情最高的活动。
+最差：平均心情最低、值得留意的活动。
+每项活动需要几次评价。这些只是你数据中的巧合，不一定是原因。
+刻度：从 0（完全没有）到 100（非常强）。
+保存：我只保存你动过的滑块，其余的保持为空。
+用途：它们为“最佳与最差”“精力与习惯”以及活动建议提供数据。
+植物：每项活动是一株植物；滑动浏览，点一下植物可以了解它。
+生长：每次“完成”都会浇水让它生长。相对于它的节奏长期不做，它就会枯萎。
+暂停与季节：暂停时植物会冻结，不会枯萎。花园随季节变化。
+这是什么：所选活动暂停的日子。它们不算漏掉，植物也不会枯萎。
+修改：点一个暂停可以更改开始和结束日期，或立即恢复。日历和日程会随之更新。
+暂停时段
+怎么看：线的颜色越多，这一天越满。
+颜色：深绿是固定安排，中绿是要培养的活动，浅绿是额外活动，金色是路上时间。
+红色：这一天非常满。几乎空着：这是放松的一天。
+预留时间：睡觉和吃饭的时间我已经预留好了。
+手机使用
+睡眠
+你可以同时使用多个日历：勾选你想要的所有国家。如果一个都不选，我会用所选语言对应的国家。
+节日期间装饰应用（圣诞节、复活节、带烟花的新年……）
+搜索应用
+你手机上安装的应用是旧版本，还没有这个功能。请安装最新版本后再试。
+缺少“使用情况访问”权限。需要手动开启：在安卓设置里找到 Little by Little 并打开权限，然后回到这里。
+没能读取手机的数据。请稍后再试。
+安卓需要你手动授权：会打开“使用情况访问”页面。找到 Little by Little，打开开关，然后回到应用。数据只保存在你的手机上。
+你经常漏掉它
+已完成
+次数
+早上
+下午
+晚上
+我还没有你对这项活动的评价：做完后请拖动“进展如何”的滑块，这样我才能知道它是否让你感觉良好。
+你做这件事时平均心情是 ¤（满分 100）：值得为它抽出一点时间。
+数据里看不出明确原因：想想是什么让你漏掉它（疲惫、时间少，还是别的），并试着给它一个固定的时间。
+你做这件事时平均心情只有 ¤（满分 100）：也许它让你有负担。试着减轻它，减少次数或时间。
+在同一天还有“¤”的日子里，你更常漏掉它（¤% 对 ¤%）：试着把它们放在不同的日子。
+你主要在忙碌的日子里漏掉它（平均 ¤ 项活动，而你做它的日子是 ¤ 项）：试着把它放在更轻松的一天。
+你主要在“¤”漏掉它（占 ¤% 的次数）：试着把它放到一周中的另一天。
+你主要在“§”漏掉它：试着换一个时段，你通常在“§”完成它。
+在你同时做“¤”的日子里感觉更好（心情 ¤ 对 ¤，满分 100）：试着把它们搭配起来。
+在你同时做“¤”的日子里心情会下降（¤ 对 ¤，满分 100）：最好把它们放在不同的时间。
+也许你很想念它们：考虑重新开始。
+暂停对你有好处：可以让它们更轻松一些。
+你经常漏掉“¤”：在“精力与习惯”里能找到一些原因的线索。
+发送反馈
+正在发送...
+谢谢！你的消息已送达。
+没能发送：请检查网络后重试，或使用“复制消息”。
+在这里我没法自己发送：请用“复制消息”再写信给我。
+消息会直接送到我们这里，署名是一个匿名编号：不需要你的邮箱。
+柔和 (Quicksand)
+圆润俏皮 (Fredoka)
+圆体 (Comfortaa)
+现代 (Poppins)
+书本风格 (Merriweather)
+优雅 (Playfair Display)
+速写 (Caveat)
+花体 (Dancing Script)
 `,
 };
 window.LANG_PLANTS={"fr":[{"family":"Astéracées","facts":["Ce qui ressemble à une seule fleur est un capitule : plein de petites fleurs serrées.","Les « pétales » blancs sont des fleurs en languette ; le cœur jaune est fait de minuscules fleurs en tube.","La pâquerette s'ouvre à la lumière et tend à se refermer le soir."],"wow":"Son nom anglais, daisy, vient d'une ancienne expression signifiant « œil du jour »."},{"family":"Liliacées","facts":["Les tulipes naissent d'un bulbe, une réserve d'énergie cachée sous terre.","Beaucoup d'espèces sauvages viennent d'Asie centrale ; elles étaient très aimées dans l'Empire ottoman.","Même coupées, leurs tiges continuent de s'allonger."],"wow":"Dans la Hollande du XVIIe siècle, certains bulbes rares ont atteint des prix énormes : c'est la célèbre « tulipomanie »."},{"family":"Astéracées","facts":["Jeune, il suit le soleil d'est en ouest, puis la nuit se retourne vers l'est.","Adulte, il cesse de le suivre et reste en général tourné vers l'est.","Chaque graine naît d'une des nombreuses petites fleurs au centre du capitule."],"wow":"Les graines sont disposées en spirales, souvent selon des nombres liés à la suite de Fibonacci."},{"family":"Lamiacées","facts":["Elle est parente de la menthe, du basilic, de la sauge et du romarin.","Son parfum vient d'huiles aromatiques, produites surtout par de minuscules glandes sur les fleurs et les feuilles.","Elle aime le soleil et les sols qui ne retiennent pas trop d'eau."],"wow":"Ses fleurs sont très visitées par les abeilles et d'autres pollinisateurs."},{"family":"Rosacées","facts":["Pour la botanique, les « épines » du rosier sont des aiguillons : des pointes issues de l'extérieur de la tige.","Les roses sauvages n'ont souvent que cinq pétales.","Le cynorhodon, la « baie » rouge du rosier, renferme ses vrais fruits."],"wow":"Les pommes, les poires, les fraises et les cerises sont de la même famille que les roses."},{"family":"Campanulacées","facts":["Le nom Campanula signifie « petite cloche ».","Il en existe des centaines d'espèces, des petites plantes de rocaille aux grandes fleurs des prés.","La forme de la fleur accueille les abeilles et d'autres petits pollinisateurs."],"wow":"La raiponce (Campanula rapunculus) rappelle le nom de l'héroïne du conte Raiponce."},{"family":"Cactacées","facts":["Leurs épines sont des feuilles transformées.","Chez beaucoup de cactus, c'est la tige verte qui fait la photosynthèse et garde l'eau.","Beaucoup ouvrent leurs pores la nuit, quand il fait plus frais, pour perdre moins d'eau."],"wow":"Presque tous les cactus sont originaires des Amériques."},{"family":"Rosacées","facts":["La partie rouge et sucrée est le réceptacle de la fleur, devenu charnu.","Les vrais fruits sont les petits points à la surface, appelés akènes.","Beaucoup de fraisiers font des stolons : de longues tiges qui créent de nouveaux plants."],"wow":"Ce qu'on appelle la fraise est, pour la botanique, un « faux fruit »."},{"family":"Rosacées","facts":["Cerisiers, amandiers et pêchers appartiennent au genre Prunus.","Beaucoup fleurissent avant d'avoir leurs feuilles : on voit très bien les fleurs.","Les cernes du tronc racontent la croissance d'un arbre, surtout là où les saisons sont bien marquées."],"wow":"Au Japon, admirer les cerisiers en fleur est une tradition appelée hanami."},{"family":"Astéracées","facts":["La « fleur » jaune est un capitule formé d'une foule de petites fleurs.","La boule duveteuse est l'ensemble des fruits, chacun avec une graine et un petit parachute.","On l'appelle aussi dent-de-lion, à cause du bord dentelé de ses feuilles."],"wow":"Chaque parachute crée au-dessus de lui un petit tourbillon d'air qui l'aide à rester en vol."},{"family":"Solanacées","facts":["Pour la botanique, la tomate est un fruit, plus précisément une baie.","Ses ancêtres sauvages viennent d'Amérique du Sud ; elle a longtemps été cultivée au Mexique.","Elle est parente de la pomme de terre, du poivron et de l'aubergine."],"wow":"Elle est arrivée en Europe au XVIe siècle. Son nom italien, « pomme d'or », évoque des fruits jaunes."},{"family":"Règne des champignons","facts":["Surprise : les champignons ne sont pas des plantes et ne font pas de photosynthèse.","Ce que l'on voit est le sporophore. Le reste vit caché en un réseau de filaments, le mycélium.","Beaucoup de champignons s'allient aux racines des plantes et échangent des nutriments."],"wow":"Par leur parenté, les champignons sont plus proches des animaux que des plantes."},{"family":"Apiacées","facts":["La partie orange que l'on connaît est surtout la racine, pleine de réserves.","Elle est en général bisannuelle : la première année elle stocke de l'énergie, la seconde elle fleurit.","Ses petites fleurs forment des ombrelles."],"wow":"Les premières carottes cultivées étaient surtout violettes ou jaunes ; les orange se sont imposées plus tard."},{"family":"Boraginacées","facts":["La Petite Étoile est une fleur imaginaire de ton jardin. Dans la nature, la bourrache a des fleurs en étoile.","La bourrache a cinq pétales pointus, généralement bleus.","Ses feuilles et ses tiges sont couvertes de poils rêches."],"wow":"Ses fleurs peuvent s'ouvrir rosées puis devenir bleues. Les abeilles les adorent."},{"family":"Malvacées","facts":["Chaque fleur ne dure souvent qu'un jour : elle s'ouvre le matin et se referme le soir.","La longue colonne au centre porte le pollen au bout, prête pour les abeilles et les colibris.","L'hibiscus est un cousin de la mauve et du cotonnier."],"wow":"L'hibiscus est la fleur nationale de la Malaisie, où on l'appelle bunga raya."},{"family":"Aracées","facts":["C'est une liane tropicale : dans la nature elle grimpe aux arbres grâce à ses racines aériennes.","Les jeunes feuilles sont petites, mais celles qui grimpent peuvent devenir énormes.","C'est une plante d'intérieur célèbre car elle supporte peu de lumière et quelques oublis d'arrosage."],"wow":"En anglais on l'appelle aussi « lierre du diable » : elle est vraiment difficile à tuer."}],"es":[{"family":"Asteráceas","facts":["Lo que parece una sola flor es un capítulo: muchísimas florecitas muy juntas.","Los «pétalos» blancos son flores con forma de lengüeta; el centro amarillo son diminutas flores tubulares.","La margarita se abre con la luz y suele cerrarse al anochecer."],"wow":"Su nombre inglés, daisy, viene de una antigua expresión que significa «ojo del día»."},{"family":"Liliáceas","facts":["Los tulipanes nacen de un bulbo, una reserva de energía escondida bajo tierra.","Muchas especies silvestres vienen de Asia Central; en el Imperio otomano eran muy queridos.","Incluso cortados, sus tallos siguen alargándose."],"wow":"En la Holanda del siglo XVII algunos bulbos raros alcanzaron precios altísimos: la famosa «tulipomanía»."},{"family":"Asteráceas","facts":["De joven sigue al sol de este a oeste y por la noche vuelve a girarse hacia el este.","De adulto deja de seguirlo y normalmente se queda mirando al este.","Cada semilla nace de una de las muchas florecitas del centro del capítulo."],"wow":"Las semillas forman espirales, a menudo en números relacionados con la sucesión de Fibonacci."},{"family":"Lamiáceas","facts":["Es pariente de la menta, la albahaca, la salvia y el romero.","Su aroma viene de aceites aromáticos, producidos sobre todo por diminutas glándulas en flores y hojas.","Le encantan el sol y los suelos que no retienen demasiada agua."],"wow":"A las abejas y otros polinizadores les encanta visitar sus flores."},{"family":"Rosáceas","facts":["Para la botánica, las «espinas» de la rosa son aguijones: salientes de la parte externa del tallo.","Las rosas silvestres suelen tener solo cinco pétalos.","El escaramujo, la «baya» roja del rosal, guarda sus verdaderos frutos."],"wow":"Las manzanas, peras, fresas y cerezas son de la misma familia que las rosas."},{"family":"Campanuláceas","facts":["El nombre Campanula significa «campanita».","Hay cientos de especies, desde plantitas de roca hasta flores altas de los prados.","La forma de la flor acoge a abejas y otros pequeños polinizadores."],"wow":"El rapónchigo (Campanula rapunculus) recuerda el nombre del cuento de Rapunzel."},{"family":"Cactáceas","facts":["Sus espinas son hojas transformadas.","En muchos cactus es el tallo verde el que hace la fotosíntesis y guarda el agua.","Muchos abren sus poros de noche, cuando hace más fresco, para perder menos agua."],"wow":"Casi todos los cactus son originarios de América."},{"family":"Rosáceas","facts":["La parte roja y dulce es el receptáculo de la flor, que se ha vuelto carnoso.","Los verdaderos frutos son los puntitos de la superficie, llamados aquenios.","Muchas fresas echan estolones: tallos largos que crean nuevas plantitas."],"wow":"Lo que llamamos fresa es, para la botánica, un «falso fruto»."},{"family":"Rosáceas","facts":["Cerezos, almendros y melocotoneros pertenecen al género Prunus.","Muchos florecen antes de echar las hojas: las flores se ven muy bien.","En los anillos del tronco se lee el crecimiento del árbol, sobre todo donde las estaciones son muy marcadas."],"wow":"En Japón, contemplar los cerezos en flor es una tradición llamada hanami."},{"family":"Asteráceas","facts":["La «flor» amarilla es un capítulo formado por muchísimas florecitas.","La bola de pelusa es el conjunto de frutos, cada uno con una semilla y un pequeño paracaídas.","Se llama diente de león por el borde dentado de sus hojas."],"wow":"Cada paracaídas crea sobre sí un pequeño remolino de aire que lo ayuda a seguir volando."},{"family":"Solanáceas","facts":["Para la botánica, el tomate es un fruto, en concreto una baya.","Sus antepasados silvestres vienen de Sudamérica; se cultivó durante mucho tiempo en México.","Es pariente de la patata, el pimiento y la berenjena."],"wow":"Llegó a Europa en el siglo XVI. Su nombre italiano, «manzana de oro», hace pensar en frutos amarillos."},{"family":"Reino de los hongos","facts":["Sorpresa: los hongos no son plantas y no hacen la fotosíntesis.","Lo que vemos es el cuerpo fructífero. El resto vive escondido en una red de filamentos, el micelio.","Muchos hongos se alían con las raíces de las plantas e intercambian nutrientes."],"wow":"Por parentesco, los hongos están más cerca de los animales que de las plantas."},{"family":"Apiáceas","facts":["La parte naranja que conocemos es sobre todo la raíz, llena de reservas.","Suele ser bienal: el primer año acumula energía y el segundo florece.","Sus florecitas forman sombrillas."],"wow":"Las primeras zanahorias cultivadas eran sobre todo moradas o amarillas; las naranjas se impusieron más tarde."},{"family":"Boragináceas","facts":["La Estrellita es una flor imaginaria de tu huerto. En la naturaleza, la borraja tiene flores en forma de estrella.","La borraja tiene cinco pétalos puntiagudos, normalmente azules.","Sus hojas y tallos están cubiertos de pelitos ásperos."],"wow":"Sus flores pueden abrirse rosadas y volverse azules. A las abejas les encantan."},{"family":"Malváceas","facts":["Cada flor suele durar un solo día: se abre por la mañana y se cierra por la tarde.","La larga columna del centro lleva el polen en la punta, lista para abejas y colibríes.","El hibisco es pariente de la malva y del algodón."],"wow":"El hibisco es la flor nacional de Malasia, donde se llama bunga raya."},{"family":"Aráceas","facts":["Es una liana tropical: en la naturaleza trepa a los árboles con sus raíces aéreas.","Las hojas jóvenes son pequeñas, pero las que trepan pueden hacerse enormes.","Es famosa como planta de interior porque aguanta poca luz y algún olvido de riego."],"wow":"En inglés la llaman «hiedra del diablo»: es muy difícil de matar."}],"de":[{"family":"Korbblütler","facts":["Was wie eine einzige Blüte aussieht, ist ein Köpfchen: viele winzige Blüten dicht beieinander.","Die weißen „Blütenblätter“ sind Zungenblüten, die gelbe Mitte besteht aus winzigen Röhrenblüten.","Das Gänseblümchen öffnet sich bei Licht und schließt sich abends meist wieder."],"wow":"Sein englischer Name daisy stammt von einem alten Ausdruck für „Auge des Tages“."},{"family":"Liliengewächse","facts":["Tulpen wachsen aus einer Zwiebel, einem unter der Erde versteckten Energiespeicher.","Viele Wildarten stammen aus Zentralasien; im Osmanischen Reich waren Tulpen sehr beliebt.","Selbst abgeschnitten wachsen ihre Stängel noch weiter."],"wow":"Im Holland des 17. Jahrhunderts erzielten seltene Zwiebeln enorme Preise: die berühmte „Tulpenmanie“."},{"family":"Korbblütler","facts":["Jung folgt sie der Sonne von Osten nach Westen und dreht sich nachts zurück nach Osten.","Ausgewachsen folgt sie ihr nicht mehr und bleibt meist nach Osten gerichtet.","Jeder Kern entsteht aus einer der vielen kleinen Blüten in der Mitte des Köpfchens."],"wow":"Die Kerne sind in Spiralen angeordnet, oft in Zahlen aus der Fibonacci-Folge."},{"family":"Lippenblütler","facts":["Er ist verwandt mit Minze, Basilikum, Salbei und Rosmarin.","Sein Duft stammt von ätherischen Ölen, vor allem aus winzigen Drüsen an Blüten und Blättern.","Er liebt Sonne und Böden, die nicht zu viel Wasser halten."],"wow":"Seine Blüten werden gern von Bienen und anderen Bestäubern besucht."},{"family":"Rosengewächse","facts":["Botanisch sind die „Dornen“ der Rose Stacheln: Auswüchse der äußeren Schicht des Stängels.","Wildrosen haben oft nur fünf Blütenblätter.","Die Hagebutte, die rote „Beere“ der Rose, enthält ihre eigentlichen Früchte."],"wow":"Äpfel, Birnen, Erdbeeren und Kirschen gehören zur selben Familie wie Rosen."},{"family":"Glockenblumengewächse","facts":["Der Name Campanula bedeutet „kleine Glocke“.","Es gibt Hunderte Arten, von winzigen Felspflanzen bis zu hohen Wiesenblumen.","Die Blütenform lädt Bienen und andere kleine Bestäuber ein."],"wow":"Die Rapunzel-Glockenblume (Campanula rapunculus) erinnert an das Märchen Rapunzel."},{"family":"Kakteengewächse","facts":["Ihre Dornen sind umgewandelte Blätter.","Bei vielen Kakteen betreibt der grüne Stamm Photosynthese und speichert Wasser.","Viele öffnen ihre Poren nachts, wenn es kühler ist, um weniger Wasser zu verlieren."],"wow":"Fast alle Kakteen stammen aus Amerika."},{"family":"Rosengewächse","facts":["Der rote, süße Teil ist der fleischig gewordene Blütenboden.","Die echten Früchte sind die Pünktchen auf der Oberfläche, Nüsschen genannt.","Viele Erdbeeren bilden Ausläufer: lange Triebe, aus denen neue Pflänzchen wachsen."],"wow":"Was wir Erdbeere nennen, ist botanisch eine „Scheinfrucht“."},{"family":"Rosengewächse","facts":["Kirsch-, Mandel- und Pfirsichbäume gehören zur Gattung Prunus.","Viele blühen, bevor die Blätter kommen: So sieht man die Blüten besonders gut.","Jahresringe erzählen vom Wachstum eines Baumes, besonders wo sich die Jahreszeiten deutlich unterscheiden."],"wow":"In Japan ist das Bewundern der Kirschblüte eine Tradition namens Hanami."},{"family":"Korbblütler","facts":["Die gelbe „Blüte“ ist ein Köpfchen aus sehr vielen kleinen Blüten.","Die Pusteblume ist die Gesamtheit der Früchte, jede mit einem Samen und einem kleinen Fallschirm.","Seinen Namen hat er von den gezähnten Blatträndern."],"wow":"Jeder Fallschirm erzeugt über sich einen kleinen Luftwirbel, der ihm hilft, in der Luft zu bleiben."},{"family":"Nachtschattengewächse","facts":["Botanisch ist die Tomate eine Frucht, genauer eine Beere.","Ihre wilden Vorfahren stammen aus Südamerika; in Mexiko wird sie seit Langem angebaut.","Sie ist mit Kartoffel, Paprika und Aubergine verwandt."],"wow":"Im 16. Jahrhundert kam sie nach Europa. Ihr italienischer Name „Goldapfel“ lässt an gelbe Früchte denken."},{"family":"Reich der Pilze","facts":["Überraschung: Pilze sind keine Pflanzen und betreiben keine Photosynthese.","Was wir sehen, ist der Fruchtkörper. Der Rest lebt verborgen als Fadengeflecht, das Myzel.","Viele Pilze verbünden sich mit Pflanzenwurzeln und tauschen Nährstoffe aus."],"wow":"Verwandtschaftlich stehen Pilze den Tieren näher als den Pflanzen."},{"family":"Doldenblütler","facts":["Der orange Teil, den wir kennen, ist vor allem die Wurzel voller Vorräte.","Sie ist meist zweijährig: Im ersten Jahr sammelt sie Energie, im zweiten blüht sie.","Ihre kleinen Blüten bilden Dolden."],"wow":"Die ersten angebauten Möhren waren meist violett oder gelb; orange setzten sich erst später durch."},{"family":"Raublattgewächse","facts":["Das Sternchen ist eine Fantasieblume deines Gartens. In der Natur hat Borretsch sternförmige Blüten.","Borretsch hat fünf spitze, meist blaue Blütenblätter.","Blätter und Stängel sind dicht mit rauen Härchen bedeckt."],"wow":"Seine Blüten können rosa aufgehen und dann blau werden. Bienen lieben sie."},{"family":"Malvengewächse","facts":["Jede Blüte hält oft nur einen Tag: morgens geht sie auf, abends schließt sie sich.","Die lange Säule in der Mitte trägt an der Spitze den Pollen, bereit für Bienen und Kolibris.","Der Hibiskus ist mit Malve und Baumwolle verwandt."],"wow":"Der Hibiskus ist die Nationalblume Malaysias, wo er bunga raya heißt."},{"family":"Aronstabgewächse","facts":["Sie ist eine tropische Kletterpflanze: In der Natur klettert sie mit Luftwurzeln an Bäumen hoch.","Junge Blätter sind klein, aber kletternde Blätter können riesig werden.","Als Zimmerpflanze ist sie berühmt, weil sie wenig Licht und ein vergessenes Gießen verträgt."],"wow":"Auf Englisch heißt sie auch „Teufelsefeu“: Sie ist wirklich kaum kleinzukriegen."}],"zh":[{"family":"菊科","facts":["看起来像一朵花，其实是头状花序：许多小花紧紧挨在一起。","白色的“花瓣”是舌状花，黄色花心由细小的管状花组成。","雏菊见光张开，傍晚往往会合拢。"],"wow":"它的英文名 daisy 来自一个古老说法，意思是“白昼之眼”。"},{"family":"百合科","facts":["郁金香从鳞茎长出，那是藏在地下的能量仓库。","许多野生种来自中亚，在奥斯曼帝国深受喜爱。","即使被剪下来，花茎仍会继续伸长。"],"wow":"17世纪的荷兰，一些稀有鳞茎曾卖到天价，这就是著名的“郁金香热”。"},{"family":"菊科","facts":["幼嫩时它跟着太阳从东转向西，夜里又转回东方。","成熟后就不再追着太阳，通常一直朝向东方。","每一粒种子都来自花盘中央众多小花中的一朵。"],"wow":"种子排成螺旋形，螺旋数目常与斐波那契数列有关。"},{"family":"唇形科","facts":["它是薄荷、罗勒、鼠尾草和迷迭香的亲戚。","香气来自芳香精油，主要由花和叶上的微小腺体产生。","它喜欢阳光，喜欢不太积水的土壤。"],"wow":"它的花很受蜜蜂和其他传粉者欢迎。"},{"family":"蔷薇科","facts":["在植物学上，玫瑰的“刺”是皮刺，由茎的外层长出。","野生蔷薇常常只有五片花瓣。","蔷薇果这个红色“浆果”里面装着真正的果实。"],"wow":"苹果、梨、草莓和樱桃都和玫瑰同属一个科。"},{"family":"桔梗科","facts":["属名 Campanula 的意思是“小铃铛”。","它有几百个种类，从矮小的岩生植物到草地上的高个子花。","花的形状很适合蜜蜂和其他小型传粉者。"],"wow":"有一种匍匐风铃草（Campanula rapunculus），让人想起童话《长发公主》里 Rapunzel 的名字。"},{"family":"仙人掌科","facts":["它的刺是变态的叶子。","许多仙人掌靠绿色的茎进行光合作用并储水。","许多仙人掌在凉爽的夜里打开气孔，以减少水分流失。"],"wow":"几乎所有仙人掌都原产于美洲。"},{"family":"蔷薇科","facts":["红色香甜的部分是膨大多肉的花托。","真正的果实是表面的小点，叫作瘦果。","许多草莓会长出匍匐茎，繁殖出新的小苗。"],"wow":"我们说的草莓，在植物学上是一种“假果”。"},{"family":"蔷薇科","facts":["樱、扁桃和桃都属于李属（Prunus）。","很多种类先开花后长叶，花朵格外醒目。","树干的年轮记录着树的生长，在四季分明的地方尤其清楚。"],"wow":"在日本，赏樱是一项叫作“花见”的传统。"},{"family":"菊科","facts":["黄色的“花”是由许多小花组成的头状花序。","毛茸茸的小球是果实的集合，每个都带着一粒种子和一把小降落伞。","它的英文名意为“狮子的牙齿”，来自锯齿状的叶缘。"],"wow":"每把小伞上方会形成一个小气旋，帮助它停留在空中。"},{"family":"茄科","facts":["在植物学上，番茄是果实，确切地说是浆果。","它的野生祖先来自南美洲，在墨西哥有悠久的栽培历史。","它是马铃薯、甜椒和茄子的亲戚。"],"wow":"它在16世纪传到欧洲。意大利语名字意为“金苹果”，让人联想到黄色的果实。"},{"family":"真菌界","facts":["惊喜：蘑菇不是植物，也不进行光合作用。","我们看到的是子实体，其余部分是藏起来的菌丝网络，叫菌丝体。","许多真菌与植物根系结成伙伴，互相交换养分。"],"wow":"论亲缘关系，真菌离动物比离植物更近。"},{"family":"伞形科","facts":["我们熟悉的橙色部分主要是储满养分的根。","它通常是二年生植物：第一年积蓄能量，第二年开花。","它的小花组成伞状花序。"],"wow":"最早栽培的胡萝卜多为紫色或黄色，橙色品种后来才流行起来。"},{"family":"紫草科","facts":["小星花是你园子里想象出来的花。自然界中，琉璃苣开着星形的花。","琉璃苣有五片尖尖的花瓣，通常是蓝色的。","它的叶和茎长满粗毛。"],"wow":"它的花初开时可能偏粉，之后变蓝。蜜蜂非常喜欢。"},{"family":"锦葵科","facts":["每朵花往往只开一天：早晨绽放，傍晚合拢。","中间长长的花柱顶端带着花粉，等着蜜蜂和蜂鸟。","扶桑是锦葵和棉花的亲戚。"],"wow":"扶桑是马来西亚的国花，当地称为 bunga raya。"},{"family":"天南星科","facts":["它是热带藤本植物：在自然中靠气生根爬上大树。","幼叶很小，但攀爬的叶子可以长得很大。","它是出名的室内植物，耐阴，偶尔忘了浇水也没关系。"],"wow":"英文里它还叫“魔鬼藤”，因为实在太难养死了。"}]};

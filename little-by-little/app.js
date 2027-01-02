@@ -676,7 +676,9 @@ function markHits(m,key) {
    FESTE ISTITUZIONALI DEL PAESE (secondo la lingua, o a scelta)
 -------------------------------------------------- */
 const LANG_COUNTRY={it:"it",en:"uk",fr:"fr",es:"es",de:"de",zh:"cn"};
-const holidayCountry=()=>data.holidayCountry||LANG_COUNTRY[lang()]||"it";
+// Several holiday calendars can be active together (data.holidayCountries); "" / empty = the language's country.
+const holidayCountries=()=>{ const l=(data.holidayCountries||[]).filter(c=>HOLIDAYS[c]); return l.length?l:[LANG_COUNTRY[lang()]||"it"]; };
+const holidayCountry=()=>holidayCountries()[0];
 function easterOf(y) {
   const a_=y%19,b=Math.floor(y/100),c_=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h_=(19*a_+b-d-g+15)%30,
     i=Math.floor(c_/4),k=c_%4,l=(32+2*e+2*i-h_-k)%7,m=Math.floor((a_+11*h_+22*l)/451),mo=Math.floor((h_+l-7*m+114)/31),da=(h_+l-7*m+114)%31+1;
@@ -727,9 +729,8 @@ const HOL_BG=["#ffd9d9","#ffe6c7","#fff3b8","#dff2bd","#c9efd8","#c4eeec","#cde3
 const HOL_DOT=["#e8828f","#f2a65a","#e6c14a","#8fcf8f","#5fbf86","#6fc3c9","#7fa6e0","#9a9be0","#b79be0","#e08fc0","#c9976a","#97b36a"];
 const holNames={};
 function holidayIdx(name) {   // ogni festa del paese ha il suo colore, sempre lo stesso
-  const c=holidayCountry(); holNames[c] ||= (HOLIDAYS[c]?.(2027)||[]).map(x=>x[1]);
-  const i=holNames[c].indexOf(name);
-  if(i>=0) return i%HOL_BG.length;
+  for(const c of holidayCountries()) { holNames[c] ||= (HOLIDAYS[c]?.(2027)||[]).map(x=>x[1]);
+    const i=holNames[c].indexOf(name); if(i>=0) return i%HOL_BG.length; }
   let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))%997; return h%HOL_BG.length;
 }
 const holidayBg=name=>HOL_BG[holidayIdx(name)], holidayDot=name=>HOL_DOT[holidayIdx(name)];
@@ -741,12 +742,72 @@ function holidayStyle(key) {
 const holidayCache={};
 function holidaysOn(key) {
   if(data.holidayOff) return [];
-  const y=Number(key.slice(0,4)), country=holidayCountry(), ck=country+y;
-  if(!holidayCache[ck]) { const map={}; (HOLIDAYS[country]?.(y)||[]).forEach(([d,name])=>{ const k=dateKey(d); (map[k] ||= []).push(name); }); holidayCache[ck]=map; }
-  return holidayCache[ck][key]||[];
+  const y=Number(key.slice(0,4)), out=[];
+  holidayCountries().forEach(country=>{
+    const ck=country+y;
+    if(!holidayCache[ck]) { const map={}; (HOLIDAYS[country]?.(y)||[]).forEach(([d,name])=>{ const k=dateKey(d); (map[k] ||= []).push(name); }); holidayCache[ck]=map; }
+    (holidayCache[ck][key]||[]).forEach(n=>{ if(!out.includes(n)) out.push(n); });
+  });
+  return out;
 }
 function setHolidayOn(on) { data.holidayOff=!on; saveData(); renderCalendar(); }
-function setHolidayCountry(v) { data.holidayCountry=v; saveData(); renderCalendar(); }
+function setHolidayCountries() {
+  data.holidayCountries=[...document.querySelectorAll("#holidayCountries input:checked")].map(c=>c.value);
+  saveData(); renderCalendar(); applyFestive();
+}
+function renderHolidaySettings() {
+  const box=el("holidayCountries"); if(!box) return;
+  const names={it:"Italia",fr:"Francia",es:"Spagna",de:"Germania",uk:"Regno Unito",us:"Stati Uniti",cn:"Cina"}, on=new Set(data.holidayCountries||[]);
+  box.innerHTML=Object.keys(HOLIDAYS).map(c=>`<label class="checkLine"><input type="checkbox" value="${c}" ${on.has(c)?"checked":""} onchange="setHolidayCountries()"> ${names[c]||c}</label>`).join("");
+}
+function setFestOn(on) { data.festOff=!on; saveData(); applyFestive(); }
+
+/* --------------------------------------------------
+   FESTIVE DECORATIONS (today only) + New Year fireworks
+-------------------------------------------------- */
+function festKindToday(d=new Date()) {
+  const y=d.getFullYear(), k=dateKey(d), E=easterOf(y), md=k.slice(5);
+  if(md>="12-31"||md<="01-02") return "newyear";
+  if(md>="12-20"&&md<="12-26") return "christmas";
+  if(k>=dateKey(plusDays(E,-3)) && k<=dateKey(plusDays(E,1))) return "easter";
+  if(md>="10-28"&&md<="10-31") return "halloween";
+  if(md==="02-14") return "valentine";
+  return "";
+}
+const FEST_ART={christmas:["🎄","⭐","🎁","🔔","❄️"],newyear:["🎉","✨","🥂","🎊","⭐"],easter:["🐣","🌷","🥚","🐰","🌼"],halloween:["🎃","🦇","🕸️","👻","🍬"],valentine:["💖","🌹","💌","💕","✨"]};
+let fwTimer=0;
+function applyFestive() {
+  const kind=data.festOff?"":festKindToday(), root=document.documentElement;
+  ["christmas","newyear","easter","halloween","valentine"].forEach(f=>root.classList.toggle("fest-"+f,f===kind));
+  let layer=document.getElementById("festLayer");
+  if(!kind) { layer?.remove(); document.getElementById("fireworks")?.remove(); cancelAnimationFrame(fwTimer); return; }
+  if(!layer) { layer=document.createElement("div"); layer.id="festLayer"; layer.setAttribute("aria-hidden","true"); document.body.prepend(layer); }
+  const art=FEST_ART[kind];
+  layer.innerHTML=`<div class="festGarland">${Array.from({length:14},(_,i)=>`<span style="animation-delay:${(i%5)*.3}s">${art[i%art.length]}</span>`).join("")}</div>`
+    +Array.from({length:10},(_,i)=>`<span class="festFall" style="left:${i*10+3}%;animation-duration:${9+i%4*3}s;animation-delay:${-i*1.7}s">${art[(i+2)%art.length]}</span>`).join("");
+  if(kind==="newyear") startFireworks(); else { document.getElementById("fireworks")?.remove(); cancelAnimationFrame(fwTimer); }
+}
+function startFireworks() {
+  let cv=document.getElementById("fireworks"); if(cv) return;
+  cv=document.createElement("canvas"); cv.id="fireworks"; cv.setAttribute("aria-hidden","true"); document.body.prepend(cv);
+  const ctx=cv.getContext("2d"), P=[]; let last=0;
+  const fit=()=>{ cv.width=innerWidth; cv.height=innerHeight; }; fit(); addEventListener("resize",fit);
+  const burst=()=>{ const x=cv.width*(.15+Math.random()*.7), y=cv.height*(.1+Math.random()*.4), hue=Math.random()*360, n=36;
+    for(let i=0;i<n;i++) { const a=i/n*6.283, v=1.5+Math.random()*2.5; P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,hue}); } };
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const loop=t=>{
+    if(!document.getElementById("fireworks")) return;
+    if(!document.hidden && !reduce) {
+      ctx.clearRect(0,0,cv.width,cv.height);
+      if(t-last>900) { burst(); last=t; }
+      for(let i=P.length-1;i>=0;i--) { const p=P[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=.03; p.vx*=.99; p.life-=.012;
+        if(p.life<=0) { P.splice(i,1); continue; }
+        ctx.globalAlpha=p.life; ctx.fillStyle=`hsl(${p.hue},90%,55%)`; ctx.beginPath(); ctx.arc(p.x,p.y,2.2,0,6.283); ctx.fill(); }
+    }
+    fwTimer=requestAnimationFrame(loop);
+  };
+  fwTimer=requestAnimationFrame(loop);
+}
 function marksOn(key) {
   const list=(data.marks||[]).filter(m=>markHits(m,key));
   holidaysOn(key).forEach(name=>list.push({id:"h:"+name,kind:"holiday",label:name,color:holidayDot(name),virtual:true}));
@@ -2099,15 +2160,18 @@ function energyReport(range=statRange) {
     if(ms.length>=TIP_MIN_DAYS && md.length>=TIP_MIN_DAYS && Math.abs(mean(ms)-mean(md))>=TIP_MOOD) cands.push({kind:"skip",title:s.name,labels:["Quando la salti","Quando la fai"],
       rows:[M(mean(ms),mean(md))],days:ms.length,advice:mean(ms)<mean(md)?"Sembra che ti manchi: proteggi questo momento.":"Forse ti pesa: prova ad alleggerirla.",strength:strength(0,mean(ms)-mean(md),ms.length)});
   });
-  // le pause (su tutto il tempo registrato)
-  const allKeys=rangeKeys("all").filter(k=>k<=today), seenP=new Set();
+  // breaks: one single card for all paused activities together
+  const allKeys=rangeKeys("all").filter(k=>k<=today), seenP=new Set(), paused=[];
   [...data.activities.filter(a=>!secretActivity(a)),...data.fixed].filter(x=>(x.pauses||[]).length).forEach(item=>{
-    const ref=refOfItem(item); if(seenP.has(ref)) return; seenP.add(ref);
-    const inP=allKeys.filter(k=>itemsOf(ref).some(it=>isPausedOn(it,k))), out=allKeys.filter(k=>!inP.includes(k));
-    const mi=inP.map(k=>moodScore(data.moods[k])).filter(Boolean), mo=out.map(k=>moodScore(data.moods[k])).filter(Boolean);
-    if(mi.length>=TIP_MIN_DAYS && mo.length>=TIP_MIN_DAYS && Math.abs(mean(mi)-mean(mo))>=TIP_MOOD) cands.push({kind:"pause",title:item.name,labels:["In pausa","Nel resto del tempo"],
-      rows:[M(mean(mi),mean(mo))],days:mi.length,advice:mean(mi)<mean(mo)?"Forse ti mancava: valuta di riprenderla.":"La pausa ti ha fatto bene: puoi tenerla più leggera.",strength:strength(0,mean(mi)-mean(mo),mi.length)});
-  });
+    const ref=refOfItem(item); if(!seenP.has(ref)) { seenP.add(ref); paused.push({ref,name:item.name}); } });
+  if(paused.length) {
+    const inP=allKeys.filter(k=>paused.some(p=>itemsOf(p.ref).some(it=>isPausedOn(it,k)))), out=allKeys.filter(k=>!inP.includes(k));
+    const mi=inP.map(k=>moodScore(data.moods[k])).filter(Boolean), mo=out.map(k=>moodScore(data.moods[k])).filter(Boolean), many=paused.length>1;
+    if(mi.length>=TIP_MIN_DAYS && mo.length>=TIP_MIN_DAYS && Math.abs(mean(mi)-mean(mo))>=TIP_MOOD) cands.push({kind:"pause",title:paused.map(p=>p.name).join(", "),labels:["In pausa","Nel resto del tempo"],
+      rows:[M(mean(mi),mean(mo))],days:mi.length,advice:mean(mi)<mean(mo)?(many?"Forse ti mancavano: valuta di riprenderle.":"Forse ti mancava: valuta di riprenderla."):(many?"La pausa ti ha fatto bene: puoi tenerle più leggere.":"La pausa ti ha fatto bene: puoi tenerla più leggera."),strength:strength(0,mean(mi)-mean(mo),mi.length)});
+  }
+  // activities that are often skipped: look at the reasons before advising
+  oftenSkippedTips(allKeys,today).forEach(c=>cands.push(c));
   // i più solidi, uno per tipo
   const tips=[], used=new Set();
   cands.sort((x,y)=>y.strength-x.strength).forEach(c=>{ if(tips.length<TIP_MAX && !used.has(c.kind)) { used.add(c.kind); tips.push(c); } });
@@ -2115,13 +2179,68 @@ function energyReport(range=statRange) {
   return {use:list.filter(a=>a.n&&avg(a)<0).sort((x,y)=>avg(x)-avg(y)).slice(0,5).map(a=>({...a,v:avg(a)})),
     give:list.filter(a=>a.n&&avg(a)>0).sort((x,y)=>avg(y)-avg(x)).slice(0,5).map(a=>({...a,v:avg(a)})),tips};
 }
-const TIP_KINDS={together:"Attività insieme",full:"Giornate piene",streak:"Giorni di fila",freq:"Quante volte a settimana",skip:"Quando la salti",pause:"Durante una pausa"};
+// Often-skipped activities: the advice depends on how you feel when you do them (wellbeing rating)
+// and on what the data say about why they get skipped. Each sentence is a separate string for translation.
+const OFTEN_WB=70, OFTEN_MIN=5;
+function oftenSkippedTips(keys,today) {
+  const recs={}, dayIds={}, dayLoad={};
+  keys.forEach(key=>{
+    const its=mergePlanAndLogs(key).filter(x=>x.activityId); dayIds[key]=new Set(its.map(x=>x.activityId)); dayLoad[key]=its.length;
+    its.forEach(x=>{
+      const a=activityById(x.activityId); if(!a||a.archived||secretActivity(a)||isHidden(a.id)) return;
+      const st=x.status==="done"?"done":(x.status==="skipped"||(x.status==="pending"&&key<today))?"skip":null; if(!st) return;
+      const wb=data.ratings["a:"+x.id]?.values?.benessere;
+      (recs[a.id] ||= {a,rows:[]}).rows.push({key,st,time:x.time||"",wb});
+    });
+  });
+  const out=[], pc=(n,d)=>Math.round(n/d*100), band=t=>{ const h=Number((t||"12").slice(0,2)); return h<12?"mattina":h<18?"pomeriggio":"sera"; };
+  Object.values(recs).forEach(({a,rows})=>{
+    const done=rows.filter(r=>r.st==="done"), sk=rows.filter(r=>r.st==="skip");
+    if(rows.length<OFTEN_MIN || done.length/rows.length>.4) return;
+    const wbs=done.map(r=>r.wb).filter(v=>v!==undefined), wb=wbs.length>=3?mean(wbs):null, lines=[], reasons=[];
+    const rate=(list)=>list.length?list.filter(r=>r.st==="skip").length/list.length:0;
+    // 1) other activities on the same days
+    const others={}; rows.forEach(r=>dayIds[r.key].forEach(id=>{ if(id!==a.id) (others[id] ||= new Set()).add(r.key); }));
+    Object.entries(others).forEach(([id,ds])=>{ const w=rows.filter(r=>ds.has(r.key)), wo=rows.filter(r=>!ds.has(r.key)), b=activityById(id);
+      if(b && w.length>=3 && wo.length>=3 && rate(w)-rate(wo)>=.3) reasons.push({score:rate(w)-rate(wo),text:`Nei giorni in cui c'è anche «${b.name}» la salti più spesso (${pc(w.filter(r=>r.st==="skip").length,w.length)}% contro ${pc(wo.filter(r=>r.st==="skip").length,wo.length)}%): prova a tenerle in giorni diversi.`}); });
+    // 2) very full days
+    const lsk=mean(sk.map(r=>dayLoad[r.key])), ldo=done.length?mean(done.map(r=>dayLoad[r.key])):null;
+    if(ldo!==null && lsk-ldo>=1) reasons.push({score:(lsk-ldo)/2,text:`La salti soprattutto nei giorni pieni (in media ${lsk.toFixed(1)} attività contro ${ldo.toFixed(1)} quando la fai): prova a collocarla in un giorno più tranquillo.`});
+    // 3) weekday
+    const byDay=[0,1,2,3,4,5,6].map(d=>rows.filter(r=>weekIndex(parseDate(r.key))===d));
+    byDay.forEach((l,d)=>{ const rest=rows.filter(r=>!l.includes(r)); if(l.length>=3 && rest.length>=4 && rate(l)>=.75 && rate(l)-rate(rest)>=.3) {
+      const day=addDays(mondayOf(new Date()),d).toLocaleDateString(locale(),{weekday:"long"});
+      reasons.push({score:rate(l)-rate(rest),text:`La salti soprattutto di ${day} (${pc(l.filter(r=>r.st==="skip").length,l.length)}% delle volte): prova a collocarla in un altro giorno della settimana.`}); } });
+    // 4) time of day
+    const bands=["mattina","pomeriggio","sera"].map(n=>({n,l:rows.filter(r=>r.time&&band(r.time)===n)})), doneBand=bands.filter(b=>b.l.length>=3).sort((x,y)=>rate(x.l)-rate(y.l))[0];
+    bands.forEach(b=>{ if(b.l.length>=3 && rate(b.l)>=.75 && doneBand && doneBand.n!==b.n && rate(b.l)-rate(doneBand.l)>=.3)
+      reasons.push({score:rate(b.l)-rate(doneBand.l),text:`La salti soprattutto di ${b.n}: prova a metterla in un altro momento della giornata, di solito la fai di ${doneBand.n}.`}); });
+    // 5) wellbeing when done together with another activity
+    if(wb!==null) {
+      const bIds=new Set(); done.forEach(r=>dayIds[r.key].forEach(id=>{ if(id!==a.id) bIds.add(id); }));
+      bIds.forEach(id=>{ const b=activityById(id), w=done.filter(r=>r.wb!==undefined&&dayIds[r.key].has(id)), wo=done.filter(r=>r.wb!==undefined&&!dayIds[r.key].has(id));
+        if(!b||w.length<2||wo.length<2) return; const x=mean(w.map(r=>r.wb)), y=mean(wo.map(r=>r.wb)), f=Math.round;
+        if(x-y>=15) reasons.push({score:(x-y)/60,text:`Nei giorni in cui fai anche «${b.name}» ti senti meglio (benessere ${f(x)} contro ${f(y)} su 100): prova ad abbinarle.`});
+        else if(y-x>=15) reasons.push({score:(y-x)/60,text:`Nei giorni in cui fai anche «${b.name}» il benessere scende (${f(x)} contro ${f(y)} su 100): meglio tenerle in momenti diversi.`}); });
+    }
+    reasons.sort((x,y)=>y.score-x.score);
+    if(wb===null) lines.push("Non ho ancora tue valutazioni di questa attività: dopo averla fatta muovi le barrette di Com'è andata, così capisco se ti fa stare bene.");
+    else if(wb>=OFTEN_WB) { lines.push(`Quando la fai il benessere medio è ${Math.round(wb)} su 100: vale la pena ritagliarle un po' di tempo.`);
+      if(reasons.length) reasons.slice(0,2).forEach(r=>lines.push(r.text)); else lines.push("Nei dati non vedo un motivo chiaro: chiediti cosa te la fa saltare (stanchezza, poco tempo, altro) e prova a darle uno spazio fisso."); }
+    else { lines.push(`Quando la fai il benessere medio è solo ${Math.round(wb)} su 100: forse ti pesa. Prova ad alleggerirla, con meno volte o meno tempo.`);
+      const pair=reasons.find(r=>/ti senti meglio|scende/.test(r.text)); if(pair) lines.push(pair.text); }
+    out.push({kind:"often",title:a.name,labels:["Fatta","Saltata"],rows:[["Volte",String(done.length),String(sk.length)],...(wb!==null?[["Benessere",`${Math.round(wb)}/100`,"—"]]:[])],days:rows.length,advice:lines,
+      strength:1+sk.length/rows.length+Math.min(1,rows.length/10)});
+  });
+  return out.sort((x,y)=>y.strength-x.strength).slice(0,1);
+}
+const TIP_KINDS={together:"Attività insieme",full:"Giornate piene",streak:"Giorni di fila",freq:"Quante volte a settimana",skip:"Quando la salti",often:"La salti spesso",pause:"Durante una pausa"};
 function tipHTML(t) {
   return `<div class="tipCard"><div class="tipKind">${TIP_KINDS[t.kind]||""}</div><div class="tipTitle" translate="no">${escapeHTML(t.title)}</div>
     <div class="tipCmp"><span></span><b>${t.labels[0]}</b><b>${t.labels[1]}</b></div>
     ${t.rows.map(r=>`<div class="tipCmp"><span>${r[0]}</span><i>${r[1]}</i><i>${r[2]}</i></div>`).join("")}
     <p class="tipDays">Basato su ${t.days} giorni</p>
-    <p class="tipAdvice"><b>Cosa provare:</b> ${t.advice}</p></div>`;
+    <div class="tipAdvice"><b>Cosa provare:</b>${Array.isArray(t.advice)?`<ul>${t.advice.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul>`:` ${t.advice}`}</div></div>`;
 }
 function renderEnergyCard() {
   if(!el("energyUse")) return;
@@ -2204,7 +2323,7 @@ function applyNight() {
 }
 function setTheme(v) { data.theme=v; saveData(); applyTheme(); renderGarden(); }
 function setNight(v) { data.night=v; saveData(); applyNight(); }
-setInterval(()=>{ applyNight(); if(themeApplied!==currentSeason()) { applyTheme(); renderGarden(); } },60000);
+setInterval(()=>{ applyNight(); if(!!document.getElementById('festLayer')!==!!(!data.festOff&&festKindToday())) applyFestive(); if(themeApplied!==currentSeason()) applyTheme(); if(gardenSeasonId&&gardenSeasonId!==seasonOf()) renderGarden(); },60000);
 
 /* il giardino segue la stagione */
 const GARDEN_SEASONS={
@@ -2222,6 +2341,14 @@ const FONTS={
   atkinson:`"Atkinson Hyperlegible","Nunito",ui-rounded,Verdana,sans-serif`,
   lora:`"Lora",Georgia,"Times New Roman",serif`,
   hand:`"Patrick Hand","Comic Sans MS","Segoe Print",cursive`,
+  quicksand:`"Quicksand","Nunito",ui-rounded,sans-serif`,
+  fredoka:`"Fredoka","Nunito",ui-rounded,sans-serif`,
+  comfortaa:`"Comfortaa","Nunito",ui-rounded,sans-serif`,
+  poppins:`"Poppins","Nunito",system-ui,sans-serif`,
+  merriweather:`"Merriweather",Georgia,"Times New Roman",serif`,
+  playfair:`"Playfair Display",Georgia,"Times New Roman",serif`,
+  caveat:`"Caveat","Patrick Hand","Comic Sans MS",cursive`,
+  dancing:`"Dancing Script","Segoe Script","Brush Script MT",cursive`,
   system:`system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`};
 let scaleStyle=null;
 function buildScaleRules() {   // tutti i font-size in px del foglio di stile, moltiplicati per --fs
@@ -2252,7 +2379,27 @@ function setFontFamily(v) { data.fontFamily=FONTS[v]?v:"nunito"; saveData(); app
      listApps() -> {apps:[{package,label}]}      requestUsageAccess()
    Dal browser il telefono non lascia leggere questi dati: si usa l'ultima/prima apertura dell'app, o l'orario scritto a mano.
 -------------------------------------------------- */
-const LD=()=>window.Capacitor?.Plugins?.LittleDevice||null;
+// Native plugin bridge (Android app only). Capacitor 8 needs registerPlugin for custom plugins.
+let _ld;
+function LD() {
+  if(_ld!==undefined) return _ld;
+  const C=window.Capacitor;
+  try { _ld=(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin)?C.registerPlugin("LittleDevice"):null; } catch(e) { _ld=null; }
+  return _ld;
+}
+const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+// Calls a plugin method; returns {ok,value,code}. "UNIMPLEMENTED" means the installed app is older than the web files.
+async function callDevice(method,args) {
+  const d=LD(); if(!d) return {ok:false,code:"WEB"};
+  try { return {ok:true,value:await d[method](args||{})}; }
+  catch(e) { const m=String(e&&(e.code||e.message)||e); return {ok:false,code:/UNIMPLEMENTED|not implemented/i.test(m)?"OLD_APP":/NO_ACCESS/i.test(m)?"NO_ACCESS":"ERROR",msg:m}; }
+}
+function deviceMessage(code) {
+  if(code==="WEB") return "Questa funzione legge i dati del telefono e funziona solo nell'app Android installata, non dal browser.";
+  if(code==="OLD_APP") return "L'app installata sul telefono è una versione vecchia e non ha ancora questa funzione. Installa l'ultima versione dell'app e riprova.";
+  if(code==="NO_ACCESS") return "Manca il permesso «Accesso ai dati di utilizzo». Si attiva a mano: nelle impostazioni di Android cerca Little by Little e accendi il permesso, poi torna qui.";
+  return "Non sono riuscita a leggere i dati del telefono. Riprova tra un attimo.";
+}
 const hhmm=d=>`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
 function sleepHours(e) { if(!e||!e.bed||!e.wake) return null; let m=toMin(e.wake)-toMin(e.bed); if(m<=0) m+=1440; return Math.round(m/6)/10; }
 const sleepOf=key=>sleepHours((data.sleep||{})[key]);
@@ -2263,9 +2410,9 @@ function sleepCheck() {
   if(data.sleepAuto) {
     let last=0; try { last=Number(localStorage.getItem(SEEN_KEY)||0); } catch(e) {}
     const now=Date.now();
-    if(last && now-last>=3*36e5 && now-last<=16*36e5) {
+    if(last && now-last>=3*36e5 && now-last<=18*36e5) {
       const b=new Date(last), w=new Date(now), key=dateKey(w);
-      if((b.getHours()>=20||b.getHours()<5) && w.getHours()>=4 && w.getHours()<14 && !(data.sleep||{})[key]) {
+      if((b.getHours()>=19||b.getHours()<6) && w.getHours()>=3 && w.getHours()<15 && (!(data.sleep||{})[key]||data.sleep[key].src==='app')) {
         (data.sleep ||= {})[key]={bed:hhmm(b),wake:hhmm(w),src:"app"}; saveData(); renderAll();
       }
     }
@@ -2273,26 +2420,50 @@ function sleepCheck() {
   sleepBeat(); syncDevice();
 }
 async function syncDevice() {
-  const d=LD(); if(!d) return;
-  try {
-    if(data.sleepAuto && d.getSleep) { const r=await d.getSleep({days:14}); (r.items||[]).forEach(i=>{ const cur=(data.sleep ||= {})[i.date]; if(!cur||cur.src!=="manual") data.sleep[i.date]={bed:i.bed,wake:i.wake,src:"phone"}; }); }
-    if(data.usageOn && d.getUsage && (data.usageApps||[]).length) { const r=await d.getUsage({days:14,packages:data.usageApps.map(a=>a.pkg)}); data.usage ||= {}; (r.items||[]).forEach(i=>{ (data.usage[i.date] ||= {})[i.package]=i.minutes; }); }
-    saveData(); renderAll();
-  } catch(e) {}
+  if(!LD()) return;
+  let changed=false;
+  if(data.sleepAuto) {
+    const r=await callDevice("getSleep",{days:7});
+    if(r.ok) { (r.value.items||[]).forEach(i=>{ const cur=(data.sleep ||= {})[i.date]; if(!cur||cur.src!=="manual") { data.sleep[i.date]={bed:i.bed,wake:i.wake,src:"phone"}; changed=true; } }); }
+    else if(r.code==="NO_ACCESS") data.deviceNote=deviceMessage("NO_ACCESS");
+  }
+  if(data.usageOn && (data.usageApps||[]).length) {
+    const r=await callDevice("getUsage",{days:7,packages:data.usageApps.map(a=>a.pkg)});
+    if(r.ok) { data.usage ||= {}; (r.value.items||[]).forEach(i=>{ (data.usage[i.date] ||= {})[i.package]=i.minutes; }); changed=true; }
+  }
+  if(changed) { saveData(); renderAll(); renderSleepSettings(); }
 }
-function setSleepAuto(on) { data.sleepAuto=on; saveData(); if(on) { sleepBeat(); syncDevice(); } renderSleepSettings(); renderAll(); }
-function setUsageOn(on) {
-  if(on && !LD()) { alert("Questa funzione legge i dati del telefono e funziona solo nell'app Android installata, non dal browser."); el("usageOn").checked=false; return; }
-  data.usageOn=on; saveData();
-  if(on) LD().requestUsageAccess?.();
-  renderSleepSettings(); syncDevice();
+async function ensureUsageAccess() {
+  const r=await callDevice("hasUsageAccess");
+  if(!r.ok) { alert(deviceMessage(r.code)); return false; }
+  if(r.value.granted) return true;
+  alert("Android vuole che tu dia il permesso a mano: si apre la pagina «Accesso ai dati di utilizzo». Cerca Little by Little, accendi l'interruttore e poi torna nell'app. I dati restano solo sul tuo telefono.");
+  await callDevice("requestUsageAccess");
+  return false;
+}
+async function setSleepAuto(on) {
+  if(on && isNative()) { if(!(await ensureUsageAccess())) { data.sleepAuto=true; saveData(); renderSleepSettings(); return; } }
+  data.sleepAuto=on; saveData(); if(on) { sleepBeat(); syncDevice(); } renderSleepSettings(); renderAll();
+}
+async function setUsageOn(on) {
+  if(on) {
+    if(!LD()) { alert(deviceMessage("WEB")); el("usageOn").checked=false; return; }
+    data.usageOn=true; saveData(); renderSleepSettings();
+    if(await ensureUsageAccess()) syncDevice();
+    return;
+  }
+  data.usageOn=false; saveData(); renderSleepSettings();
+}
+function filterApps() {
+  const q=el("appSearch").value.trim().toLowerCase();
+  document.querySelectorAll("#usageApps .pickRow").forEach(r=>r.hidden=!!q && !r.textContent.toLowerCase().includes(q));
 }
 async function chooseApps() {
-  if(!LD()) { alert("Questa funzione legge i dati del telefono e funziona solo nell'app Android installata, non dal browser."); return; }
-  try {
-    const r=await LD().listApps(), chosen=new Set((data.usageApps||[]).map(a=>a.pkg));
-    el("usageApps").innerHTML=(r.apps||[]).map(a=>`<label class="pickRow"><input type="checkbox" value="${escapeHTML(a.package)}" data-label="${escapeHTML(a.label)}" ${chosen.has(a.package)?"checked":""} onchange="saveApps()"><span translate="no">${escapeHTML(a.label)}</span></label>`).join("");
-  } catch(e) {}
+  if(!LD()) { alert(deviceMessage("WEB")); return; }
+  const r=await callDevice("listApps");
+  if(!r.ok) { alert(deviceMessage(r.code)); return; }
+  const chosen=new Set((data.usageApps||[]).map(a=>a.pkg));
+  el("usageApps").innerHTML=`<input id="appSearch" type="search" placeholder="Cerca un'app" oninput="filterApps()">`+(r.value.apps||[]).map(a=>`<label class="pickRow"><input type="checkbox" value="${escapeHTML(a.package)}" data-label="${escapeHTML(a.label)}" ${chosen.has(a.package)?"checked":""} onchange="saveApps()"><span translate="no">${escapeHTML(a.label)}</span></label>`).join("");
 }
 function saveApps() { data.usageApps=[...document.querySelectorAll("#usageApps input:checked")].map(c=>({pkg:c.value,label:c.dataset.label})); saveData(); renderAll(); }
 function saveSleepManual() {
@@ -2410,7 +2581,7 @@ function overviewLines(r) {
   if(r.wb!==null) out.push(r.stress!==null?`Nelle valutazioni, il tuo benessere medio è ${Math.round(r.wb)} su 100 e lo stress ${Math.round(r.stress)} su 100.`:`Nelle valutazioni, il tuo benessere medio è ${Math.round(r.wb)} su 100.`);
   if(r.best) out.push(`Sembrerebbe che «${r.best.name}» ti faccia bene.`);
   if(r.worst) out.push(`Sembrerebbe che «${r.worst.name}» ti pesi un po': magari concediti più respiro intorno.`);
-  if(r.often) out.push(`Ti capita di saltare spesso «${r.often.name}»: forse puoi alleggerirla o spostarla.`);
+  if(r.often) out.push(`Ti capita di saltare spesso «${r.often.name}»: in Energia e abitudini trovi qualche spunto sul perché.`);
   out.push(r.mood===null?"Continua a scegliere la faccina di ogni giorno: mi aiuta a capire come stai.":r.mood>=4?"Nel complesso sembra un periodo sereno: continua così, un passetto alla volta.":r.mood<=2.5?"Nel complesso è stato un periodo faticoso: ricordati di essere gentile con te e di chiedere una mano quando serve.":"Nel complesso è stato un periodo con alti e bassi, ed è del tutto normale. Ci sei, e questo conta.");
   return out.filter(Boolean);
 }
@@ -2500,6 +2671,9 @@ async function photoStore(mode,action) {
     t.onerror=t.onabort=()=>ko(t.error);
   });
 }
+// Ask the WebView to keep our storage (photos live in IndexedDB inside the app) instead of evicting it when space is low.
+function keepStorage() { try { navigator.storage?.persist?.(); } catch(e) {} }
+keepStorage();
 const putPhoto=(id,url)=>photoStore("readwrite",s=>s.put(url,id));
 const getPhoto=id=>photoStore("readonly",s=>s.get(id));
 const removePhoto=id=>photoStore("readwrite",s=>s.delete(id));
@@ -2562,7 +2736,7 @@ function memoriesHTML(key) {
 }
 function loadPhotos() {
   document.querySelectorAll("img[data-photo]:not([src])").forEach(img=>
-    getPhoto(img.dataset.photo).then(url=>{ if(url) img.src=url; else img.alt="Foto non disponibile"; }).catch(()=>{}));
+    getPhoto(img.dataset.photo).then(url=>{ if(url) img.src=url; else { img.alt="Foto non disponibile"; img.classList.add("photoMissing"); } }).catch(()=>{ img.classList.add("photoMissing"); }));
 }
 function zoomPhoto(img) { el("photoLarge").src=img.src; el("photoDialog").showModal(); }
 
@@ -2812,7 +2986,7 @@ function openSettings() {
   setupSettings();
   el("settingsName").value=data.userName||""; el("settingsBirthday").value=data.birthday||""; el("aboutCat").src=ICONS.cat06;
   renderFriends(); renderGreetSounds();
-  el("holidayOn").checked=!data.holidayOff; el("holidayCountry").value=data.holidayCountry||"";
+  el("holidayOn").checked=!data.holidayOff; el("festOn").checked=!data.festOff; renderHolidaySettings();
   document.querySelectorAll(".langButtons button").forEach(b=>b.classList.toggle("selected",b.dataset.lang===(data.lang||"it")));
   el("settingsAsk").checked=data.askRatings;
   openRoutine(); renderSleepSettings(); applyAppearance(); applyTheme();
@@ -2825,11 +2999,25 @@ const feedbackText=()=>el("feedbackText").value.trim();
 // si invia solo quello che la persona ha scritto: nessun dato dell'app
 const feedbackURL=text=>`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Feedback su Little by Little")}&body=${encodeURIComponent(text.replace(/\r?\n/g,"\r\n"))}`;
 function feedbackStatus(message) { el("feedbackStatus").textContent=message; }
-function sendFeedback() {
+// Feedback goes straight to the authors through a Netlify Form (no email app, no address needed from the user).
+// In the web app the form is posted to the site itself; the native app needs the site's full address here.
+const FEEDBACK_SITE="";   // e.g. "https://your-site.netlify.app" (needed only for the Android app)
+function anonUser() {
+  let id=""; try { id=localStorage.getItem("lbl_anon")||""; if(!id) { id=Math.random().toString(36).slice(2,8).toUpperCase(); localStorage.setItem("lbl_anon",id); } } catch(e) { id="ANON"; }
+  return "Utente "+id;
+}
+async function sendFeedback() {
   const text=feedbackText();
   if(!text) { feedbackStatus("Scrivi prima il tuo pensiero"); el("feedbackText").focus(); return; }
-  feedbackStatus("Ora premi Invia nella tua app di posta. Se non si è aperta, usa Copia il messaggio.");
-  playSound("save"); location.href=feedbackURL(text);
+  const base=FEEDBACK_SITE||(/^https?:$/.test(location.protocol)&&!isNative()?"":null);
+  if(base===null) { feedbackStatus("Qui non riesco a inviarlo da sola: usa Copia il messaggio e scrivimi."); return; }
+  feedbackStatus("Sto inviando...");
+  try {
+    const body=new URLSearchParams({"form-name":"feedback",user:anonUser(),message:text,lang:lang(),version:el("appVersion")?.textContent||""});
+    const res=await fetch(base+"/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
+    if(!res.ok) throw new Error(res.status);
+    el("feedbackText").value=""; feedbackStatus("Grazie! Il tuo messaggio è arrivato."); playSound("save");
+  } catch(e) { feedbackStatus("Non sono riuscita a inviarlo: controlla la connessione e riprova, oppure usa Copia il messaggio."); }
 }
 async function copyFeedback() {
   const text=feedbackText();
@@ -2989,20 +3177,26 @@ function firstTutorial() {
 }
 
 /* --------------------------------------------------
-   IL GATTINO SPIEGA: tieni premuto 3 secondi su qualsiasi cosa
+   IL GATTINO SPIEGA: hold for 2 seconds on anything
 -------------------------------------------------- */
-const HOLD=3000;
+const HOLD=2000;
 function explainLine() {
   const l=loadOf(dateKey(new Date()));
   const parts=[["impegni obbligatori",l.fixed],["attività da coltivare",l.activities],["attività extra",l.extra],["viaggi",l.travel]]
     .filter(p=>p[1]).map(p=>`${p[0]} ${hours(p[1])}`).join(", ");
-  showHelp("La linea della giornata",`La linea mostra quanto è piena una giornata: più si colora, più cose ci sono.
-Verde scuro: impegni obbligatori. Verde medio: attività da coltivare. Verde chiaro: attività extra. Dorato: viaggi.
-Se diventa rossa la giornata è molto piena. Quando è quasi tutta vuota è una giornata di relax.
-Tengo già da parte il tempo per dormire e mangiare.
+  showHelp("La linea della giornata",`Come si legge: più la linea si colora, più la giornata è piena.
+Colori: verde scuro impegni obbligatori, verde medio attività da coltivare, verde chiaro attività extra, dorato viaggi.
+Rossa: la giornata è molto piena. Quasi vuota: è una giornata di relax.
+Tempo riservato: tengo già da parte il tempo per dormire e mangiare.
 ${parts?`Oggi ci sono: ${parts}.`:"Oggi non c'è ancora niente."} È ${LOAD_NAMES[l.level].toLowerCase().replace("giornata","una giornata")}.`);
 }
 const HELP=[
+  ["#energyUse, #energyGive, #energyTips","Energia e abitudini","Cosa ti consuma: le attività con il punteggio di energia più basso nelle tue valutazioni, in ore e in quanto pesano.\nCosa ti dà energia: quelle con il punteggio più alto.\nCosa ho notato: pochi consigli, ognuno con i numeri a confronto. Vengono da coppie fatte insieme, giorni di fila, pause e attività saltate spesso.\nSono coincidenze nei tuoi dati, non per forza cause: servono almeno 4 giorni di dati e una differenza netta."],
+  ["#sleepBars, #usageBars, #sleepTips","Sonno e telefono","Sonno: le barre mostrano le ore delle ultime notti; sotto le 6 ore diventano arancioni.\nUso delle app: i minuti medi al giorno delle app che hai scelto.\nConsigli: confronto l'umore dopo notti corte e lunghe e nei giorni di uso alto o basso di un'app."],
+  ["#insightBest, #insightWorst, #insightNotes, #insightSummary","Best e worst","Best: le attività con il benessere medio più alto nelle tue valutazioni.\nWorst: quelle con il benessere medio più basso, da tenere d'occhio.\nServono alcune valutazioni per ogni attività. Sono coincidenze nei tuoi dati, non per forza cause."],
+  [".slider","Le barrette","Scala: da 0, per niente, a 100, tantissimo.\nSalvataggio: salvo solo le barrette che muovi, le altre restano vuote.\nA cosa servono: alimentano Best e worst, Energia e abitudini e i consigli sulle attività."],
+  ["#gardenSquare, .gardenSquare, .gardenScroll, #miniStage, #bigStage","Il giardino","Piante: ogni attività è una pianta; scorri per esplorare e tocca una pianta per conoscerla.\nCrescita: ogni Fatto la annaffia e la fa crescere. Se la salti a lungo rispetto al suo ritmo appassisce.\nPausa e stagioni: in pausa la pianta si congela e non appassisce. Il giardino cambia con le stagioni."],
+  ["#pauseSaved, [onclick*=openPauseEdit], [onclick*=openPauseGroup]","Periodi di pausa","Cosa sono: giorni in cui le attività scelte sono in pausa. Non contano come saltate e le piante non appassiscono.\nModificarle: tocca una pausa per cambiare inizio e fine, oppure riprendere subito. Il calendario e il programma si aggiornano."],
   [".dragHandle","Gestione orario","Tocca per cambiare orario o fare insieme a un'altra cosa. Oppure trascina: in mezzo per farle insieme, sul bordo di sopra o di sotto per spostarla prima o dopo."],
   [".togetherBox","Fatte insieme","Il tempo si conta una volta sola, quello della più lunga. Con Separa tornano divise."],
   ["#todoCard, #todoTodayCard","Cose da fare in futuro","Promemoria con o senza data. Non occupano tempo nel programma."],
@@ -3082,7 +3276,10 @@ function helpFor(target) {
   return [null,"Little by Little","Una piccola struttura per una vita in fiore. Tieni premuto su un pulsante o un riquadro e ti spiego a cosa serve."];
 }
 function showHelp(title,text) {
-  el("helpImage").src=friendIcon(); el("helpTitle").textContent=title; el("helpText").textContent=text;
+  el("helpImage").src=friendIcon(); el("helpTitle").textContent=title;
+  // Lines like "Label: explanation" become a bold label plus text; other lines stay plain.
+  el("helpText").innerHTML=String(text).split("\n").map(l=>{ const t=lang()==="it"?l:(toEnglish(l)??l), m=t.match(/^([^:：]{2,40})[:：]\s*(.+)$/);
+    return m?`<span class="helpRow"><b>${escapeHTML(m[1])}</b> ${escapeHTML(m[2])}</span>`:`<span class="helpRow">${escapeHTML(t)}</span>`; }).join("");
   if(!el("helpDialog").open) el("helpDialog").showModal();
   playSound("meow");
 }
@@ -3398,11 +3595,34 @@ function plotSVG({a,place,twin,gen}) {
     ${p.wilting||p.dead?`<circle cx="${x+78}" cy="${y+52}" r="15" fill="#fff6dc" stroke="${INK}" stroke-width="2.5"/><text x="${x+78}" y="${y+59}" text-anchor="middle" font-size="20" font-weight="800" fill="#b5684f">!</text>`:""}
   </g></g>`;
 }
+
+/* Seasonal garden scenery: always follows the real season of the year, whatever theme is chosen. */
+const shellSVG=(x,y,c)=>`<g transform="translate(${x} ${y})" pointer-events="none"><path d="M-9 4 Q-11 -8 0 -10 Q11 -8 9 4 Q0 9 -9 4Z" fill="${c}" stroke="${INK}" stroke-width="1.5"/><path d="M0 4 V-9 M-4 3 L-6 -7 M4 3 L6 -7" stroke="${INK}" stroke-width="1" opacity=".6" fill="none"/></g>`;
+const pumpkinSVG=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" pointer-events="none"><ellipse cx="0" cy="0" rx="17" ry="13" fill="#ec8a2f" stroke="${INK}" stroke-width="2"/><path d="M-6 -12 Q-9 0 -6 12 M6 -12 Q9 0 6 12 M0 -13 V13" stroke="#c4631a" stroke-width="1.6" fill="none"/><path d="M0 -13 q1 -7 5 -8" stroke="#5f8a3a" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;
+const blossomSVG=(x,y,c,r=4)=>`<g pointer-events="none">${[0,72,144,216,288].map(a=>`<circle cx="${(x+Math.cos(a*Math.PI/180)*r).toFixed(1)}" cy="${(y+Math.sin(a*Math.PI/180)*r).toFixed(1)}" r="${r*.8}" fill="${c}"/>`).join("")}<circle cx="${x}" cy="${y}" r="${r*.6}" fill="#f6c84c"/></g>`;
+function friendAt(x,y,size,rot=0) { const I=friendIcon(); return I?`<image href="${I}" x="${-size/2}" y="${-size}" width="${size}" height="${size}" transform="translate(${x} ${y}) rotate(${rot} 0 ${-size/2})" pointer-events="none"/>`:""; }
+function seasonProps(season,W) {
+  let o="";
+  const spots=[]; for(let x=900;x<W-200;x+=1480) spots.push(x);   // one scene every ~1500px, in the free strip at the bottom
+  if(season==="estate") {
+    for(let i=0;i<Math.round(W/55);i++) o+=shellSVG(noise(i+301)*W,225+noise(i+333)*480,["#fde7da","#f7c9c0","#fff4e6","#f3d9a8"][i%4]);
+    spots.forEach(x=>{ o+=`<g pointer-events="none"><rect x="${x-62}" y="676" width="124" height="34" rx="6" fill="#f26d7d" stroke="${INK}" stroke-width="2.5"/>${[-42,-14,14,42].map(d=>`<rect x="${x+d-7}" y="678" width="14" height="30" fill="#fff6e6" opacity=".9"/>`).join("")}<circle cx="${x+78}" cy="690" r="10" fill="#7ec8e3" stroke="${INK}" stroke-width="2"/></g>`+friendAt(x,694,66,90); });
+  } else if(season==="primavera") {
+    for(let i=0;i<Math.round(W/16);i++) o+=windy(blossomSVG(noise(i+401)*W,205+noise(i+433)*505,["#f9b4cc","#fff4b8","#c9b6f2","#ffffff","#ffc9a8"][i%5],3+noise(i)*2.5),noise(i+401)*W,i);
+    spots.forEach(x=>{ o+=`<g pointer-events="none"><path d="M${x+30} 706 L${x+52} 640 M${x+96} 706 L${x+74} 640 M${x+63} 706 V648" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><rect x="${x+28}" y="592" width="70" height="52" rx="4" fill="#fffdf3" stroke="${INK}" stroke-width="3"/><path d="M${x+32} 632 Q${x+50} 610 ${x+64} 626 T${x+94} 620 V640 H${x+32}Z" fill="#a9d580"/><circle cx="${x+80}" cy="606" r="6" fill="#ffd966"/><path d="M${x+38} 622 l4 -8 l4 8z" fill="#f49ac0"/></g>`+friendAt(x-4,704,66)+`<g pointer-events="none"><path d="M${x+22} 676 L${x+38} 650" stroke="#8b5e34" stroke-width="3" stroke-linecap="round"/><circle cx="${x+40}" cy="647" r="4" fill="#f06a8a"/></g>`; });
+  } else if(season==="autunno") {
+    const n=Math.round(W/95); for(let i=0;i<n;i++) o+=pumpkinSVG(noise(i+501)*W,235+noise(i+533)*470,.7+noise(i+7)*.6);
+  } else if(season==="inverno") {
+    for(let i=0;i<Math.round(W/150);i++) o+=`<ellipse cx="${noise(i+601)*W}" cy="${230+noise(i+633)*470}" rx="${24+noise(i)*26}" ry="${8+noise(i)*5}" fill="#fff" opacity=".85" pointer-events="none"/>`;
+    spots.forEach(x=>{ o+=`<g pointer-events="none"><circle cx="${x}" cy="684" r="30" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="644" r="22" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="612" r="15" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="${x-5}" cy="609" r="2" fill="${INK}"/><circle cx="${x+5}" cy="609" r="2" fill="${INK}"/><path d="M${x} 614 l14 3 l-14 3z" fill="#f28c38"/><path d="M${x-15} 621 q15 8 30 0 l-2 7 q-13 6 -26 0z" fill="#e8546a"/><rect x="${x-13}" y="589" width="26" height="8" fill="#5b4a6e"/><rect x="${x-9}" y="574" width="18" height="16" fill="#5b4a6e"/><path d="M${x-21} 640 L${x-46} 622 M${x+21} 640 L${x+46} 622" stroke="#8b5e34" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="640" r="2.5" fill="${INK}"/><circle cx="${x}" cy="652" r="2.5" fill="${INK}"/></g>`; });
+  }
+  return o;
+}
 function gardenScene(light) {
   const list=data.activities.filter(a=>!isHidden(a.id)), n=list.length;
   const plots=list.map(a=>({a,place:spotOf(a)})).concat(offshoots());
   const far=Math.max(0,...plots.map(p=>spotXY(p.place).x));
-  GS=GARDEN_SEASONS[currentSeason()]||null; gardenSeasonId=currentSeason();
+  GS=GARDEN_SEASONS[seasonOf()]||null; gardenSeasonId=seasonOf();   // the garden always follows the real season
   const sky=GS&&light.id==="giorno"?GS.sky:light.sky, hillCol=GS?GS.hill:light.hill;
   const W=Math.max(1500,far+280), H=WORLD_H, uid_="sky"+Math.random().toString(36).slice(2,7);
   let svg=`<defs><linearGradient id="${uid_}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
@@ -3426,6 +3646,7 @@ function gardenScene(light) {
   }
   for(let i=0;i<Math.round(W/190);i++) svg+= i%3 ? stone(noise(i+90)*W,670+noise(i+7)*35,9+noise(i)*8) : mushroom(noise(i+40)*W,668+noise(i+3)*20);
 
+  svg+=seasonProps(seasonOf(),W);
   svg+=plots.slice().sort((a,b)=>spotXY(a.place).y-spotXY(b.place).y).map(plotSVG).join("");
   if(!n) svg+=`<rect x="205" y="400" width="330" height="60" rx="14" fill="#f7e6bd" stroke="${INK}" stroke-width="3"/><text x="370" y="437" text-anchor="middle" font-size="20" font-weight="800" fill="#6b4b30">Pianta il tuo primo seme</text>`;
 
@@ -3673,14 +3894,25 @@ function openPauseEdit(refs,from,to) {
 }
 function matchPause(p) { return p.from===editPause.from && (p.to||"")===editPause.to; }
 function savePauseEdit() {
-  const today=dateKey(new Date()), {refs,from}=editPause, nf=el("pauseEditFrom").value||from, nt=el("pauseEditTo").value;
+  const today=dateKey(new Date()), yesterday=dateKey(addDays(new Date(),-1)), {refs,from}=editPause, nf=el("pauseEditFrom").value||from, nt=el("pauseEditTo").value;
   if(nt && nt<nf) { alert("La data di fine deve venire dopo quella di inizio."); return; }
   rememberHistory();
   refs.forEach(ref=>{
     itemsOf(ref).forEach(item=>(item.pauses||[]).forEach(p=>{ if(matchPause(p)) { p.from=nf; p.to=nt; } }));
     if(ref[0]==="a") dropPendingBetween(ref.slice(2),nf,nt);
+    if(ref[0]==="f") refreshHistoryFor(itemsOf(ref),from<nf?from:nf,yesterday);
   });
-  el("pauseEditDialog").close(); fixedChanged(); playSound("save");
+  el("pauseEditDialog").close(); fixedChanged(); renderCalendar(); playSound("save");
+}
+// Past days keep a frozen copy of the weekly schedule; after a pause is edited, rebuild
+// the frozen entries of these fixed items so the calendar shows the corrected pause dates.
+function refreshHistoryFor(items,fromKey,toKey) {
+  for(let d=parseDate(fromKey); dateKey(d)<=toKey; d=addDays(d,1)) {
+    const k=dateKey(d), list=data.fixedHistory[k]; if(!list) continue;
+    const ids=new Set(items.map(f=>f.id));
+    data.fixedHistory[k]=list.filter(x=>!ids.has(x.id)).concat(
+      items.filter(f=>Number(f.day)===weekIndex(d) && isActiveOn(f,k)).map(f=>({...f})));
+  }
 }
 function endPauseEdit() {   // riprendi ora: i giorni già passati restano in pausa nella storia
   const today=dateKey(new Date()), yesterday=dateKey(addDays(new Date(),-1));
@@ -5682,6 +5914,7 @@ function renderAll() {
 // Porta i dati delle versioni precedenti a quella nuova, senza perdere niente
 function migrate() {
   if(!data.overviewSeen) data.overviewSeen=periodStartKey(new Date());   // la prima panoramica arriva al prossimo cambio di trimestre
+  if(data.holidayCountry && !data.holidayCountries) data.holidayCountries=[data.holidayCountry];
   data.todoFolders ||= []; data.veil=!!data.veil; data.marks ||= []; data.customIcons ||= {}; data.graves ||= {}; data.birthday ||= ""; data.birthdaySeen ||= "";
   data.notes ||= []; data.noteFolders ||= []; data.fixedSkipped ||= {}; data.fixedTimes ||= {};
   // "non fatto" automatico solo da quando arriva questa novità: il passato resta com'era
@@ -6977,6 +7210,108 @@ Tema notturno|Night theme
 Spento|Off
 Automatico (la sera e la notte)|Automatic (evening and night)
 Sempre acceso|Always on
+Fagiolini: sono le attività da coltivare di oggi. Spunta quando le fai: il tuo amico annaffia la pianta e ricevi un fagiolino.|Beans: today's activities to grow. Tick them when done: your friend waters the plant and you get a bean.
+Impegni obbligatori: sono gli orari fissi della settimana, come lavoro o scuola. Puoi spostarli solo per oggi senza cambiare gli altri giorni.|Fixed commitments: the set times of your week, like work or school. You can move them for today only without changing other days.
+Attività extra: le cose che fai senza averle programmate. Le aggiungi da «Attività extra del giorno» e contano nel tempo della giornata.|Extra activities: things you do without planning them. Add them from «Extra activities of the day»; they count towards the day's time.
+Linea della giornata: più si colora, più la giornata è piena. Verde scuro impegni, verde medio attività, verde chiaro extra, dorato viaggi. Diventa rossa se è molto piena.|Day line: the more it fills, the fuller the day. Dark green is commitments, mid green activities, light green extras, gold travel. It turns red when very full.
+Com'è andata: barrette facoltative da 0 a 100 (benessere, stress, energia e altre) che puoi muovere dopo ogni attività. Salvo solo quelle che tocchi, e alimentano statistiche e consigli.|How did it go: optional sliders from 0 to 100 (wellbeing, stress, energy and more) after each activity. I only save the ones you move, and they feed your statistics and advice.
+Faccina del giorno: l'umore di oggi da 1 a 5. Con il tempo diventa il grafico dell'umore e serve a capire cosa ti fa stare meglio.|Face of the day: today's mood from 1 to 5. Over time it becomes the mood chart and helps work out what makes you feel better.
+Il mese: ogni giorno mostra la faccina, i fagiolini raccolti, i puntini degli impegni e delle attività extra.|The month: each day shows the face, the beans collected, and dots for commitments and extra activities.
+Giorno aperto: tocca un giorno per vedere il programma, cambiare lo stato delle attività e aggiungere bollini, compleanni ed eventi, anche ripetuti.|Open day: tap a day to see its schedule, change the state of activities and add marks, birthdays and events, even repeating ones.
+Feste: le feste dei paesi che scegli nelle impostazioni colorano tutto il quadrante, ognuna con il suo colore. Puoi tenere più calendari insieme.|Holidays: the holidays of the countries you choose in settings colour the whole square, each with its own colour. You can keep several calendars together.
+Pause: i giorni in cui un'attività è in pausa non contano come saltati. Se modifichi l'inizio o la fine di una pausa, il calendario si aggiorna.|Breaks: days when an activity is paused do not count as skipped. If you change the start or end of a break, the calendar updates.
+Ricerca: scrivi il nome di un'attività e il calendario evidenzia i giorni in cui cade.|Search: type an activity's name and the calendar highlights the days it falls on.
+Attività da coltivare: scegli frequenza, durata, momento della giornata, categoria ed energia (se consuma o dà energia). Ognuna ha la sua pianta nel giardino.|Activities to grow: choose frequency, duration, time of day, category and energy (whether it drains or gives energy). Each has its own plant in the garden.
+Impegni obbligatori: attività fisse con il loro orario, ripetute ogni settimana. Il planner ci lavora intorno.|Fixed commitments: set activities with their time, repeated every week. The planner works around them.
+Extra e cose da fare: le attività extra sono cose già fatte o occasionali. Le cose da fare in futuro sono promemoria che non occupano tempo nel programma.|Extras and to-dos: extra activities are things already done or occasional. Future to-dos are reminders that take no time in the schedule.
+Pausa, archivio e orari: sospendi per un periodo (per esempio le vacanze), archivia per toglierla senza cancellarla. Le pause salvate si modificano, anche nella data di inizio.|Breaks, archive and times: pause for a while (for example a holiday), or archive to remove without deleting. Saved breaks can be edited, including the start date.
+Attività riservate: nelle impostazioni puoi nasconderle quando mostri l'app a qualcuno.|Private activities: in settings you can hide them when showing the app to someone.
+Distribuzione: mette le attività nella settimana tenendo conto di impegni, durata, momento preferito ed energia, così le giornate restano equilibrate.|Distribution: places activities across the week considering commitments, duration, preferred time and energy, so days stay balanced.
+Carico giornaliero e prossimi 7 giorni: mostrano quanto è piena ogni giornata. Le attività si possono trascinare o spostare a mano.|Daily load and next 7 days: show how full each day is. Activities can be dragged or moved by hand.
+Fare insieme: due attività possono sovrapporsi. Il tempo conta una sola volta (quello della più lunga) e l'app osserva se farle insieme ti fa stare meglio o peggio.|Doing together: two activities can overlap. Time counts once (the longer one), and the app checks whether doing them together makes you feel better or worse.
+Il tuo raccolto: i numeri del periodo scelto, cioè fagiolini raccolti, attività extra e giorni attivi.|Your harvest: the numbers for the chosen period: beans collected, extra activities and active days.
+Giardino: una pianta per attività. Cresce quando la fai, appassisce se la salti a lungo rispetto al suo ritmo e si congela mentre è in pausa. Cambia con le stagioni.|Garden: one plant per activity. It grows when you do it, wilts if you skip it for long compared with its rhythm, and freezes while paused. It changes with the seasons.
+Attività coltivate: quante volte hai fatto ogni attività rispetto a quelle previste. Tieni premuto un nome per vedere il grafico di quell'attività.|Activities grown: how many times you did each activity compared with those planned. Press and hold a name to see that activity's chart.
+Tempo per categoria e Tutto il tuo tempo: grafici a torta di come ripartisci il tempo tra le categorie (extra) o tra tutto quello che fai.|Time by category and All your time: pie charts of how you split time between categories (extras) or everything you do.
+Grafico dell'umore: la media delle faccine da 1 a 5 nel tempo. «In questo periodo» riassume in una frase come sei andato/a.|Mood chart: the average of the faces from 1 to 5 over time. «In this period» sums up in a sentence how you have been.
+Best e worst: le attività con il benessere medio più alto e più basso tra le tue valutazioni. Servono alcune valutazioni per ciascuna per comparire.|Best and worst: the activities with the highest and lowest average wellbeing in your ratings. Each needs a few ratings to appear.
+Sonno e telefono: ore medie di sonno, confronto tra notti corte e lunghe e umore, e quanto usi le app scelte rispetto al tuo umore.|Sleep and phone: average hours of sleep, short versus long nights against mood, and how much you use the apps you chose against your mood.
+Energia e abitudini: cosa ti consuma di più e cosa ti dà più energia, dalle tue valutazioni. «Cosa ho notato» mostra pochi consigli ben fatti, ognuno con i numeri a confronto. Compaiono solo con abbastanza giorni di dati e differenze nette.|Energy and habits: what drains you most and what gives you most energy, from your ratings. «What I noticed» shows a few well-built tips, each with the numbers compared. They only appear with enough days of data and clear differences.
+Panoramica e dati: a ogni cambio di trimestre trovi un riepilogo. In «I tuoi dati» salvi e ripristini il backup, foto comprese.|Overview and data: at each change of quarter you get a summary. In «Your data» you save and restore the backup, photos included.
+Pagine: una pagina per ogni giorno, con ricordi e foto. Sfoglia con le frecce o con il dito e tocca la data per andare a un altro giorno.|Pages: one page per day, with memories and photos. Flip with the arrows or your finger and tap the date to go to another day.
+Foto: vengono copiate dentro l'app, quindi restano anche se le sposti o le cancelli dal telefono. Sono incluse nel backup.|Photos: they are copied inside the app, so they stay even if you move or delete them from the phone. They are included in the backup.
+Ricordi dal passato: ogni tanto il tuo amico ti ripropone un ricordo di un altro giorno.|Memories from the past: now and then your friend shows you a memory from another day.
+Note e liste: pensieri veloci e liste da spuntare, organizzati in cartelle. Non occupano tempo nel programma.|Notes and lists: quick thoughts and tick lists, organised in folders. They take no time in the schedule.
+Dati personali: nome, compleanno, il tuo ritmo (sveglia, sonno e fasce senza attività), sonno automatico, calendario e feste e backup.|Personal data: name, birthday, your rhythm (wake-up, sleep and quiet slots), automatic sleep, calendar and holidays, and backup.
+Attività: le barrette si aprono da sole o no, categorie, attività riservate e uso del telefono (scegli le app da controllare; serve l'app Android e un permesso speciale che dai a mano).|Activities: sliders open by themselves or not, categories, private activities and phone use (choose the apps to track; needs the Android app and a special permission you grant by hand).
+Aspetto e suoni: grandezza dei testi, font, tema delle stagioni o automatico, tema notturno, musica e suoni. Durante le feste l'app si addobba da sola.|Look and sounds: text size, font, seasonal or automatic theme, night theme, music and sounds. During holidays the app decorates itself.
+Spiegazioni: tieni premuto per 2 secondi su qualsiasi pulsante o riquadro e il tuo amico ti spiega a cosa serve.|Explanations: press and hold any button or box for 2 seconds and your friend explains what it does.
+Tieni premuto per 2 secondi su qualsiasi pulsante o riquadro: il tuo amico ti spiega a cosa serve.|Press and hold any button or box for 2 seconds: your friend explains what it does.
+Cosa ti consuma: le attività con il punteggio di energia più basso nelle tue valutazioni, in ore e in quanto pesano.|What drains you: the activities with the lowest energy score in your ratings, in hours and in how heavy they are.
+Cosa ti dà energia: quelle con il punteggio più alto.|What gives you energy: those with the highest score.
+Cosa ho notato: pochi consigli, ognuno con i numeri a confronto. Vengono da coppie fatte insieme, giorni di fila, pause e attività saltate spesso.|What I noticed: a few tips, each with the numbers compared. They come from pairs done together, consecutive days, breaks and often-skipped activities.
+Sono coincidenze nei tuoi dati, non per forza cause: servono almeno 4 giorni di dati e una differenza netta.|They are coincidences in your data, not necessarily causes: they need at least 4 days of data and a clear difference.
+Sonno: le barre mostrano le ore delle ultime notti; sotto le 6 ore diventano arancioni.|Sleep: the bars show hours for the last nights; under 6 hours they turn orange.
+Uso delle app: i minuti medi al giorno delle app che hai scelto.|App use: the average daily minutes of the apps you chose.
+Consigli: confronto l'umore dopo notti corte e lunghe e nei giorni di uso alto o basso di un'app.|Tips: I compare mood after short and long nights and on days of high or low use of an app.
+Best: le attività con il benessere medio più alto nelle tue valutazioni.|Best: the activities with the highest average wellbeing in your ratings.
+Worst: quelle con il benessere medio più basso, da tenere d'occhio.|Worst: those with the lowest average wellbeing, worth watching.
+Servono alcune valutazioni per ogni attività. Sono coincidenze nei tuoi dati, non per forza cause.|Each activity needs a few ratings. They are coincidences in your data, not necessarily causes.
+Scala: da 0, per niente, a 100, tantissimo.|Scale: from 0, not at all, to 100, very much.
+Salvataggio: salvo solo le barrette che muovi, le altre restano vuote.|Saving: I only save the sliders you move; the others stay empty.
+A cosa servono: alimentano Best e worst, Energia e abitudini e i consigli sulle attività.|What they are for: they feed Best and worst, Energy and habits and the advice on activities.
+Piante: ogni attività è una pianta; scorri per esplorare e tocca una pianta per conoscerla.|Plants: each activity is a plant; scroll to explore and tap a plant to learn about it.
+Crescita: ogni Fatto la annaffia e la fa crescere. Se la salti a lungo rispetto al suo ritmo appassisce.|Growth: each Done waters it and makes it grow. If you skip it for long compared with its rhythm it wilts.
+Pausa e stagioni: in pausa la pianta si congela e non appassisce. Il giardino cambia con le stagioni.|Breaks and seasons: during a break the plant freezes and does not wilt. The garden changes with the seasons.
+Cosa sono: giorni in cui le attività scelte sono in pausa. Non contano come saltate e le piante non appassiscono.|What they are: days when the chosen activities are on break. They do not count as skipped and the plants do not wilt.
+Modificarle: tocca una pausa per cambiare inizio e fine, oppure riprendere subito. Il calendario e il programma si aggiornano.|Editing: tap a break to change its start and end, or to resume now. The calendar and the schedule update.
+Periodi di pausa|Break periods
+Come si legge: più la linea si colora, più la giornata è piena.|How to read it: the more the line fills, the fuller the day.
+Colori: verde scuro impegni obbligatori, verde medio attività da coltivare, verde chiaro attività extra, dorato viaggi.|Colours: dark green fixed commitments, mid green activities to grow, light green extra activities, gold travel.
+Rossa: la giornata è molto piena. Quasi vuota: è una giornata di relax.|Red: the day is very full. Almost empty: it's a relaxing day.
+Tempo riservato: tengo già da parte il tempo per dormire e mangiare.|Reserved time: I already set aside time for sleeping and eating.
+Uso del telefono|Phone use
+Sonno|Sleep
+Puoi tenere più calendari insieme: spunta tutti i paesi che vuoi. Se non ne scegli nessuno, uso quello della lingua.|You can keep several calendars together: tick all the countries you like. If you pick none, I use the one for your language.
+Addobba l'app durante le feste (Natale, Pasqua, Capodanno con i fuochi d'artificio...)|Decorate the app during holidays (Christmas, Easter, New Year with fireworks...)
+Cerca un'app|Search for an app
+L'app installata sul telefono è una versione vecchia e non ha ancora questa funzione. Installa l'ultima versione dell'app e riprova.|The app installed on your phone is an old version and does not have this feature yet. Install the latest version of the app and try again.
+Manca il permesso «Accesso ai dati di utilizzo». Si attiva a mano: nelle impostazioni di Android cerca Little by Little e accendi il permesso, poi torna qui.|The "Usage access" permission is missing. It is turned on by hand: in Android settings find Little by Little and switch the permission on, then come back here.
+Non sono riuscita a leggere i dati del telefono. Riprova tra un attimo.|I couldn't read the phone's data. Try again in a moment.
+Android vuole che tu dia il permesso a mano: si apre la pagina «Accesso ai dati di utilizzo». Cerca Little by Little, accendi l'interruttore e poi torna nell'app. I dati restano solo sul tuo telefono.|Android wants you to grant the permission by hand: the "Usage access" page opens. Find Little by Little, switch it on and come back to the app. The data stays only on your phone.
+La salti spesso|You often skip it
+Fatta|Done
+Volte|Times
+mattina|morning
+pomeriggio|afternoon
+sera|evening
+Non ho ancora tue valutazioni di questa attività: dopo averla fatta muovi le barrette di Com'è andata, così capisco se ti fa stare bene.|I don't have your ratings for this activity yet: after doing it, move the How did it go sliders so I can tell whether it makes you feel good.
+Quando la fai il benessere medio è ¤ su 100: vale la pena ritagliarle un po' di tempo.|When you do it your average wellbeing is ¤ out of 100: it's worth carving out some time for it.
+Nei dati non vedo un motivo chiaro: chiediti cosa te la fa saltare (stanchezza, poco tempo, altro) e prova a darle uno spazio fisso.|I see no clear reason in the data: ask yourself what makes you skip it (tiredness, little time, something else) and try giving it a fixed slot.
+Quando la fai il benessere medio è solo ¤ su 100: forse ti pesa. Prova ad alleggerirla, con meno volte o meno tempo.|When you do it your average wellbeing is only ¤ out of 100: maybe it weighs on you. Try lightening it, with fewer times or less time.
+Nei giorni in cui c'è anche «¤» la salti più spesso (¤% contro ¤%): prova a tenerle in giorni diversi.|On days when «¤» is also there you skip it more often (¤% versus ¤%): try keeping them on different days.
+La salti soprattutto nei giorni pieni (in media ¤ attività contro ¤ quando la fai): prova a collocarla in un giorno più tranquillo.|You mostly skip it on full days (on average ¤ activities versus ¤ when you do it): try placing it on a calmer day.
+La salti soprattutto di ¤ (¤% delle volte): prova a collocarla in un altro giorno della settimana.|You mostly skip it on ¤ (¤% of the time): try placing it on another day of the week.
+La salti soprattutto di §: prova a metterla in un altro momento della giornata, di solito la fai di §.|You mostly skip it in the §: try putting it at another time of day; you usually do it in the §.
+Nei giorni in cui fai anche «¤» ti senti meglio (benessere ¤ contro ¤ su 100): prova ad abbinarle.|On days when you also do «¤» you feel better (wellbeing ¤ versus ¤ out of 100): try pairing them.
+Nei giorni in cui fai anche «¤» il benessere scende (¤ contro ¤ su 100): meglio tenerle in momenti diversi.|On days when you also do «¤» wellbeing drops (¤ versus ¤ out of 100): better keep them at different times.
+Forse ti mancavano: valuta di riprenderle.|Maybe you missed them: consider restarting them.
+La pausa ti ha fatto bene: puoi tenerle più leggere.|The break did you good: you can keep them lighter.
+Ti capita di saltare spesso «¤»: in Energia e abitudini trovi qualche spunto sul perché.|You often skip "¤": in Energy and habits you'll find some ideas about why.
+Invia il feedback|Send feedback
+Sto inviando...|Sending...
+Grazie! Il tuo messaggio è arrivato.|Thank you! Your message has arrived.
+Non sono riuscita a inviarlo: controlla la connessione e riprova, oppure usa Copia il messaggio.|I couldn't send it: check your connection and try again, or use Copy the message.
+Qui non riesco a inviarlo da sola: usa Copia il messaggio e scrivimi.|I can't send it by myself here: use Copy the message and write to me.
+Il messaggio arriva direttamente a noi, firmato con un numero anonimo: non serve la tua email.|The message reaches us directly, signed with an anonymous number: we don't need your email.
+Morbido (Quicksand)|Soft (Quicksand)
+Tondo e giocoso (Fredoka)|Round and playful (Fredoka)
+Rotondo (Comfortaa)|Rounded (Comfortaa)
+Moderno (Poppins)|Modern (Poppins)
+Da libro (Merriweather)|Bookish (Merriweather)
+Elegante (Playfair Display)|Elegant (Playfair Display)
+Scritto veloce (Caveat)|Quick handwriting (Caveat)
+Corsivo (Dancing Script)|Script (Dancing Script)
 `;
 // le lingue dell'app: l'italiano è l'originale, per le altre c'è un dizionario
 const LANGUAGES={it:"Italiano",en:"English",fr:"Français",es:"Español",de:"Deutsch",zh:"中文（普通话）"};
@@ -7163,14 +7498,14 @@ document.addEventListener("keydown",e=>{
 });
 
 migrate();
-applyAppearance(); applyTheme(); applyNight();
+applyAppearance(); applyTheme(); applyNight(); applyFestive();
 setupCards();
 startTranslation();
 
 // All'apertura (e quando torni sull'app) completa da solo i giorni che mancano
 function refresh() { rememberHistory(); upgradePlan(); showPlanMessage(buildPlan(false)); saveData(); renderAll(); }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) { refresh(); checkReminders(); } });
-setInterval(()=>{ renderCat(); if(lightNow().id!==gardenLight||currentSeason()!==gardenSeasonId) renderGarden(); },5*60*1000);
+setInterval(()=>{ renderCat(); if(lightNow().id!==gardenLight||seasonOf()!==gardenSeasonId) renderGarden(); },5*60*1000);
 dragScroll(el("gardenMini").parentElement,e=>{ openGarden(e.target.closest(".plot")?.dataset.id||null); });
 dragScroll(el("gardenBig").parentElement);
 scheduleButterfly(4000);
